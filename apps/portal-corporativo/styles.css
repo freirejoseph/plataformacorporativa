@@ -29,6 +29,12 @@ input {
 }
 
 .preview-sidebar {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
   padding: 20px 16px;
   background: linear-gradient(180deg, #081523 0%, #091a29 100%);
   border-right: 1px solid var(--pc-border);
@@ -36,9 +42,23 @@ input {
 
 .preview-sidebar-brand {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.preview-brand-pesa {
+  display: block;
+  width: 118px;
+}
+
+.preview-brand-pesa img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .preview-sidebar-brand strong,
@@ -90,7 +110,7 @@ input {
 }
 
 .preview-launch-card {
-  margin-top: 20px;
+  margin-top: auto;
   padding: 16px;
   border-radius: 16px;
   border: 1px solid var(--pc-border);
@@ -122,10 +142,13 @@ input {
 }
 
 .preview-launch-logo {
-  width: 88px;
+  width: 112px;
+  max-width: 100%;
   height: auto;
   display: block;
   margin-bottom: 10px;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .portal-launch-button {
