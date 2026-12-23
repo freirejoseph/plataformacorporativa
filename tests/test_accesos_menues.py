@@ -565,6 +565,11 @@ def test_external_portal_access_is_encrypted_and_revealable(
             "perfil": "Supervisor",
             "url_acceso": "http://192.168.1.40/",
             "notas": "Ambiente de produccion",
+            "ejecutable": r"C:\SYSPRO61\BASE\IMPCSC.EXE",
+            "wcf": "192.168.1.4:1978",
+            "basedir": "0",
+            "compania": "1",
+            "modo_completo": True,
             "estado": "ACTIVO",
         },
         headers=headers,
@@ -573,12 +578,17 @@ def test_external_portal_access_is_encrypted_and_revealable(
     saved_payload = saved.json()
     assert saved_payload["configurado"] is True
     assert saved_payload["clave_configurada"] is True
+    assert saved_payload["ejecutable"] == r"C:\SYSPRO61\BASE\IMPCSC.EXE"
+    assert saved_payload["wcf"] == "192.168.1.4:1978"
+    assert saved_payload["basedir"] == "0"
+    assert saved_payload["compania"] == "1"
+    assert saved_payload["modo_completo"] is True
     assert "clave_externa" not in saved_payload
     assert "clave_cifrada" not in saved_payload
 
     stored = module.fetch_one(
         """
-        SELECT clave_cifrada
+        SELECT clave_cifrada, ejecutable, wcf, basedir, compania, modo_completo
         FROM usuario_accesos_externos
         WHERE usuario_id = ? AND sistema = 'SYSPRO'
         """,
@@ -587,6 +597,11 @@ def test_external_portal_access_is_encrypted_and_revealable(
     assert stored and stored["clave_cifrada"]
     assert stored["clave_cifrada"] != "SysproSecret789!"
     assert "SysproSecret789!" not in stored["clave_cifrada"]
+    assert stored["ejecutable"] == r"C:\SYSPRO61\BASE\IMPCSC.EXE"
+    assert stored["wcf"] == "192.168.1.4:1978"
+    assert stored["basedir"] == "0"
+    assert stored["compania"] == "1"
+    assert stored["modo_completo"] == 1
 
     accesses = client.get(f"/api/usuarios/{user_id}/accesos-externos")
     assert accesses.status_code == 200
@@ -604,6 +619,125 @@ def test_external_portal_access_is_encrypted_and_revealable(
     users = client.get("/api/usuarios").json()
     matched = next(user for user in users if user["id"] == user_id)
     assert any(item["sistema"] == "SYSPRO" for item in matched["accesos_externos"])
+
+
+def test_external_launch_builds_syspro_command_and_odoo_url(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    suffix = uuid4().hex[:8]
+    email = f"launch.{suffix}@empresa.com"
+    created = client.post(
+        "/api/usuarios",
+        json={
+            "usuario_login": f"launch.{suffix}",
+            "nombre": "Usuario Lanzador",
+            "correo": email,
+            "estado": "ACTIVO",
+            "password_plain": "LaunchPass123!",
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert created.status_code == 200
+    user_id = created.json()["id"]
+    headers = {"X-CSRF-Token": csrf(client)}
+
+    syspro_saved = client.put(
+        f"/api/usuarios/{user_id}/accesos-externos/SYSPRO",
+        json={
+            "usuario_externo": "operador.syspro",
+            "clave_externa": "SysproSecret789!",
+            "perfil": "Administrador",
+            "url_acceso": "http://192.168.1.40/",
+            "ejecutable": r"C:\SYSPRO61\BASE\IMPCSC.EXE",
+            "wcf": "192.168.1.4:1978",
+            "basedir": "0",
+            "compania": "1",
+            "modo_completo": True,
+            "estado": "ACTIVO",
+        },
+        headers=headers,
+    )
+    assert syspro_saved.status_code == 200
+    odoo_saved = client.put(
+        f"/api/usuarios/{user_id}/accesos-externos/ODOO19",
+        json={
+            "usuario_externo": "usuario.odoo",
+            "clave_externa": "OdooSecret123!",
+            "url_acceso": "http://192.168.1.6:8069/web/login?redirect=%2Fodoo%3F",
+            "estado": "ACTIVO",
+        },
+        headers=headers,
+    )
+    assert odoo_saved.status_code == 200
+
+    user_client = TestClient(module.app)
+    login_response = user_client.post(
+        "/api/auth/login",
+        json={"correo": email, "password": "LaunchPass123!"},
+    )
+    assert login_response.status_code == 200
+    context = user_client.get("/api/portal/contexto")
+    assert context.status_code == 200
+    external = {item["sistema"]: item for item in context.json()["accesos_externos"]}
+    assert {"SYSPRO", "ODOO19"} <= set(external)
+    assert "clave_externa" not in external["SYSPRO"]
+    assert "clave_cifrada" not in external["SYSPRO"]
+
+    launch = user_client.post(
+        "/api/portal/accesos-externos/SYSPRO/lanzar",
+        headers={"X-CSRF-Token": csrf(user_client)},
+    )
+    assert launch.status_code == 200
+    launch_payload = launch.json()
+    assert launch_payload["modo"] == "protocolo"
+    assert launch_payload["protocolo_url"].startswith("syspro://launch?")
+    assert "SysproSecret789!" not in launch_payload["protocolo_url"]
+    token = parse_qs(urlparse(launch_payload["protocolo_url"]).query)["token"][0]
+
+    redeemed = TestClient(module.app).post(
+        "/api/external-launch/redeem",
+        json={"token": token},
+    )
+    assert redeemed.status_code == 200
+    command_payload = redeemed.json()
+    assert command_payload["ejecutable"] == r"C:\SYSPRO61\BASE\IMPCSC.EXE"
+    command = command_payload["comando"]
+    assert "/WCF=192.168.1.4:1978" in command
+    assert "/BASEDIR=0" in command
+    assert "/oper=operador.syspro" in command
+    assert "/pass=SysproSecret789!" in command
+    assert "/comp=1" in command
+    assert " /F" in command
+
+    reused = TestClient(module.app).post(
+        "/api/external-launch/redeem",
+        json={"token": token},
+    )
+    assert reused.status_code == 401
+
+    visible_command = user_client.post(
+        "/api/portal/accesos-externos/SYSPRO/comando",
+        headers={"X-CSRF-Token": csrf(user_client)},
+    )
+    assert visible_command.status_code == 200
+    assert "/pass=SysproSecret789!" in visible_command.json()["comando"]
+
+    odoo_launch = user_client.post(
+        "/api/portal/accesos-externos/ODOO19/lanzar",
+        headers={"X-CSRF-Token": csrf(user_client)},
+    )
+    assert odoo_launch.status_code == 200
+    assert odoo_launch.json()["modo"] == "url"
+    assert odoo_launch.json()["url_acceso"] == (
+        "http://192.168.1.6:8069/web/login?redirect=%2Fodoo%3F"
+    )
+
+    admin_without_access = client.post(
+        "/api/portal/accesos-externos/SYSPRO/lanzar",
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert admin_without_access.status_code == 403
 
 
 def test_cookie_writes_require_csrf_header(client: TestClient) -> None:
@@ -965,6 +1099,8 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     assert client.get("/shared-ui/credentials.css").status_code == 200
     assert client.get("/shared-ui/assets/pesa.gif").status_code == 200
     assert client.get("/shared-ui/assets/accesos-digitales.webp").status_code == 200
+    assert client.get("/shared-ui/launcher/syspro-launch.ps1").status_code == 200
+    assert client.get("/shared-ui/launcher/install-syspro-launcher.ps1").status_code == 200
     assert client.get("/apps/accesos-menues/frontend/index.html").status_code == 200
     assert client.get("/apps/compras/frontend/index.html").status_code == 200
     assert "/shared-ui/rail.css" in client.get("/apps/accesos-menues/frontend/index.html").text

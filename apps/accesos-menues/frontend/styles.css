@@ -1223,6 +1223,45 @@ button {
   grid-column: 1 / -1;
 }
 
+.ExternalAccessWide {
+  grid-column: 1 / -1;
+}
+
+.ExternalAccessCheck {
+  display: flex !important;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  color: #b9dcff !important;
+}
+
+.ExternalAccessCheck input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #2d8cff;
+}
+
+.ExternalAccessCheck code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5f2ff;
+}
+
+.ExternalCommandPreview {
+  grid-column: 1 / -1;
+  padding: 8px 10px;
+  border: 1px solid rgba(75, 156, 255, 0.24);
+  border-radius: 8px;
+  background: rgba(3, 14, 27, 0.8);
+  color: #b9dcff;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 .ExternalPasswordField {
   display: flex;
   gap: 5px;

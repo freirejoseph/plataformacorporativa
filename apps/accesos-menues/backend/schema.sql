@@ -207,6 +207,11 @@ CREATE TABLE IF NOT EXISTS usuario_accesos_externos (
   perfil TEXT,
   url_acceso TEXT,
   notas TEXT,
+  ejecutable TEXT,
+  wcf TEXT,
+  basedir TEXT,
+  compania TEXT,
+  modo_completo INTEGER NOT NULL DEFAULT 1,
   estado TEXT NOT NULL DEFAULT 'ACTIVO',
   actualizado_en TEXT NOT NULL,
   UNIQUE (usuario_id, sistema),
@@ -220,6 +225,17 @@ CREATE TABLE IF NOT EXISTS usuario_codigos_credencial (
   expira_en TEXT NOT NULL,
   usado_en TEXT,
   creado_en TEXT NOT NULL,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS external_launch_tickets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash TEXT NOT NULL UNIQUE,
+  usuario_id INTEGER NOT NULL,
+  sistema TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  created_at TEXT NOT NULL,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
 
@@ -261,5 +277,7 @@ CREATE INDEX IF NOT EXISTS idx_external_access_user
   ON usuario_accesos_externos(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_credential_codes_user
   ON usuario_codigos_credencial(usuario_id, usado_en, expira_en);
+CREATE INDEX IF NOT EXISTS idx_external_launch_expiry
+  ON external_launch_tickets(expires_at, consumed_at);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_proveedor ON compras_ordenes(proveedor_id);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_estado ON compras_ordenes(estado);

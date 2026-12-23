@@ -291,6 +291,232 @@ a {
   text-align: center;
 }
 
+.external-access-board {
+  margin-top: 20px;
+  padding: 22px;
+  border: 1px solid #1e405e;
+  border-radius: 16px;
+  background: rgba(8, 25, 43, 0.92);
+  box-shadow: 0 20px 45px rgba(0, 5, 15, 0.25);
+}
+
+.external-access-board[hidden] {
+  display: none;
+}
+
+.external-access-board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.external-access-board-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.external-access-board-header p {
+  margin: 5px 0 0;
+  color: #8fa9c2;
+  font-size: 12px;
+}
+
+.external-access-count {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #103454;
+  color: #a9d4ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.external-access-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.external-app-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #244a6b;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(12, 43, 73, 0.92), rgba(8, 26, 47, 0.92));
+}
+
+.external-app-mark {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #2b7fe0, #14bba0);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.external-app-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.external-app-copy strong,
+.external-app-copy span {
+  display: block;
+}
+
+.external-app-copy strong {
+  color: #f2f8ff;
+  font-size: 15px;
+}
+
+.external-app-copy span {
+  margin-top: 3px;
+  color: #93b2cf;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.external-app-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.external-app-open,
+.external-app-command {
+  min-width: 112px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.external-app-open {
+  border: 1px solid #3f8fe0;
+  background: linear-gradient(180deg, #2b7fe0, #1b63bd);
+  color: #ffffff;
+}
+
+.external-app-command {
+  border: 1px solid #315d84;
+  background: #0b233a;
+  color: #b9dcff;
+}
+
+.external-command-dialog {
+  width: min(900px, 94vw);
+  padding: 0;
+  border: 1px solid #2b587e;
+  border-radius: 16px;
+  background: #081a2e;
+  color: #eaf2ff;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+}
+
+.external-command-dialog::backdrop {
+  background: rgba(0, 8, 18, 0.7);
+}
+
+.external-command-card {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.external-command-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.external-command-header strong,
+.external-command-header span {
+  display: block;
+}
+
+.external-command-header strong {
+  font-size: 18px;
+}
+
+.external-command-header span {
+  margin-top: 4px;
+  color: #93b2cf;
+  font-size: 12px;
+}
+
+.external-command-header button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+#externalCommandText {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #244a6b;
+  border-radius: 10px;
+  background: #030d19;
+  color: #c7e4ff;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.external-command-hint {
+  margin: -4px 0 0;
+  color: #9cb6d0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.external-command-hint a {
+  color: #6fc6ff;
+  font-weight: 700;
+}
+
+.external-command-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.external-command-copy,
+.external-command-close {
+  padding: 9px 14px;
+  border-radius: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.external-command-copy {
+  border: 1px solid #3f8fe0;
+  background: #1b63bd;
+  color: #ffffff;
+}
+
+.external-command-close {
+  border: 1px solid #315d84;
+  background: #0b233a;
+  color: #b9dcff;
+}
+
 @media (max-width: 1100px) {
   .module-board-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -310,5 +536,20 @@ a {
 
   .module-board-grid {
     grid-template-columns: 1fr;
+  }
+
+  .external-app-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .external-app-actions {
+    width: 100%;
+    flex-direction: row;
+  }
+
+  .external-app-open,
+  .external-app-command {
+    flex: 1 1 0;
   }
 }

@@ -81,9 +81,41 @@
               <div class="module-loading">Cargando accesos autorizados...</div>
             </div>
           </section>
+
+          <section class="external-access-board" id="externalAccessBoard" aria-labelledby="externalAccessTitle" hidden>
+            <div class="external-access-board-header">
+              <div>
+                <h2 id="externalAccessTitle">Accesos a aplicaciones</h2>
+                <p>SYSPRO ERP y Odoo configurados para tu usuario.</p>
+              </div>
+              <span class="external-access-count" id="externalAccessCount">0 accesos</span>
+            </div>
+            <div class="external-access-grid" id="portalExternalAccesses"></div>
+          </section>
         </main>
       </section>
     </div>
+
+    <dialog class="external-command-dialog" id="externalCommandDialog">
+      <div class="external-command-card">
+        <div class="external-command-header">
+          <div>
+            <strong>Comando SYSPRO</strong>
+            <span>Puedes copiarlo y ejecutarlo manualmente en Windows.</span>
+          </div>
+          <button type="button" id="closeExternalCommandBtn" aria-label="Cerrar">✕</button>
+        </div>
+        <pre id="externalCommandText"></pre>
+        <p class="external-command-hint">
+          Para abrir SYSPRO con un clic desde el portal, descarga y ejecuta una vez
+          <a href="/shared-ui/launcher/install-syspro-launcher.ps1" download>instalar-lanzador-syspro.ps1</a>.
+        </p>
+        <div class="external-command-actions">
+          <button type="button" class="external-command-copy" id="copyExternalCommandBtn">Copiar comando</button>
+          <button type="button" class="external-command-close" id="closeExternalCommandBtnFooter">Cerrar</button>
+        </div>
+      </div>
+    </dialog>
 
     <script src="app.js"></script>
   </body>

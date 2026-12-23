@@ -5,6 +5,7 @@ import hmac
 import re
 import secrets
 import sqlite3
+import subprocess
 import sys
 from collections.abc import Iterable
 from contextlib import contextmanager
@@ -13,7 +14,7 @@ from pathlib import Path
 from threading import Lock
 from time import perf_counter
 from typing import Any, Literal, Optional
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
@@ -89,14 +90,29 @@ EXTERNAL_PORTAL_DEFAULTS = {
     "SYSPRO": {
         "nombre": "SYSPRO ERP",
         "url": SETTINGS.syspro_portal_url,
+        "ejecutable": r"C:\SYSPRO61\BASE\IMPCSC.EXE",
+        "wcf": "192.168.1.4:1978",
+        "basedir": "0",
+        "compania": "1",
+        "modo_completo": True,
     },
     "ODOO8": {
         "nombre": "Odoo 8",
         "url": SETTINGS.odoo8_url,
+        "ejecutable": "",
+        "wcf": "",
+        "basedir": "",
+        "compania": "",
+        "modo_completo": False,
     },
     "ODOO19": {
         "nombre": "Odoo 19",
         "url": SETTINGS.odoo19_url,
+        "ejecutable": "",
+        "wcf": "",
+        "basedir": "",
+        "compania": "",
+        "modo_completo": False,
     },
 }
 PORTAL_DISPLAY_LABELS = {
@@ -334,6 +350,17 @@ def bootstrap_database() -> None:
             "must_change_password",
             "INTEGER NOT NULL DEFAULT 0",
         )
+        if "usuario_accesos_externos" in existing_tables:
+            ensure_column(conn, "usuario_accesos_externos", "ejecutable", "TEXT")
+            ensure_column(conn, "usuario_accesos_externos", "wcf", "TEXT")
+            ensure_column(conn, "usuario_accesos_externos", "basedir", "TEXT")
+            ensure_column(conn, "usuario_accesos_externos", "compania", "TEXT")
+            ensure_column(
+                conn,
+                "usuario_accesos_externos",
+                "modo_completo",
+                "INTEGER NOT NULL DEFAULT 1",
+            )
         ensure_column(conn, "sesiones", "token", "TEXT")
         ensure_column(conn, "sesiones", "csrf_token", "TEXT")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_sesiones_token ON sesiones(token)")
@@ -691,7 +718,16 @@ class ExternalAccessPayload(BaseModel):
     perfil: Optional[str] = Field(default=None, max_length=120)
     url_acceso: Optional[str] = Field(default=None, max_length=255)
     notas: Optional[str] = Field(default=None, max_length=500)
+    ejecutable: Optional[str] = Field(default=None, max_length=260)
+    wcf: Optional[str] = Field(default=None, max_length=120)
+    basedir: Optional[str] = Field(default=None, max_length=32)
+    compania: Optional[str] = Field(default=None, max_length=32)
+    modo_completo: Optional[bool] = None
     estado: str = Field(default="ACTIVO", min_length=2, max_length=20)
+
+
+class ExternalLaunchRedeemPayload(BaseModel):
+    token: str = Field(min_length=20, max_length=256)
 
 
 class SupplierPayload(BaseModel):
@@ -806,6 +842,7 @@ for _model in (
     PortalAuthorizationPayload,
     LaunchTicketPayload,
     ExternalAccessPayload,
+    ExternalLaunchRedeemPayload,
     SupplierPayload,
     PurchaseOrderPayload,
     PurchaseOrderStatusPayload,
@@ -2839,7 +2876,7 @@ def set_user_external_access(
         )
     current = fetch_one(
         """
-        SELECT clave_cifrada, url_acceso
+        SELECT clave_cifrada, url_acceso, ejecutable, wcf, basedir, compania, modo_completo
         FROM usuario_accesos_externos
         WHERE usuario_id = ? AND sistema = ?
         LIMIT 1
@@ -2860,18 +2897,65 @@ def set_user_external_access(
             status_code=422,
             detail="URL de portal externo no permitida.",
         )
+    defaults = EXTERNAL_PORTAL_DEFAULTS[system_code]
+
+    def pick_launch_value(field: str, default_value: Any) -> str:
+        supplied = getattr(payload, field)
+        if supplied is not None:
+            return str(supplied).strip()
+        if current and current.get(field) is not None:
+            return str(current.get(field)).strip()
+        return str(default_value or "").strip()
+
+    ejecutable = pick_launch_value("ejecutable", defaults.get("ejecutable", ""))
+    wcf = pick_launch_value("wcf", defaults.get("wcf", ""))
+    basedir = pick_launch_value("basedir", defaults.get("basedir", ""))
+    compania = pick_launch_value("compania", defaults.get("compania", ""))
+    if payload.modo_completo is not None:
+        modo_completo = 1 if payload.modo_completo else 0
+    elif current and current.get("modo_completo") is not None:
+        modo_completo = 1 if current.get("modo_completo") else 0
+    else:
+        modo_completo = 1 if defaults.get("modo_completo") else 0
+    if system_code == "SYSPRO":
+        if not is_safe_windows_executable(ejecutable):
+            raise HTTPException(
+                status_code=422,
+                detail="El ejecutable de SYSPRO no tiene una ruta valida.",
+            )
+        if not is_safe_wcf_server(wcf):
+            raise HTTPException(
+                status_code=422,
+                detail="El servidor WCF de SYSPRO debe usar formato host:puerto.",
+            )
+        if not is_safe_launch_token_value(basedir):
+            raise HTTPException(status_code=422, detail="BASEDIR de SYSPRO invalido.")
+        if not is_safe_launch_token_value(compania):
+            raise HTTPException(status_code=422, detail="Compania de SYSPRO invalida.")
+    else:
+        ejecutable = ""
+        wcf = ""
+        basedir = ""
+        compania = ""
+        modo_completo = 0
     execute(
         """
         INSERT INTO usuario_accesos_externos (
           usuario_id, sistema, usuario_externo, clave_cifrada, perfil,
-          url_acceso, notas, estado, actualizado_en
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          url_acceso, notas, ejecutable, wcf, basedir, compania,
+          modo_completo, estado, actualizado_en
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(usuario_id, sistema) DO UPDATE SET
           usuario_externo = excluded.usuario_externo,
           clave_cifrada = excluded.clave_cifrada,
           perfil = excluded.perfil,
           url_acceso = excluded.url_acceso,
           notas = excluded.notas,
+          ejecutable = excluded.ejecutable,
+          wcf = excluded.wcf,
+          basedir = excluded.basedir,
+          compania = excluded.compania,
+          modo_completo = excluded.modo_completo,
           estado = excluded.estado,
           actualizado_en = excluded.actualizado_en
         """,
@@ -2883,6 +2967,11 @@ def set_user_external_access(
             (payload.perfil or "").strip() or None,
             url_access,
             (payload.notas or "").strip() or None,
+            ejecutable or None,
+            wcf or None,
+            basedir or None,
+            compania or None,
+            modo_completo,
             normalize_estado(payload.estado),
             now_iso(),
         ),
@@ -3567,12 +3656,135 @@ def decrypt_external_password(encrypted: str | None) -> str | None:
         return None
 
 
+WINDOWS_EXECUTABLE_PATTERN = re.compile(
+    r"^[A-Za-z]:(?:\\[^\\/:*?\"<>|\r\n]+)*\\[^\\/:*?\"<>|\r\n]+\.exe$",
+    re.IGNORECASE,
+)
+WCF_SERVER_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+:\d{2,5}$")
+LAUNCH_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,32}$")
+
+
+def is_safe_windows_executable(value: str) -> bool:
+    return bool(value and len(value) <= 260 and WINDOWS_EXECUTABLE_PATTERN.fullmatch(value))
+
+
+def is_safe_wcf_server(value: str) -> bool:
+    return bool(value and WCF_SERVER_PATTERN.fullmatch(value))
+
+
+def is_safe_launch_token_value(value: str) -> bool:
+    return bool(value and LAUNCH_TOKEN_PATTERN.fullmatch(value))
+
+
+def get_external_access_row(usuario_id: int, system_code: str) -> dict[str, Any] | None:
+    return fetch_one(
+        """
+        SELECT sistema, usuario_externo, perfil, url_acceso, notas,
+               ejecutable, wcf, basedir, compania, modo_completo,
+               estado, actualizado_en, clave_cifrada
+        FROM usuario_accesos_externos
+        WHERE usuario_id = ? AND sistema = ?
+        LIMIT 1
+        """,
+        (usuario_id, system_code.strip().upper()),
+    )
+
+
+def build_syspro_launch_descriptor(row: dict[str, Any]) -> dict[str, Any]:
+    defaults = EXTERNAL_PORTAL_DEFAULTS["SYSPRO"]
+    executable = str(row.get("ejecutable") or defaults["ejecutable"]).strip()
+    wcf = str(row.get("wcf") or defaults["wcf"]).strip()
+    basedir = str(
+        row.get("basedir") if row.get("basedir") is not None else defaults["basedir"]
+    ).strip()
+    compania = str(
+        row.get("compania") if row.get("compania") is not None else defaults["compania"]
+    ).strip()
+    modo_completo = (
+        bool(row.get("modo_completo"))
+        if row.get("modo_completo") is not None
+        else bool(defaults.get("modo_completo", True))
+    )
+    operador = str(row.get("usuario_externo") or "").strip()
+    password = decrypt_external_password(row.get("clave_cifrada")) or ""
+    args: list[str] = []
+    if wcf:
+        args.append(f"/WCF={wcf}")
+    if basedir:
+        args.append(f"/BASEDIR={basedir}")
+    if operador:
+        args.append(f"/oper={operador}")
+    if password:
+        args.append(f"/pass={password}")
+    if compania:
+        args.append(f"/comp={compania}")
+    if modo_completo:
+        args.append("/F")
+    command = subprocess.list2cmdline([executable, *args])
+    return {
+        "sistema": "SYSPRO",
+        "modo": "comando",
+        "ejecutable": executable,
+        "argumentos": args,
+        "comando": command,
+    }
+
+
+def build_external_access_descriptor(
+    system_code: str,
+    row: dict[str, Any],
+) -> dict[str, Any]:
+    normalized = system_code.strip().upper()
+    if normalized == "SYSPRO":
+        return build_syspro_launch_descriptor(row)
+    url_access = row.get("url_acceso") or EXTERNAL_PORTAL_DEFAULTS[normalized]["url"]
+    return {
+        "sistema": normalized,
+        "modo": "url",
+        "url_acceso": url_access,
+        "protocolo_url": url_access,
+    }
+
+
+def external_launch_token_hash(token: str) -> str:
+    return hashlib.sha256(f"external-launch:{token}".encode("utf-8")).hexdigest()
+
+
+def issue_external_launch_token(usuario_id: int, system_code: str) -> str:
+    raw_token = secrets.token_urlsafe(32)
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    expires = now + timedelta(seconds=60)
+    now_text = now.isoformat().replace("+00:00", "Z")
+    expires_text = expires.isoformat().replace("+00:00", "Z")
+    execute(
+        "DELETE FROM external_launch_tickets WHERE expires_at < ?",
+        (now_text,),
+    )
+    execute(
+        """
+        INSERT INTO external_launch_tickets (
+          token_hash, usuario_id, sistema, expires_at, consumed_at, created_at
+        )
+        VALUES (?, ?, ?, ?, NULL, ?)
+        """,
+        (
+            external_launch_token_hash(raw_token),
+            usuario_id,
+            system_code.strip().upper(),
+            expires_text,
+            now_text,
+        ),
+    )
+    return raw_token
+
+
 def get_external_accesses(usuario_id: int) -> list[dict[str, Any]]:
     rows = {
         str(row["sistema"]).upper(): row
         for row in fetch_all(
             """
             SELECT sistema, usuario_externo, perfil, url_acceso, notas,
+                   ejecutable, wcf, basedir, compania, modo_completo,
                    estado, actualizado_en, clave_cifrada
             FROM usuario_accesos_externos
             WHERE usuario_id = ?
@@ -3602,6 +3814,31 @@ def get_external_accesses(usuario_id: int) -> list[dict[str, Any]]:
                     row.get("url_acceso") if row and row.get("url_acceso") else defaults["url"]
                 ),
                 "notas": row.get("notas") if row else "",
+                "ejecutable": (
+                    row.get("ejecutable")
+                    if row and row.get("ejecutable")
+                    else defaults.get("ejecutable", "")
+                ),
+                "wcf": (
+                    row.get("wcf")
+                    if row and row.get("wcf")
+                    else defaults.get("wcf", "")
+                ),
+                "basedir": (
+                    row.get("basedir")
+                    if row and row.get("basedir") is not None
+                    else defaults.get("basedir", "")
+                ),
+                "compania": (
+                    row.get("compania")
+                    if row and row.get("compania") is not None
+                    else defaults.get("compania", "")
+                ),
+                "modo_completo": (
+                    bool(row.get("modo_completo"))
+                    if row and row.get("modo_completo") is not None
+                    else bool(defaults.get("modo_completo", False))
+                ),
                 "estado": row.get("estado") if row else "INACTIVO",
                 "actualizado_en": row.get("actualizado_en") if row else None,
                 "configurado": configured,
@@ -4023,6 +4260,12 @@ def portal_context(
         },
         "portal_principal": "Plataforma Corporativa",
         "portales": portals,
+        "accesos_externos": [
+            access
+            for access in get_external_accesses(user_id)
+            if access["configurado"]
+            and normalize_estado(access.get("estado"), "INACTIVO") == "ACTIVO"
+        ],
         "menu_arbol": user_menu_tree(user_id, ensure_current=False),
         "permisos": {
             "opciones": [
@@ -4281,6 +4524,146 @@ def module_context(
     )
     context["credential_mode"] = "portal_session"
     return context
+
+
+def active_external_access_row(usuario_id: int, system_code: str) -> dict[str, Any]:
+    normalized = system_code.strip().upper()
+    if normalized not in EXTERNAL_PORTAL_DEFAULTS:
+        raise HTTPException(status_code=404, detail="Aplicacion externa no soportada.")
+    row = get_external_access_row(usuario_id, normalized)
+    if row is None or normalize_estado(row.get("estado"), "INACTIVO") != "ACTIVO":
+        raise HTTPException(
+            status_code=403,
+            detail="No tienes una aplicacion externa activa con ese codigo.",
+        )
+    if normalized == "SYSPRO" and (
+        not str(row.get("usuario_externo") or "").strip()
+        or not row.get("clave_cifrada")
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Configura usuario y contrasena de SYSPRO antes de lanzarlo.",
+        )
+    return row
+
+
+@app.post("/api/portal/accesos-externos/{sistema}/lanzar")
+def launch_external_access(
+    sistema: str,
+    request: Request,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    ensure_password_current(session)
+    user_id = int(session["usuario_id"])
+    system_code = sistema.strip().upper()
+    row = active_external_access_row(user_id, system_code)
+    if system_code == "SYSPRO":
+        token = issue_external_launch_token(user_id, system_code)
+        server_url = str(request.base_url).rstrip("/")
+        descriptor = {
+            "sistema": "SYSPRO",
+            "modo": "protocolo",
+            "protocolo_url": (
+                "syspro://launch"
+                f"?token={quote(token, safe='')}"
+                f"&server={quote(server_url, safe='')}"
+            ),
+            "token_expira_en": 60,
+            "url_acceso": row.get("url_acceso"),
+        }
+    else:
+        descriptor = build_external_access_descriptor(system_code, row)
+    add_activity(
+        user_id,
+        "Apertura de aplicacion externa",
+        f"Solicitud de apertura para {system_code}",
+        request_client_ip(request),
+        "portal-corporativo",
+    )
+    return descriptor
+
+
+@app.post("/api/portal/accesos-externos/{sistema}/comando")
+def get_external_access_command(
+    sistema: str,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    ensure_password_current(session)
+    user_id = int(session["usuario_id"])
+    system_code = sistema.strip().upper()
+    row = active_external_access_row(user_id, system_code)
+    descriptor = build_external_access_descriptor(system_code, row)
+    add_activity(
+        user_id,
+        "Consulta de comando externo",
+        f"Comando solicitado para {system_code}",
+    )
+    return descriptor
+
+
+@app.post("/api/external-launch/redeem")
+def redeem_external_launch(
+    payload: ExternalLaunchRedeemPayload,
+    request: Request,
+) -> dict[str, Any]:
+    token_hash = external_launch_token_hash(payload.token)
+    ticket = fetch_one(
+        """
+        SELECT id, usuario_id, sistema, expires_at, consumed_at
+        FROM external_launch_tickets
+        WHERE token_hash = ?
+        LIMIT 1
+        """,
+        (token_hash,),
+    )
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if (
+        ticket is None
+        or ticket.get("consumed_at")
+        or now >= parse_time_reference(str(ticket["expires_at"]))
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Token de lanzamiento invalido o expirado.",
+        )
+    consumed_at = now.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+    with database_connection() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE external_launch_tickets
+            SET consumed_at = ?
+            WHERE id = ? AND consumed_at IS NULL
+            """,
+            (consumed_at, int(ticket["id"])),
+        )
+        conn.commit()
+        if cursor.rowcount != 1:
+            raise HTTPException(
+                status_code=401,
+                detail="Token de lanzamiento ya utilizado.",
+            )
+    user_id = int(ticket["usuario_id"])
+    system_code = str(ticket["sistema"]).upper()
+    user = get_user_by_id(user_id)
+    if (
+        user is None
+        or normalize_estado(user.get("estado"), "INACTIVO") != "ACTIVO"
+        or user.get("must_change_password")
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="La cuenta no puede lanzar aplicaciones externas en este momento.",
+        )
+    row = active_external_access_row(user_id, system_code)
+    descriptor = build_external_access_descriptor(system_code, row)
+    add_activity(
+        user_id,
+        "Apertura de aplicacion externa",
+        f"Aplicacion {system_code} lanzada",
+        request_client_ip(request),
+        "external-launcher",
+    )
+    return descriptor
 
 
 @app.get("/api/usuarios/{usuario_id}/contexto")

@@ -39,6 +39,10 @@ const modulesGrid = document.getElementById("portalModules");
 const nav = document.getElementById("portalNav");
 const adminButton = document.getElementById("adminAccessButton");
 const logoutButton = document.getElementById("logoutButton");
+const externalAccessBoard = document.getElementById("externalAccessBoard");
+const externalAccessGrid = document.getElementById("portalExternalAccesses");
+const externalCommandDialog = document.getElementById("externalCommandDialog");
+const externalCommandText = document.getElementById("externalCommandText");
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -174,6 +178,104 @@ function renderAuthorizedModules(context) {
   }
 }
 
+function externalAppInitials(name) {
+  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "EX";
+  return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+}
+
+async function openExternalAccess(access) {
+  try {
+    const result = await fetchJson(
+      `/api/portal/accesos-externos/${encodeURIComponent(access.sistema)}/lanzar`,
+      { method: "POST" },
+    );
+    if (result.modo === "url" && result.url_acceso) {
+      window.open(result.url_acceso, "_blank", "noopener");
+      setText("portalWelcome", `Abriendo ${access.nombre}...`);
+      return;
+    }
+    if (result.modo === "protocolo" && result.protocolo_url) {
+      setText("portalWelcome", `Solicitando apertura de ${access.nombre}...`);
+      const launcher = document.createElement("a");
+      launcher.href = result.protocolo_url;
+      launcher.rel = "noopener";
+      document.body.appendChild(launcher);
+      launcher.click();
+      launcher.remove();
+      return;
+    }
+    throw new Error("La aplicacion no devolvio una forma de apertura.");
+  } catch (error) {
+    setText("portalWelcome", `No se pudo abrir ${access.nombre}: ${error.message}`);
+  }
+}
+
+async function showExternalCommand(access) {
+  try {
+    const result = await fetchJson(
+      `/api/portal/accesos-externos/${encodeURIComponent(access.sistema)}/comando`,
+      { method: "POST" },
+    );
+    if (!externalCommandDialog || !externalCommandText) return;
+    externalCommandText.textContent = result.comando || result.url_acceso || "";
+    if (typeof externalCommandDialog.showModal === "function") {
+      externalCommandDialog.showModal();
+    }
+  } catch (error) {
+    setText("portalWelcome", `No se pudo preparar el comando: ${error.message}`);
+  }
+}
+
+function renderExternalAccesses(context) {
+  if (!externalAccessBoard || !externalAccessGrid) return;
+  const accesses = (context.accesos_externos || []).filter(
+    (access) => access.configurado && access.estado === "ACTIVO",
+  );
+  externalAccessBoard.hidden = accesses.length === 0;
+  setText(
+    "externalAccessCount",
+    `${accesses.length} acceso${accesses.length === 1 ? "" : "s"}`,
+  );
+  if (!accesses.length) {
+    externalAccessGrid.innerHTML = "";
+    return;
+  }
+  externalAccessGrid.innerHTML = accesses
+    .map(
+      (access) => `
+        <article class="external-app-card">
+          <div class="external-app-mark">${escapeHtml(externalAppInitials(access.nombre))}</div>
+          <div class="external-app-copy">
+            <strong>${escapeHtml(access.nombre)}</strong>
+            <span>${escapeHtml(access.usuario_externo || "Sin usuario")} · ${
+              access.sistema === "SYSPRO"
+                ? "Cliente Windows"
+                : escapeHtml(access.url_acceso || "")
+            }</span>
+          </div>
+          <div class="external-app-actions">
+            <button class="external-app-open" type="button" data-external-open="${escapeHtml(access.sistema)}">Abrir</button>
+            ${
+              access.sistema === "SYSPRO"
+                ? `<button class="external-app-command" type="button" data-external-command="${escapeHtml(access.sistema)}">Ver comando</button>`
+                : ""
+            }
+          </div>
+        </article>
+      `,
+    )
+    .join("");
+  externalAccessGrid.querySelectorAll("[data-external-open]").forEach((button) => {
+    const access = accesses.find((item) => item.sistema === button.dataset.externalOpen);
+    if (access) button.addEventListener("click", () => openExternalAccess(access));
+  });
+  externalAccessGrid.querySelectorAll("[data-external-command]").forEach((button) => {
+    const access = accesses.find((item) => item.sistema === button.dataset.externalCommand);
+    if (access) button.addEventListener("click", () => showExternalCommand(access));
+  });
+}
+
 async function loadPortal() {
   try {
     const session = await fetchJson("/api/auth/session");
@@ -194,6 +296,7 @@ async function loadPortal() {
     setText("portalVersion", `v${context.version || "0.3.0"} · Online`);
     setText("securityModeLabel", `Modo ${context.modo_seguridad || "local"}`);
     renderAuthorizedModules(context);
+    renderExternalAccesses(context);
   } catch (error) {
     if (error.status === 401) {
       window.location.assign(LOGIN_URL);
@@ -215,5 +318,21 @@ if (logoutButton) {
     }
   });
 }
+
+document.getElementById("closeExternalCommandBtn")?.addEventListener("click", () => {
+  externalCommandDialog?.close();
+});
+document.getElementById("closeExternalCommandBtnFooter")?.addEventListener("click", () => {
+  externalCommandDialog?.close();
+});
+document.getElementById("copyExternalCommandBtn")?.addEventListener("click", async () => {
+  if (!externalCommandText) return;
+  try {
+    await navigator.clipboard.writeText(externalCommandText.textContent || "");
+    setText("portalWelcome", "Comando copiado al portapapeles.");
+  } catch (error) {
+    setText("portalWelcome", "No se pudo copiar el comando.");
+  }
+});
 
 loadPortal();

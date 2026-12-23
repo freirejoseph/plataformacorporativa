@@ -32,9 +32,36 @@ const state = {
 };
 
 const EXTERNAL_PORTAL_DEFAULTS = [
-  { sistema: 'SYSPRO', nombre: 'SYSPRO ERP', url_acceso: 'http://192.168.1.40/' },
-  { sistema: 'ODOO8', nombre: 'Odoo 8', url_acceso: 'http://192.168.1.2:8069' },
-  { sistema: 'ODOO19', nombre: 'Odoo 19', url_acceso: 'http://192.168.1.6:8069' }
+  {
+    sistema: 'SYSPRO',
+    nombre: 'SYSPRO ERP',
+    url_acceso: 'http://192.168.1.40/',
+    ejecutable: 'C:\\SYSPRO61\\BASE\\IMPCSC.EXE',
+    wcf: '192.168.1.4:1978',
+    basedir: '0',
+    compania: '1',
+    modo_completo: true
+  },
+  {
+    sistema: 'ODOO8',
+    nombre: 'Odoo 8',
+    url_acceso: 'http://192.168.1.2:8069',
+    ejecutable: '',
+    wcf: '',
+    basedir: '',
+    compania: '',
+    modo_completo: false
+  },
+  {
+    sistema: 'ODOO19',
+    nombre: 'Odoo 19',
+    url_acceso: 'http://192.168.1.6:8069',
+    ejecutable: '',
+    wcf: '',
+    basedir: '',
+    compania: '',
+    modo_completo: false
+  }
 ];
 
 function renderExternalAccessFields(accesses = null) {
@@ -47,10 +74,16 @@ function renderExternalAccessFields(accesses = null) {
       usuario_externo: '',
       perfil: '',
       notas: '',
+      ejecutable: defaults.ejecutable || '',
+      wcf: defaults.wcf || '',
+      basedir: defaults.basedir || '',
+      compania: defaults.compania || '',
+      modo_completo: Boolean(defaults.modo_completo),
       estado: 'INACTIVO',
       configurado: false,
       clave_configurada: false
     };
+    const isSyspro = defaults.sistema === 'SYSPRO';
     return `
       <article class="ExternalAccessCard" data-external-system="${escapeHtml(defaults.sistema)}" data-configured="${access.configurado ? 'true' : 'false'}">
         <div class="ExternalAccessHeader">
@@ -80,6 +113,33 @@ function renderExternalAccessFields(accesses = null) {
             <span>URL de acceso</span>
             <input data-field="url_acceso" type="text" maxlength="255" value="${escapeHtml(access.url_acceso || defaults.url_acceso)}">
           </label>
+          ${
+            isSyspro
+              ? `
+                <label class="ExternalAccessWide">
+                  <span>Programa / ejecutable</span>
+                  <input data-field="ejecutable" type="text" maxlength="260" value="${escapeHtml(access.ejecutable || defaults.ejecutable)}" placeholder="${escapeHtml(defaults.ejecutable)}">
+                </label>
+                <label>
+                  <span>Servidor WCF</span>
+                  <input data-field="wcf" type="text" maxlength="120" value="${escapeHtml(access.wcf || defaults.wcf)}" placeholder="192.168.1.4:1978">
+                </label>
+                <label>
+                  <span>BASEDIR</span>
+                  <input data-field="basedir" type="text" maxlength="32" value="${escapeHtml(access.basedir ?? defaults.basedir)}">
+                </label>
+                <label>
+                  <span>Compañía</span>
+                  <input data-field="compania" type="text" maxlength="32" value="${escapeHtml(access.compania ?? defaults.compania)}">
+                </label>
+                <label class="ExternalAccessCheck">
+                  <input data-field="modo_completo" type="checkbox" ${access.modo_completo ? 'checked' : ''}>
+                  <span>Modo completo <code>/F</code></span>
+                </label>
+                <div class="ExternalCommandPreview" data-command-preview></div>
+              `
+              : ''
+          }
           <label class="ExternalAccessNotes">
             <span>Notas</span>
             <input data-field="notas" type="text" maxlength="500" value="${escapeHtml(access.notas || '')}" placeholder="Empresa, ambiente, observaciones">
@@ -88,6 +148,34 @@ function renderExternalAccessFields(accesses = null) {
       </article>
     `;
   }).join('');
+  target.querySelectorAll('[data-external-system="SYSPRO"]').forEach((card) => {
+    const updatePreview = () => {
+      const field = (name) => card.querySelector(`[data-field="${name}"]`);
+      const preview = card.querySelector('[data-command-preview]');
+      if (!preview) return;
+      const executable = field('ejecutable')?.value.trim() || 'C:\\SYSPRO61\\BASE\\IMPCSC.EXE';
+      const wcf = field('wcf')?.value.trim() || '';
+      const basedir = field('basedir')?.value.trim() || '';
+      const oper = field('usuario_externo')?.value.trim() || '<usuario>';
+      const passwordField = field('clave_externa');
+      const hasSavedPassword = card.dataset.configured === 'true';
+      const pass = (passwordField?.value || hasSavedPassword) ? '••••••••' : '<contraseña>';
+      const compania = field('compania')?.value.trim() || '';
+      const parts = [executable];
+      if (wcf) parts.push(`/WCF=${wcf}`);
+      if (basedir) parts.push(`/BASEDIR=${basedir}`);
+      parts.push(`/oper=${oper}`);
+      parts.push(`/pass=${pass}`);
+      if (compania) parts.push(`/comp=${compania}`);
+      if (field('modo_completo')?.checked) parts.push('/F');
+      preview.textContent = parts.join(' ');
+    };
+    card.querySelectorAll('input').forEach((input) => {
+      input.addEventListener('input', updatePreview);
+      input.addEventListener('change', updatePreview);
+    });
+    updatePreview();
+  });
   target.querySelectorAll('[data-reveal-external]').forEach((button) => {
     button.addEventListener('click', async () => {
       const card = button.closest('[data-external-system]');
@@ -120,6 +208,11 @@ function collectExternalAccesses(form) {
       perfil: field('perfil').trim(),
       url_acceso: field('url_acceso').trim(),
       notas: field('notas').trim(),
+      ejecutable: field('ejecutable').trim(),
+      wcf: field('wcf').trim(),
+      basedir: field('basedir').trim(),
+      compania: field('compania').trim(),
+      modo_completo: Boolean(card.querySelector('[data-field="modo_completo"]')?.checked),
       estado: field('estado')
     };
     const hasData = payload.usuario_externo || payload.clave_externa || payload.perfil || payload.notas;
