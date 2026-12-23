@@ -200,7 +200,7 @@ function renderPortalNav(portals) {
     '<a class="active" href="/portal-corporativo/">Inicio</a>',
     ...portals.map(
       (portal) =>
-        `<a href="#" data-portal-code="${escapeHtml(portal.codigo)}">${escapeHtml(portal.nombre)}</a>`,
+        `<a href="#" data-portal-code="${escapeHtml(portal.codigo)}" title="${escapeHtml(portal.nombre)}">${escapeHtml(portal.nombre)}</a>`,
     ),
   ].join("");
   nav.querySelectorAll("[data-portal-code]").forEach((link) => {
