@@ -1,111 +1,190 @@
 from __future__ import annotations
 
+import hmac
+import sqlite3
+import sys
 from collections.abc import Iterable
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Annotated, Optional
-import sqlite3
+from threading import Lock
+from typing import Any, Literal, Optional
 
-from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.security import APIKeyCookie, APIKeyHeader
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-
-from shared.auth.security import generate_token, hash_password, verify_password
-from shared.config.settings import load_settings
-from shared.database.connection import get_sqlite_connection
-from shared.menu_router.router import MenuItem, build_menu_tree
-from shared.permissions.resolver import ALLOWED, DENIED, READ_ONLY
-
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from shared.auth.security import (  # noqa: E402
+    generate_token,
+    hash_password,
+    verify_password,
+)
+from shared.config.settings import load_settings  # noqa: E402
+from shared.database.connection import get_sqlite_connection  # noqa: E402
+from shared.menu_router.router import MenuItem, build_menu_tree  # noqa: E402
+from shared.permissions.resolver import (
+    ALLOWED,
+    DENIED,
+    READ_ONLY,
+    resolve_permissions,
+)  # noqa: E402
+from shared.security import (  # noqa: E402
+    SecurityAIClient,
+    SecurityAIUnavailable,
+)
+
 APP_DIR = Path(__file__).resolve().parent
 PORTAL_DIR = APP_DIR.parent
 FRONTEND_DIR = PORTAL_DIR / "frontend"
 ASSETS_DIR = PORTAL_DIR / "assets"
+CORPORATE_DIR = ROOT_DIR / "apps" / "portal-corporativo"
+COMPRAS_FRONTEND_DIR = ROOT_DIR / "apps" / "compras" / "frontend"
 SCHEMA_PATH = APP_DIR / "schema.sql"
 SEED_PATH = APP_DIR / "seed.sql"
-DB_PATH = ROOT_DIR / "portal-data" / "accesos_menues.sqlite"
-
-load_dotenv(ROOT_DIR / ".env")
 SETTINGS = load_settings(ROOT_DIR)
+DB_PATH = Path(SETTINGS.database_path)
+if not DB_PATH.is_absolute():
+    DB_PATH = ROOT_DIR / DB_PATH
+
+SECURITY_AI = SecurityAIClient(SETTINGS)
+
+SESSION_COOKIE = "plataforma_session"
+CSRF_COOKIE = "plataforma_csrf"
+CSRF_HEADER = "X-CSRF-Token"
+MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
+LOGIN_MAX_FAILURES = 5
+LOGIN_FAILURES: dict[str, tuple[int, datetime]] = {}
+LOGIN_FAILURES_LOCK = Lock()
+SESSION_COOKIE_SECURITY = APIKeyCookie(name=SESSION_COOKIE, auto_error=False)
+SESSION_HEADER_SECURITY = APIKeyHeader(
+    name="X-Session-Token",
+    auto_error=False,
+    scheme_name="SessionHeaderLegacy",
+)
+
+
+def table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {str(row["name"]) for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def ensure_column(
+    conn: sqlite3.Connection,
+    table: str,
+    column: str,
+    definition: str,
+) -> None:
+    if column not in table_columns(conn, table):
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
 
 def bootstrap_database() -> None:
     if not SCHEMA_PATH.exists() or not SEED_PATH.exists():
         return
-    with open_db() as conn:
-        usuario_columns = {
-            str(row["name"])
-            for row in conn.execute("PRAGMA table_info(usuarios)").fetchall()
-        }
-        schema_text = SCHEMA_PATH.read_text(encoding="utf-8")
-        sesiones_columns = {
-            str(row["name"])
-            for row in conn.execute("PRAGMA table_info(sesiones)").fetchall()
-        }
-        menus_columns = {
-            str(row["name"])
-            for row in conn.execute("PRAGMA table_info(menus)").fetchall()
-        }
-        if "token" not in sesiones_columns:
-            schema_text = schema_text.replace(
-                "CREATE INDEX IF NOT EXISTS idx_sesiones_token ON sesiones(token);\n",
-                "",
-            )
-        conn.executescript(schema_text)
-        if "password_hash" not in usuario_columns:
-            conn.execute("ALTER TABLE usuarios ADD COLUMN password_hash TEXT")
-        if "token" not in sesiones_columns:
-            conn.execute("ALTER TABLE sesiones ADD COLUMN token TEXT")
+    with database_connection() as conn:
+        conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        ensure_column(conn, "usuarios", "password_hash", "TEXT")
+        ensure_column(conn, "sesiones", "token", "TEXT")
+        ensure_column(conn, "sesiones", "csrf_token", "TEXT")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_sesiones_token ON sesiones(token)")
-        if "url" not in menus_columns:
-            conn.execute("ALTER TABLE menus ADD COLUMN url TEXT")
-        if "componente" not in menus_columns:
-            conn.execute("ALTER TABLE menus ADD COLUMN componente TEXT")
-        if "abre_nueva_pestana" not in menus_columns:
-            conn.execute("ALTER TABLE menus ADD COLUMN abre_nueva_pestana INTEGER DEFAULT 0")
-        if "requiere_log" not in menus_columns:
-            conn.execute("ALTER TABLE menus ADD COLUMN requiere_log INTEGER DEFAULT 1")
-        conn.executescript(SEED_PATH.read_text(encoding="utf-8"))
-        demo_hash = "pbkdf2_sha256$200000$plataforma_salt_2026$f4a06886635cfa81332620c31cfb4058281b83484b5673042d4d5b35e2cae507"
-        demo_emails = [
-            "joseph@empresa.com",
-            "carlos.alberto@empresa.com",
-            "maria.jaramillo@empresa.com",
-            "juan.rodriguez@empresa.com",
-            "luis.paredes@empresa.com",
-            "gabriel.fuentes@empresa.com",
-        ]
-        for correo in demo_emails:
-            conn.execute(
-                """
-                UPDATE usuarios
-                SET password_hash = ?
-                WHERE lower(correo) = lower(?)
-                """,
-                (demo_hash, correo),
-            )
+        ensure_column(conn, "menus", "url", "TEXT")
+        ensure_column(conn, "menus", "componente", "TEXT")
+        ensure_column(conn, "menus", "abre_nueva_pestana", "INTEGER DEFAULT 0")
+        ensure_column(conn, "menus", "requiere_log", "INTEGER DEFAULT 1")
+        if SETTINGS.seed_demo_data:
+            conn.executescript(SEED_PATH.read_text(encoding="utf-8"))
+            conn.execute("""
+                UPDATE permisos_rol
+                SET permiso = 'DENEGADO'
+                WHERE rol_id = (SELECT id FROM roles WHERE codigo = 'BASICO')
+                  AND opcion_id IN (
+                    SELECT id
+                    FROM opciones_programa
+                    WHERE codigo IN (
+                      'OP_USERS', 'OP_ROLES', 'OP_GROUPS', 'OP_PORTALS', 'OP_AUDIT'
+                    )
+                  )
+                """)
         conn.commit()
+
 
 app = FastAPI(
     title="Accesos Menues",
-    version="0.2.0",
+    version="0.3.0",
     description="Tablero madre de usuarios, roles, grupos, menus, permisos y auditoria.",
 )
 
-allowed_origins = ["*"]
-if SETTINGS.cors_origins.strip() and SETTINGS.cors_origins.strip() != "*":
-    allowed_origins = [origin.strip() for origin in SETTINGS.cors_origins.split(",") if origin.strip()]
+allowed_origins = [origin.strip() for origin in SETTINGS.cors_origins.split(",") if origin.strip()]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_credentials=True,
+    allow_credentials="*" not in allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(
+    request: Request,
+    exc: StarletteHTTPException,
+) -> JSONResponse:
+    code_by_status = {
+        400: "BAD_REQUEST",
+        401: "UNAUTHORIZED",
+        403: "FORBIDDEN",
+        404: "NOT_FOUND",
+        409: "CONFLICT",
+        422: "VALIDATION_ERROR",
+        429: "TOO_MANY_REQUESTS",
+        503: "SERVICE_UNAVAILABLE",
+    }
+    message = exc.detail if isinstance(exc.detail, str) else "Solicitud invalida."
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "ok": False,
+            "error": {
+                "code": code_by_status.get(exc.status_code, "HTTP_ERROR"),
+                "message": message,
+            },
+        },
+        headers=getattr(exc, "headers", None),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "ok": False,
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Los datos enviados no son validos.",
+                "details": [
+                    {
+                        "field": ".".join(str(part) for part in item["loc"]),
+                        "message": item["msg"],
+                    }
+                    for item in exc.errors()
+                ],
+            },
+        },
+    )
 
 
 @app.middleware("http")
@@ -115,9 +194,15 @@ async def add_security_headers(request, call_next):  # type: ignore[no-untyped-d
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault(
-        "Content-Security-Policy",
-        "default-src 'self' https: data:; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';",
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()",
     )
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+    )
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
     return response
 
 
@@ -185,37 +270,45 @@ def expire_session(token: str, session_row: dict[str, Any]) -> None:
         """,
         (now_iso(), token),
     )
-    SESSION_CACHE.pop(token, None)
 
 
 def open_db() -> sqlite3.Connection:
     return get_sqlite_connection(DB_PATH)
 
 
+@contextmanager
+def database_connection():
+    conn = open_db()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 bootstrap_database()
 
 
 def fetch_all(sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
-    with open_db() as conn:
+    with database_connection() as conn:
         rows = conn.execute(sql, params).fetchall()
     return [dict(row) for row in rows]
 
 
 def fetch_one(sql: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:
-    with open_db() as conn:
+    with database_connection() as conn:
         row = conn.execute(sql, params).fetchone()
     return dict(row) if row else None
 
 
 def execute(sql: str, params: tuple[Any, ...] = ()) -> int:
-    with open_db() as conn:
+    with database_connection() as conn:
         cursor = conn.execute(sql, params)
         conn.commit()
         return int(cursor.lastrowid or 0)
 
 
 def execute_many(statements: Iterable[tuple[str, tuple[Any, ...]]]) -> None:
-    with open_db() as conn:
+    with database_connection() as conn:
         for sql, params in statements:
             conn.execute(sql, params)
         conn.commit()
@@ -224,9 +317,11 @@ def execute_many(statements: Iterable[tuple[str, tuple[Any, ...]]]) -> None:
 def get_session_by_token(token: str) -> dict[str, Any] | None:
     return fetch_one(
         """
-        SELECT s.id, s.token, s.usuario_id, s.inicio, s.fin, s.estado, s.ip, s.equipo, s.navegador,
+        SELECT s.id, s.token, s.csrf_token, s.usuario_id, s.inicio, s.fin, s.estado,
+               s.ip, s.equipo, s.navegador,
                COALESCE(u.nombre, 'Sistema') AS usuario_nombre,
-               COALESCE(u.correo, '') AS usuario_correo
+               COALESCE(u.correo, '') AS usuario_correo,
+               COALESCE(u.estado, 'INACTIVO') AS usuario_estado
         FROM sesiones s
         LEFT JOIN usuarios u ON u.id = s.usuario_id
         WHERE s.token = ?
@@ -288,6 +383,55 @@ class GroupUpdatePayload(BaseModel):
 class AssignmentPayload(BaseModel):
     rol_id: Optional[int] = Field(default=None, ge=1)
     grupo_id: Optional[int] = Field(default=None, ge=1)
+
+
+class PortalPayload(BaseModel):
+    codigo: str = Field(min_length=2, max_length=64)
+    nombre: str = Field(min_length=2, max_length=120)
+    tipo: str = Field(default="PORTAL", min_length=2, max_length=40)
+    url_base: Optional[str] = Field(default=None, max_length=255)
+    estado: str = Field(default="ACTIVO", min_length=2, max_length=20)
+
+
+class PortalUpdatePayload(BaseModel):
+    codigo: Optional[str] = Field(default=None, min_length=2, max_length=64)
+    nombre: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    tipo: Optional[str] = Field(default=None, min_length=2, max_length=40)
+    url_base: Optional[str] = Field(default=None, max_length=255)
+    estado: Optional[str] = Field(default=None, min_length=2, max_length=20)
+
+
+class PermissionAssignmentPayload(BaseModel):
+    permiso: Literal[
+        "PERMITIDO",
+        "SOLO_LECTURA",
+        "DENEGADO",
+    ]
+
+
+class PortalAuthorizationPayload(BaseModel):
+    portal_codigo: str = Field(min_length=2, max_length=64)
+    recurso: Optional[str] = Field(default=None, max_length=255)
+    accion: str = Field(default="abrir", min_length=2, max_length=40)
+
+
+class SupplierPayload(BaseModel):
+    codigo: str = Field(min_length=2, max_length=40)
+    nombre: str = Field(min_length=2, max_length=160)
+    ruc: Optional[str] = Field(default=None, max_length=32)
+    estado: str = Field(default="ACTIVO", min_length=2, max_length=20)
+
+
+class PurchaseOrderPayload(BaseModel):
+    numero: str = Field(min_length=2, max_length=40)
+    proveedor_id: int = Field(ge=1)
+    fecha_entrega: Optional[str] = Field(default=None, max_length=32)
+    monto_total: float = Field(gt=0, le=1_000_000_000)
+    moneda: str = Field(default="USD", min_length=3, max_length=3)
+
+
+class PurchaseOrderStatusPayload(BaseModel):
+    estado: Literal["BORRADOR", "APROBADA", "RECIBIDA", "CANCELADA"]
 
 
 class MenuPayload(BaseModel):
@@ -375,6 +519,13 @@ for _model in (
     GroupPayload,
     GroupUpdatePayload,
     AssignmentPayload,
+    PortalPayload,
+    PortalUpdatePayload,
+    PermissionAssignmentPayload,
+    PortalAuthorizationPayload,
+    SupplierPayload,
+    PurchaseOrderPayload,
+    PurchaseOrderStatusPayload,
     MenuPayload,
     ModulePayload,
     ModuleUpdatePayload,
@@ -384,8 +535,6 @@ for _model in (
 ):
     _model.model_rebuild()
 
-
-SESSION_CACHE: dict[str, dict[str, Any]] = {}
 
 ROLE_PORTAL_PRIORITY = {
     "SUPER_ADMIN": "SYSPRO ERP",
@@ -421,6 +570,13 @@ def is_valid_code(value: str) -> bool:
     return bool(value) and all(char.isalnum() or char == "_" for char in value)
 
 
+def is_safe_destination_url(value: str | None) -> bool:
+    candidate = (value or "").strip().lower()
+    if not candidate:
+        return True
+    return candidate.startswith("/") or candidate.startswith("https://")
+
+
 def status_to_bool(value: str | None) -> bool:
     return normalize_estado(value) == "ACTIVO"
 
@@ -451,6 +607,215 @@ def get_user_groups(usuario_id: int) -> list[dict[str, Any]]:
     )
 
 
+def get_active_option_by_code(codigo: str) -> dict[str, Any] | None:
+    return fetch_one(
+        """
+        SELECT o.id, o.menu_id, o.codigo, o.nombre, o.tipo, o.url, o.componente,
+               me.codigo AS menu_codigo, me.nombre AS menu_nombre,
+               me.portal_id, p.codigo AS portal_codigo, p.nombre AS portal_nombre
+        FROM opciones_programa o
+        JOIN menus me ON me.id = o.menu_id
+        JOIN portales p ON p.id = me.portal_id
+        WHERE o.codigo = ?
+          AND o.estado = 'ACTIVO'
+          AND me.estado = 'ACTIVO'
+          AND p.estado = 'ACTIVO'
+        LIMIT 1
+        """,
+        (codigo.strip().upper(),),
+    )
+
+
+def effective_permission(
+    usuario_id: int,
+    option_code: str,
+) -> tuple[str, str]:
+    option = get_active_option_by_code(option_code)
+    if option is None:
+        return DENIED, "default"
+    option_id = int(option["id"])
+    user_permissions = [
+        row["permiso"]
+        for row in fetch_all(
+            """
+            SELECT permiso
+            FROM permisos_usuario
+            WHERE usuario_id = ? AND opcion_id = ?
+            """,
+            (usuario_id, option_id),
+        )
+    ]
+    group_permissions = [
+        row["permiso"]
+        for row in fetch_all(
+            """
+            SELECT pg.permiso
+            FROM permisos_grupo pg
+            JOIN usuarios_grupos ug ON ug.grupo_id = pg.grupo_id
+            JOIN grupos g ON g.id = pg.grupo_id
+            WHERE ug.usuario_id = ?
+              AND pg.opcion_id = ?
+              AND g.estado = 'ACTIVO'
+            """,
+            (usuario_id, option_id),
+        )
+    ]
+    role_permissions = [
+        row["permiso"]
+        for row in fetch_all(
+            """
+            SELECT pr.permiso
+            FROM permisos_rol pr
+            JOIN usuarios_roles ur ON ur.rol_id = pr.rol_id
+            JOIN roles r ON r.id = pr.rol_id
+            WHERE ur.usuario_id = ?
+              AND pr.opcion_id = ?
+              AND r.estado = 'ACTIVO'
+            """,
+            (usuario_id, option_id),
+        )
+    ]
+    result = resolve_permissions(
+        user_permissions=user_permissions,
+        group_permissions=group_permissions,
+        role_permissions=role_permissions,
+    )
+    return result.permission, result.source
+
+
+def user_accessible_options(usuario_id: int) -> list[dict[str, Any]]:
+    options = fetch_all("""
+        SELECT o.id, o.menu_id, o.codigo, o.nombre, o.tipo, o.url, o.componente,
+               me.codigo AS menu_codigo, me.nombre AS menu_nombre,
+               me.portal_id, me.modulo_id,
+               p.codigo AS portal_codigo, p.nombre AS portal_nombre,
+               p.url_base AS portal_url, p.tipo AS portal_tipo
+        FROM opciones_programa o
+        JOIN menus me ON me.id = o.menu_id
+        JOIN portales p ON p.id = me.portal_id
+        WHERE o.estado = 'ACTIVO'
+          AND me.estado = 'ACTIVO'
+          AND p.estado = 'ACTIVO'
+        ORDER BY me.orden, o.id
+        """)
+    accessible: list[dict[str, Any]] = []
+    for option in options:
+        permission, source = effective_permission(usuario_id, str(option["codigo"]))
+        if permission in {ALLOWED, READ_ONLY}:
+            accessible.append(
+                {
+                    **option,
+                    "permiso": permission,
+                    "origen": source,
+                }
+            )
+    return accessible
+
+
+def user_navigation_options(usuario_id: int) -> list[dict[str, Any]]:
+    accessible = user_accessible_options(usuario_id)
+    has_admin_access = any(
+        str(option["portal_codigo"]).upper() == "ACCESOS"
+        and str(option["codigo"]).upper() != "OP_DASH"
+        for option in accessible
+    )
+    return [
+        option
+        for option in accessible
+        if not (
+            str(option["portal_codigo"]).upper() == "ACCESOS"
+            and str(option["codigo"]).upper() == "OP_DASH"
+            and not has_admin_access
+        )
+    ]
+
+
+def user_menu_tree(usuario_id: int) -> list[dict[str, object]]:
+    accessible_options = user_navigation_options(usuario_id)
+    allowed_menu_ids = {int(option["menu_id"]) for option in accessible_options}
+    menus = list_menus()
+    menu_by_id = {int(menu["id"]): menu for menu in menus}
+    visible_menu_ids = set(allowed_menu_ids)
+    for menu_id in list(allowed_menu_ids):
+        current = menu_by_id.get(menu_id)
+        while current and current.get("menu_padre_id"):
+            parent_id = int(current["menu_padre_id"])
+            if parent_id in visible_menu_ids:
+                break
+            visible_menu_ids.add(parent_id)
+            current = menu_by_id.get(parent_id)
+    visible_items = [
+        MenuItem(
+            id=int(row["id"]),
+            codigo=row["codigo"],
+            nombre=row["nombre"],
+            menu_padre_id=row.get("menu_padre_id"),
+            icono=row.get("icono"),
+            orden=int(row.get("orden") or 0),
+            estado=row.get("estado") or "ACTIVO",
+        )
+        for row in menus
+        if int(row["id"]) in visible_menu_ids and normalize_estado(row.get("estado")) == "ACTIVO"
+    ]
+    return build_menu_tree(visible_items)
+
+
+def user_portals(usuario_id: int) -> list[dict[str, Any]]:
+    portals: dict[str, dict[str, Any]] = {}
+    for option in user_navigation_options(usuario_id):
+        code = str(option["portal_codigo"])
+        destination = str(option.get("portal_url") or "").strip()
+        if not is_safe_destination_url(destination):
+            continue
+        current = portals.setdefault(
+            code,
+            {
+                "codigo": code,
+                "nombre": option["portal_nombre"],
+                "tipo": option["portal_tipo"],
+                "destino": destination or None,
+                "descripcion": "",
+                "autorizado": True,
+                "opciones": [],
+            },
+        )
+        current["opciones"].append(
+            {
+                "codigo": option["codigo"],
+                "nombre": option["nombre"],
+                "permiso": option["permiso"],
+                "url": option.get("url"),
+            }
+        )
+    return list(portals.values())
+
+
+def require_permission(
+    option_code: str,
+    *,
+    write: bool = False,
+):
+    def dependency(
+        session: dict[str, Any] = Depends(session_from_request),
+    ) -> dict[str, Any]:
+        permission, source = effective_permission(
+            int(session["usuario_id"]),
+            option_code,
+        )
+        if permission == DENIED or (write and permission != ALLOWED):
+            raise HTTPException(
+                status_code=403,
+                detail="No tienes permiso para realizar esta operacion.",
+            )
+        return {
+            **session,
+            "permiso_efectivo": permission,
+            "permiso_origen": source,
+        }
+
+    return dependency
+
+
 def pick_portal(roles: list[dict[str, Any]]) -> str:
     if not roles:
         return "Plataforma Corporativa"
@@ -474,7 +839,6 @@ def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
         "avatar_url": row.get("avatar_url"),
         "fecha_creacion": row.get("fecha_creacion"),
         "ultimo_acceso": row.get("ultimo_acceso"),
-        "password_hash": row.get("password_hash"),
         "rol": role_name,
         "portal": pick_portal(roles),
         "roles": [role["nombre"] for role in roles],
@@ -483,24 +847,20 @@ def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_users() -> list[dict[str, Any]]:
-    rows = fetch_all(
-        """
-        SELECT id, nombre, correo, cargo, estado, avatar_url, fecha_creacion, ultimo_acceso, password_hash
+    rows = fetch_all("""
+        SELECT id, nombre, correo, cargo, estado, avatar_url, fecha_creacion, ultimo_acceso
         FROM usuarios
         ORDER BY id
-        """
-    )
+        """)
     return [build_user_row(row) for row in rows]
 
 
 def list_roles() -> list[dict[str, Any]]:
-    roles = fetch_all(
-        """
+    roles = fetch_all("""
         SELECT id, codigo, nombre, descripcion, estado
         FROM roles
         ORDER BY nombre
-        """
-    )
+        """)
     for role in roles:
         role["usuarios"] = fetch_one(
             "SELECT COUNT(*) AS total FROM usuarios_roles WHERE rol_id = ?",
@@ -510,13 +870,11 @@ def list_roles() -> list[dict[str, Any]]:
 
 
 def list_groups() -> list[dict[str, Any]]:
-    groups = fetch_all(
-        """
+    groups = fetch_all("""
         SELECT id, codigo, nombre, descripcion, estado
         FROM grupos
         ORDER BY nombre
-        """
-    )
+        """)
     for group in groups:
         group["usuarios"] = fetch_one(
             "SELECT COUNT(*) AS total FROM usuarios_grupos WHERE grupo_id = ?",
@@ -526,30 +884,25 @@ def list_groups() -> list[dict[str, Any]]:
 
 
 def list_portals() -> list[dict[str, Any]]:
-    return fetch_all(
-        """
+    return fetch_all("""
         SELECT id, codigo, nombre, tipo, url_base, estado
         FROM portales
         ORDER BY id
-        """
-    )
+        """)
 
 
 def list_modules() -> list[dict[str, Any]]:
-    return fetch_all(
-        """
+    return fetch_all("""
         SELECT m.id, m.portal_id, m.codigo, m.nombre, m.descripcion, m.icono, m.estado,
                p.nombre AS portal
         FROM modulos m
         JOIN portales p ON p.id = m.portal_id
         ORDER BY m.id
-        """
-    )
+        """)
 
 
 def list_options() -> list[dict[str, Any]]:
-    return fetch_all(
-        """
+    return fetch_all("""
         SELECT o.id, o.menu_id, o.codigo, o.nombre, o.tipo, o.url, o.componente,
                o.abre_nueva_pestana, o.requiere_log, o.estado,
                me.nombre AS menu,
@@ -560,26 +913,22 @@ def list_options() -> list[dict[str, Any]]:
         LEFT JOIN portales p ON p.id = me.portal_id
         LEFT JOIN modulos m ON m.id = me.modulo_id
         ORDER BY o.id
-        """
-    )
+        """)
 
 
 def list_sessions() -> list[dict[str, Any]]:
-    return fetch_all(
-        """
-        SELECT s.id, s.token, s.usuario_id, s.inicio, s.fin, s.estado, s.ip, s.equipo, s.navegador,
+    return fetch_all("""
+        SELECT s.id, s.usuario_id, s.inicio, s.fin, s.estado, s.ip, s.equipo, s.navegador,
                COALESCE(u.nombre, 'Sistema') AS usuario,
                COALESCE(u.correo, '') AS correo
         FROM sesiones s
         LEFT JOIN usuarios u ON u.id = s.usuario_id
         ORDER BY datetime(s.inicio) DESC, s.id DESC
-        """
-    )
+        """)
 
 
 def list_menus() -> list[dict[str, Any]]:
-    return fetch_all(
-        """
+    return fetch_all("""
         SELECT me.id, me.portal_id, me.modulo_id, me.menu_padre_id, me.codigo, me.nombre,
                me.icono, me.orden, me.estado,
                p.nombre AS portal,
@@ -588,8 +937,7 @@ def list_menus() -> list[dict[str, Any]]:
         LEFT JOIN portales p ON p.id = me.portal_id
         LEFT JOIN modulos m ON m.id = me.modulo_id
         ORDER BY me.orden, me.id
-        """
-    )
+        """)
 
 
 def get_module_by_id(modulo_id: int) -> dict[str, Any] | None:
@@ -634,8 +982,7 @@ def list_menu_tree() -> list[dict[str, object]]:
 
 
 def dashboard_summary() -> dict[str, int]:
-    resumen = fetch_one(
-        """
+    resumen = fetch_one("""
         SELECT
           (SELECT COUNT(*) FROM usuarios) AS usuarios_totales,
           (SELECT COUNT(*) FROM roles) AS roles_creados,
@@ -646,8 +993,7 @@ def dashboard_summary() -> dict[str, int]:
           (SELECT COUNT(*) FROM usuarios WHERE estado <> 'ACTIVO') AS usuarios_inactivos,
           (SELECT COUNT(*) FROM roles WHERE estado = 'ACTIVO') AS roles_activos,
           (SELECT COUNT(*) FROM roles WHERE estado <> 'ACTIVO') AS roles_inactivos
-        """
-    )
+        """)
     return {
         "usuarios_totales": int(resumen["usuarios_totales"] or 0),
         "roles_creados": int(resumen["roles_creados"] or 0),
@@ -736,7 +1082,9 @@ def add_access_log(payload: LogAccessPayload) -> int:
     )
 
 
-def find_open_access_log(usuario_id: int, programa_url: str | None, programa_nombre: str | None) -> dict[str, Any] | None:
+def find_open_access_log(
+    usuario_id: int, programa_url: str | None, programa_nombre: str | None
+) -> dict[str, Any] | None:
     url = (programa_url or "").strip()
     nombre = (programa_nombre or "").strip()
     if url:
@@ -774,7 +1122,9 @@ def close_access_log(payload: LogAccessPayload, estado: str) -> int:
     duracion = payload.duracion_segundos
     if duracion is None:
         duracion = int(max((fin_dt - inicio_dt).total_seconds(), 0))
-    open_log = find_open_access_log(payload.usuario_id, payload.programa_url, payload.programa_nombre)
+    open_log = find_open_access_log(
+        payload.usuario_id, payload.programa_url, payload.programa_nombre
+    )
     if open_log:
         execute(
             """
@@ -812,33 +1162,91 @@ def close_access_log(payload: LogAccessPayload, estado: str) -> int:
     return add_access_log(payload)
 
 
-def session_from_header(
-    x_session_token: Annotated[Optional[str], Header(alias="X-Session-Token")] = None,
+def request_client_ip(request: Request) -> str | None:
+    if request.client and request.client.host:
+        return request.client.host
+    return None
+
+
+def login_attempt_key(correo: str, request: Request) -> str:
+    return f"{(request_client_ip(request) or 'unknown')}:{correo.strip().lower()}"
+
+
+def enforce_login_rate_limit(key: str) -> None:
+    now = datetime.now(timezone.utc)
+    with LOGIN_FAILURES_LOCK:
+        count, updated_at = LOGIN_FAILURES.get(key, (0, now))
+        if now - updated_at > LOGIN_FAILURE_WINDOW:
+            LOGIN_FAILURES.pop(key, None)
+            return
+        if count >= LOGIN_MAX_FAILURES:
+            raise HTTPException(
+                status_code=429,
+                detail="Demasiados intentos fallidos. Espera antes de reintentar.",
+            )
+
+
+def register_login_failure(key: str) -> None:
+    now = datetime.now(timezone.utc)
+    with LOGIN_FAILURES_LOCK:
+        count, updated_at = LOGIN_FAILURES.get(key, (0, now))
+        if now - updated_at > LOGIN_FAILURE_WINDOW:
+            count = 0
+        LOGIN_FAILURES[key] = (count + 1, now)
+
+
+def clear_login_failures(key: str) -> None:
+    with LOGIN_FAILURES_LOCK:
+        LOGIN_FAILURES.pop(key, None)
+
+
+def session_from_request(
+    request: Request,
+    session_cookie: Optional[str] = Security(SESSION_COOKIE_SECURITY),
+    header_token_value: Optional[str] = Security(SESSION_HEADER_SECURITY),
 ) -> dict[str, Any]:
-    token = (x_session_token or "").strip()
+    cookie_token = (session_cookie or request.cookies.get(SESSION_COOKIE) or "").strip()
+    header_token = (header_token_value or request.headers.get("X-Session-Token") or "").strip()
+    token = cookie_token or header_token
     if not token:
         raise HTTPException(status_code=401, detail="Sesion requerida.")
-    session = SESSION_CACHE.get(token)
-    if session is None:
-        session_row = get_session_by_token(token)
-        if session_row and normalize_estado(session_row.get("estado"), "ACTIVA") == "ACTIVA":
-            if is_session_expired(session_row):
-                expire_session(token, session_row)
-                raise HTTPException(status_code=401, detail="Sesion expirada. Vuelve a iniciar sesion.")
-            session = {
-                "token": token,
-                "usuario_id": int(session_row["usuario_id"]),
-                "nombre": session_row.get("usuario_nombre") or "",
-                "correo": session_row.get("usuario_correo") or "",
-                "inicio": session_row.get("inicio") or now_iso(),
-                "ip": session_row.get("ip"),
-                "equipo": session_row.get("equipo"),
-                "navegador": session_row.get("navegador"),
-            }
-            SESSION_CACHE[token] = session
-    if session is None:
+    session_row = get_session_by_token(token)
+    if session_row is None:
         raise HTTPException(status_code=401, detail="Sesion invalida o expirada.")
-    return session
+    if normalize_estado(session_row.get("estado"), "ACTIVA") != "ACTIVA":
+        raise HTTPException(status_code=401, detail="Sesion invalida o expirada.")
+    if is_session_expired(session_row):
+        expire_session(token, session_row)
+        raise HTTPException(
+            status_code=401,
+            detail="Sesion expirada. Vuelve a iniciar sesion.",
+        )
+    if normalize_estado(session_row.get("usuario_estado"), "INACTIVO") != "ACTIVO":
+        close_existing_sessions(int(session_row["usuario_id"]))
+        raise HTTPException(status_code=401, detail="Usuario inactivo.")
+    if cookie_token and not header_token and request.method in MUTATING_METHODS:
+        header_csrf = (request.headers.get(CSRF_HEADER) or "").strip()
+        session_csrf = str(session_row.get("csrf_token") or "").strip()
+        if (
+            not header_csrf
+            or not session_csrf
+            or not hmac.compare_digest(header_csrf, session_csrf)
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Token CSRF ausente o invalido.",
+            )
+    return {
+        "token": token,
+        "usuario_id": int(session_row["usuario_id"]),
+        "nombre": session_row.get("usuario_nombre") or "",
+        "correo": session_row.get("usuario_correo") or "",
+        "inicio": session_row.get("inicio") or now_iso(),
+        "ip": session_row.get("ip"),
+        "equipo": session_row.get("equipo"),
+        "navegador": session_row.get("navegador"),
+        "auth_transport": "cookie" if cookie_token and not header_token else "header",
+    }
 
 
 def close_existing_sessions(usuario_id: int, keep_token: str | None = None) -> None:
@@ -858,7 +1266,6 @@ def close_existing_sessions(usuario_id: int, keep_token: str | None = None) -> N
             """,
             (now_iso(), token),
         )
-        SESSION_CACHE.pop(token, None)
 
 
 def unique_email_exists(correo: str, usuario_id: int | None = None) -> bool:
@@ -884,11 +1291,15 @@ def get_user_by_id(usuario_id: int) -> dict[str, Any] | None:
 
 
 def get_role_by_id(rol_id: int) -> dict[str, Any] | None:
-    return fetch_one("SELECT id, codigo, nombre, descripcion, estado FROM roles WHERE id = ?", (rol_id,))
+    return fetch_one(
+        "SELECT id, codigo, nombre, descripcion, estado FROM roles WHERE id = ?", (rol_id,)
+    )
 
 
 def get_group_by_id(grupo_id: int) -> dict[str, Any] | None:
-    return fetch_one("SELECT id, codigo, nombre, descripcion, estado FROM grupos WHERE id = ?", (grupo_id,))
+    return fetch_one(
+        "SELECT id, codigo, nombre, descripcion, estado FROM grupos WHERE id = ?", (grupo_id,)
+    )
 
 
 def get_menu_by_id(menu_id: int) -> dict[str, Any] | None:
@@ -913,22 +1324,20 @@ def validate_active_row(row: dict[str, Any] | None, entity_name: str) -> dict[st
 def health() -> dict[str, Any]:
     return {
         "status": "ok",
-        "app_env": SETTINGS.app_env,
-        "db_url": SETTINGS.db_url,
-        "usuario_sistema": SETTINGS.usuario_sistema,
-        "root_dir": str(ROOT_DIR),
+        "version": app.version,
+        "environment": SETTINGS.app_env,
         "frontend_ready": FRONTEND_DIR.exists(),
     }
 
 
 @app.get("/", include_in_schema=False)
-def root() -> FileResponse:
-    return FileResponse(FRONTEND_DIR / "index.html")
+def root() -> RedirectResponse:
+    return RedirectResponse(url="/portal-corporativo/", status_code=307)
 
 
 @app.get("/portal", include_in_schema=False)
-def portal() -> FileResponse:
-    return FileResponse(FRONTEND_DIR / "index.html")
+def portal() -> RedirectResponse:
+    return RedirectResponse(url="/portal-corporativo/", status_code=307)
 
 
 @app.get("/api/docs/openapi.json", include_in_schema=False)
@@ -937,6 +1346,29 @@ def openapi_json() -> dict[str, Any]:
 
 
 def load_assets() -> None:
+    if CORPORATE_DIR.exists():
+        app.mount(
+            "/portal-corporativo",
+            StaticFiles(directory=str(CORPORATE_DIR), html=True),
+            name="portal-corporativo",
+        )
+    if FRONTEND_DIR.exists():
+        app.mount(
+            "/accesos-menues",
+            StaticFiles(directory=str(FRONTEND_DIR), html=True),
+            name="accesos-menues",
+        )
+        app.mount(
+            "/apps/accesos-menues/frontend",
+            StaticFiles(directory=str(FRONTEND_DIR), html=True),
+            name="accesos-menues-legacy-path",
+        )
+    if COMPRAS_FRONTEND_DIR.exists():
+        app.mount(
+            "/apps/compras/frontend",
+            StaticFiles(directory=str(COMPRAS_FRONTEND_DIR), html=True),
+            name="compras-frontend",
+        )
     if FRONTEND_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")
     if ASSETS_DIR.exists():
@@ -946,47 +1378,91 @@ def load_assets() -> None:
 load_assets()
 
 
+def set_session_cookies(response: Response, token: str, csrf_token: str) -> None:
+    max_age = int(session_ttl().total_seconds())
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=max_age,
+        httponly=True,
+        secure=SETTINGS.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
+    response.set_cookie(
+        CSRF_COOKIE,
+        csrf_token,
+        max_age=max_age,
+        httponly=False,
+        secure=SETTINGS.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
+
+
+def clear_session_cookies(response: Response) -> None:
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
+
+
 @app.post("/api/auth/login")
-def login(payload: LoginPayload) -> dict[str, Any]:
+def login(
+    payload: LoginPayload,
+    request: Request,
+    response: Response,
+) -> dict[str, Any]:
+    rate_key = login_attempt_key(payload.correo, request)
+    enforce_login_rate_limit(rate_key)
     user_row = fetch_one(
         "SELECT id FROM usuarios WHERE lower(correo) = lower(?) LIMIT 1",
         (payload.correo.strip(),),
     )
     user = get_user_by_id(int(user_row["id"])) if user_row else None
     if user is None or normalize_estado(user["estado"]) != "ACTIVO":
+        register_login_failure(rate_key)
         raise HTTPException(status_code=401, detail="Credenciales invalidas.")
     password_hash = user.get("password_hash") or ""
     if not verify_password(payload.password, password_hash):
+        register_login_failure(rate_key)
         raise HTTPException(status_code=401, detail="Credenciales invalidas.")
+    clear_login_failures(rate_key)
 
     close_existing_sessions(int(user["id"]))
     token = generate_token()
+    csrf_token = generate_token(24)
     roles = get_user_roles(int(user["id"]))
     groups = get_user_groups(int(user["id"]))
     started_at = now_iso()
-    session_payload = {
-        "token": token,
-        "usuario_id": int(user["id"]),
-        "nombre": user["nombre"],
-        "correo": user["correo"],
-        "roles": [role["nombre"] for role in roles],
-        "grupos": [group["nombre"] for group in groups],
-        "inicio": started_at,
-        "estado": "ACTIVA",
-    }
-    SESSION_CACHE[token] = session_payload
+    client_ip = request_client_ip(request)
+    browser = (request.headers.get("user-agent") or "desconocido")[:120]
     execute(
         """
-        INSERT INTO sesiones (token, usuario_id, inicio, fin, estado, ip, equipo, navegador)
-        VALUES (?, ?, ?, NULL, 'ACTIVA', ?, ?, ?)
+        INSERT INTO sesiones (
+          token, csrf_token, usuario_id, inicio, fin, estado, ip, equipo, navegador
+        )
+        VALUES (?, ?, ?, ?, NULL, 'ACTIVA', ?, ?, ?)
         """,
-        (token, user["id"], started_at, None, None, None),
+        (
+            token,
+            csrf_token,
+            user["id"],
+            started_at,
+            client_ip,
+            "equipo-local",
+            browser,
+        ),
     )
     execute(
         "UPDATE usuarios SET ultimo_acceso = ? WHERE id = ?",
         (started_at, user["id"]),
     )
-    add_activity(int(user["id"]), "Inicio de sesion", "Inicio de sesion exitoso")
+    add_activity(
+        int(user["id"]),
+        "Inicio de sesion",
+        "Inicio de sesion exitoso",
+        client_ip,
+        "equipo-local",
+    )
     add_access_log(
         LogAccessPayload(
             usuario_id=int(user["id"]),
@@ -1001,13 +1477,13 @@ def login(payload: LoginPayload) -> dict[str, Any]:
             hora_fin=now_time(),
             duracion_segundos=0,
             estado="EXITOSO",
-            ip="127.0.0.1",
-            equipo="localhost",
-            navegador="backend",
+            ip=client_ip,
+            equipo="equipo-local",
+            navegador=browser,
         )
     )
+    set_session_cookies(response, token, csrf_token)
     return {
-        "token": token,
         "usuario_id": user["id"],
         "nombre": user["nombre"],
         "correo": user["correo"],
@@ -1017,10 +1493,11 @@ def login(payload: LoginPayload) -> dict[str, Any]:
 
 
 @app.post("/api/auth/logout")
-def logout(session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
-    token = session.get("token") or next((key for key, value in SESSION_CACHE.items() if value == session), None)
-    if token:
-        SESSION_CACHE.pop(token, None)
+def logout(
+    response: Response,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, str]:
+    token = session.get("token")
     execute(
         """
         UPDATE sesiones
@@ -1029,27 +1506,65 @@ def logout(session: dict[str, Any] = Depends(session_from_header)) -> dict[str, 
         """,
         (now_iso(), token),
     )
+    clear_session_cookies(response)
     add_activity(session["usuario_id"], "Cierre de sesion", "Sesion finalizada por el usuario")
     return {"status": "cerrado"}
 
 
 @app.get("/api/auth/session")
-def current_session(session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
-    return session
+def current_session(
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    user = validate_active_row(
+        get_user_by_id(int(session["usuario_id"])),
+        "Usuario",
+    )
+    roles = get_user_roles(int(session["usuario_id"]))
+    return {
+        "usuario_id": session["usuario_id"],
+        "nombre": session["nombre"],
+        "correo": session["correo"],
+        "cargo": user.get("cargo") or "",
+        "roles": [role["nombre"] for role in roles],
+        "inicio": session["inicio"],
+        "auth_transport": session["auth_transport"],
+    }
+
+
+dashboard_read = require_permission("OP_DASH")
+users_read = require_permission("OP_USERS")
+users_write = require_permission("OP_USERS", write=True)
+roles_read = require_permission("OP_ROLES")
+roles_write = require_permission("OP_ROLES", write=True)
+groups_read = require_permission("OP_GROUPS")
+groups_write = require_permission("OP_GROUPS", write=True)
+portals_read = require_permission("OP_PORTALS")
+portals_write = require_permission("OP_PORTALS", write=True)
+audit_read = require_permission("OP_AUDIT")
+audit_write = require_permission("OP_AUDIT", write=True)
+compras_read = require_permission("OP_COMPRAS_VER")
+compras_write = require_permission("OP_COMPRAS_GESTION", write=True)
 
 
 @app.get("/api/dashboard/resumen")
-def get_dashboard_summary() -> dict[str, int]:
+def get_dashboard_summary(
+    session: dict[str, Any] = Depends(users_read),
+) -> dict[str, int]:
     return dashboard_summary()
 
 
 @app.get("/api/usuarios")
-def get_users() -> list[dict[str, Any]]:
+def get_users(
+    session: dict[str, Any] = Depends(users_read),
+) -> list[dict[str, Any]]:
     return list_users()
 
 
 @app.post("/api/usuarios")
-def create_user(payload: UsuarioCreate, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
+def create_user(
+    payload: UsuarioCreate,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, Any]:
     nombre = payload.nombre.strip()
     correo = payload.correo.strip().lower()
     cargo = (payload.cargo or "").strip() or None
@@ -1067,20 +1582,24 @@ def create_user(payload: UsuarioCreate, session: dict[str, Any] = Depends(sessio
         (nombre, correo, password_hash, cargo, estado, now_iso()),
     )
     add_activity(session["usuario_id"], "Creacion de usuario", f"Se creo el usuario {correo}")
-    return validate_active_row(get_user_by_id(usuario_id), "Usuario")
+    return public_user(validate_active_row(get_user_by_id(usuario_id), "Usuario"))
 
 
 @app.put("/api/usuarios/{usuario_id}")
 def update_user(
     usuario_id: int,
     payload: UsuarioUpdate,
-    session: dict[str, Any] = Depends(session_from_header),
+    session: dict[str, Any] = Depends(users_write),
 ) -> dict[str, Any]:
     current = validate_active_row(get_user_by_id(usuario_id), "Usuario")
     nombre = payload.nombre.strip() if payload.nombre is not None else current["nombre"]
     correo = payload.correo.strip().lower() if payload.correo is not None else current["correo"]
     cargo = payload.cargo.strip() if payload.cargo is not None else current.get("cargo")
-    estado = normalize_estado(payload.estado, current["estado"]) if payload.estado is not None else current["estado"]
+    estado = (
+        normalize_estado(payload.estado, current["estado"])
+        if payload.estado is not None
+        else current["estado"]
+    )
     if not is_valid_email(correo):
         raise HTTPException(status_code=422, detail="Correo invalido.")
     if unique_email_exists(correo, usuario_id):
@@ -1096,12 +1615,17 @@ def update_user(
         """,
         (nombre, correo, password_hash, cargo, estado, usuario_id),
     )
-    add_activity(session["usuario_id"], "Actualizacion de usuario", f"Usuario {usuario_id} actualizado")
-    return validate_active_row(get_user_by_id(usuario_id), "Usuario")
+    add_activity(
+        session["usuario_id"], "Actualizacion de usuario", f"Usuario {usuario_id} actualizado"
+    )
+    return public_user(validate_active_row(get_user_by_id(usuario_id), "Usuario"))
 
 
 @app.delete("/api/usuarios/{usuario_id}")
-def delete_user(usuario_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def delete_user(
+    usuario_id: int,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, str]:
     validate_active_row(get_user_by_id(usuario_id), "Usuario")
     execute("DELETE FROM usuarios WHERE id = ?", (usuario_id,))
     add_activity(session["usuario_id"], "Eliminacion de usuario", f"Usuario {usuario_id} eliminado")
@@ -1109,7 +1633,10 @@ def delete_user(usuario_id: int, session: dict[str, Any] = Depends(session_from_
 
 
 @app.get("/api/usuarios/{usuario_id}/asignaciones")
-def get_user_assignments(usuario_id: int) -> dict[str, Any]:
+def get_user_assignments(
+    usuario_id: int,
+    session: dict[str, Any] = Depends(users_read),
+) -> dict[str, Any]:
     validate_active_row(get_user_by_id(usuario_id), "Usuario")
     return {
         "usuario_id": usuario_id,
@@ -1119,7 +1646,11 @@ def get_user_assignments(usuario_id: int) -> dict[str, Any]:
 
 
 @app.post("/api/usuarios/{usuario_id}/roles")
-def assign_role(usuario_id: int, payload: AssignmentPayload, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def assign_role(
+    usuario_id: int,
+    payload: AssignmentPayload,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, str]:
     if payload.rol_id is None:
         raise HTTPException(status_code=422, detail="rol_id requerido.")
     validate_active_row(get_user_by_id(usuario_id), "Usuario")
@@ -1128,19 +1659,35 @@ def assign_role(usuario_id: int, payload: AssignmentPayload, session: dict[str, 
         "INSERT OR IGNORE INTO usuarios_roles (usuario_id, rol_id) VALUES (?, ?)",
         (usuario_id, payload.rol_id),
     )
-    add_activity(session["usuario_id"], "Asignacion de rol", f"Rol {payload.rol_id} asignado al usuario {usuario_id}")
+    add_activity(
+        session["usuario_id"],
+        "Asignacion de rol",
+        f"Rol {payload.rol_id} asignado al usuario {usuario_id}",
+    )
     return {"status": "asignado"}
 
 
 @app.delete("/api/usuarios/{usuario_id}/roles/{rol_id}")
-def remove_role(usuario_id: int, rol_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def remove_role(
+    usuario_id: int,
+    rol_id: int,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, str]:
     execute("DELETE FROM usuarios_roles WHERE usuario_id = ? AND rol_id = ?", (usuario_id, rol_id))
-    add_activity(session["usuario_id"], "Desasignacion de rol", f"Rol {rol_id} retirado del usuario {usuario_id}")
+    add_activity(
+        session["usuario_id"],
+        "Desasignacion de rol",
+        f"Rol {rol_id} retirado del usuario {usuario_id}",
+    )
     return {"status": "retirado"}
 
 
 @app.post("/api/usuarios/{usuario_id}/grupos")
-def assign_group(usuario_id: int, payload: AssignmentPayload, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def assign_group(
+    usuario_id: int,
+    payload: AssignmentPayload,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, str]:
     if payload.grupo_id is None:
         raise HTTPException(status_code=422, detail="grupo_id requerido.")
     validate_active_row(get_user_by_id(usuario_id), "Usuario")
@@ -1149,24 +1696,43 @@ def assign_group(usuario_id: int, payload: AssignmentPayload, session: dict[str,
         "INSERT OR IGNORE INTO usuarios_grupos (usuario_id, grupo_id) VALUES (?, ?)",
         (usuario_id, payload.grupo_id),
     )
-    add_activity(session["usuario_id"], "Asignacion de grupo", f"Grupo {payload.grupo_id} asignado al usuario {usuario_id}")
+    add_activity(
+        session["usuario_id"],
+        "Asignacion de grupo",
+        f"Grupo {payload.grupo_id} asignado al usuario {usuario_id}",
+    )
     return {"status": "asignado"}
 
 
 @app.delete("/api/usuarios/{usuario_id}/grupos/{grupo_id}")
-def remove_group(usuario_id: int, grupo_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
-    execute("DELETE FROM usuarios_grupos WHERE usuario_id = ? AND grupo_id = ?", (usuario_id, grupo_id))
-    add_activity(session["usuario_id"], "Desasignacion de grupo", f"Grupo {grupo_id} retirado del usuario {usuario_id}")
+def remove_group(
+    usuario_id: int,
+    grupo_id: int,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, str]:
+    execute(
+        "DELETE FROM usuarios_grupos WHERE usuario_id = ? AND grupo_id = ?", (usuario_id, grupo_id)
+    )
+    add_activity(
+        session["usuario_id"],
+        "Desasignacion de grupo",
+        f"Grupo {grupo_id} retirado del usuario {usuario_id}",
+    )
     return {"status": "retirado"}
 
 
 @app.get("/api/roles")
-def get_roles() -> list[dict[str, Any]]:
+def get_roles(
+    session: dict[str, Any] = Depends(roles_read),
+) -> list[dict[str, Any]]:
     return list_roles()
 
 
 @app.post("/api/roles")
-def create_role(payload: RolePayload, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
+def create_role(
+    payload: RolePayload,
+    session: dict[str, Any] = Depends(roles_write),
+) -> dict[str, Any]:
     codigo = payload.codigo.strip().upper()
     nombre = payload.nombre.strip()
     descripcion = (payload.descripcion or "").strip() or None
@@ -1184,15 +1750,30 @@ def create_role(payload: RolePayload, session: dict[str, Any] = Depends(session_
 
 
 @app.put("/api/roles/{rol_id}")
-def update_role(rol_id: int, payload: RoleUpdatePayload, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
+def update_role(
+    rol_id: int,
+    payload: RoleUpdatePayload,
+    session: dict[str, Any] = Depends(roles_write),
+) -> dict[str, Any]:
     current = validate_active_row(get_role_by_id(rol_id), "Rol")
     codigo = payload.codigo.strip().upper() if payload.codigo is not None else current["codigo"]
     nombre = payload.nombre.strip() if payload.nombre is not None else current["nombre"]
-    descripcion = payload.descripcion.strip() if payload.descripcion is not None else current.get("descripcion")
-    estado = normalize_estado(payload.estado, current["estado"]) if payload.estado is not None else current["estado"]
+    descripcion = (
+        payload.descripcion.strip()
+        if payload.descripcion is not None
+        else current.get("descripcion")
+    )
+    estado = (
+        normalize_estado(payload.estado, current["estado"])
+        if payload.estado is not None
+        else current["estado"]
+    )
     if not is_valid_code(codigo):
         raise HTTPException(status_code=422, detail="Codigo de rol invalido.")
-    if fetch_one("SELECT 1 FROM roles WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, rol_id)) is not None:
+    if (
+        fetch_one("SELECT 1 FROM roles WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, rol_id))
+        is not None
+    ):
         raise HTTPException(status_code=409, detail="El codigo de rol ya existe.")
     execute(
         "UPDATE roles SET codigo = ?, nombre = ?, descripcion = ?, estado = ? WHERE id = ?",
@@ -1203,7 +1784,10 @@ def update_role(rol_id: int, payload: RoleUpdatePayload, session: dict[str, Any]
 
 
 @app.delete("/api/roles/{rol_id}")
-def delete_role(rol_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def delete_role(
+    rol_id: int,
+    session: dict[str, Any] = Depends(roles_write),
+) -> dict[str, str]:
     validate_active_row(get_role_by_id(rol_id), "Rol")
     execute("DELETE FROM roles WHERE id = ?", (rol_id,))
     add_activity(session["usuario_id"], "Eliminacion de rol", f"Rol {rol_id} eliminado")
@@ -1211,12 +1795,17 @@ def delete_role(rol_id: int, session: dict[str, Any] = Depends(session_from_head
 
 
 @app.get("/api/grupos")
-def get_groups() -> list[dict[str, Any]]:
+def get_groups(
+    session: dict[str, Any] = Depends(groups_read),
+) -> list[dict[str, Any]]:
     return list_groups()
 
 
 @app.post("/api/grupos")
-def create_group(payload: GroupPayload, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
+def create_group(
+    payload: GroupPayload,
+    session: dict[str, Any] = Depends(groups_write),
+) -> dict[str, Any]:
     codigo = payload.codigo.strip().upper()
     nombre = payload.nombre.strip()
     descripcion = (payload.descripcion or "").strip() or None
@@ -1237,16 +1826,27 @@ def create_group(payload: GroupPayload, session: dict[str, Any] = Depends(sessio
 def update_group(
     grupo_id: int,
     payload: GroupUpdatePayload,
-    session: dict[str, Any] = Depends(session_from_header),
+    session: dict[str, Any] = Depends(groups_write),
 ) -> dict[str, Any]:
     current = validate_active_row(get_group_by_id(grupo_id), "Grupo")
     codigo = payload.codigo.strip().upper() if payload.codigo is not None else current["codigo"]
     nombre = payload.nombre.strip() if payload.nombre is not None else current["nombre"]
-    descripcion = payload.descripcion.strip() if payload.descripcion is not None else current.get("descripcion")
-    estado = normalize_estado(payload.estado, current["estado"]) if payload.estado is not None else current["estado"]
+    descripcion = (
+        payload.descripcion.strip()
+        if payload.descripcion is not None
+        else current.get("descripcion")
+    )
+    estado = (
+        normalize_estado(payload.estado, current["estado"])
+        if payload.estado is not None
+        else current["estado"]
+    )
     if not is_valid_code(codigo):
         raise HTTPException(status_code=422, detail="Codigo de grupo invalido.")
-    if fetch_one("SELECT 1 FROM grupos WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, grupo_id)) is not None:
+    if (
+        fetch_one("SELECT 1 FROM grupos WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, grupo_id))
+        is not None
+    ):
         raise HTTPException(status_code=409, detail="El codigo de grupo ya existe.")
     execute(
         "UPDATE grupos SET codigo = ?, nombre = ?, descripcion = ?, estado = ? WHERE id = ?",
@@ -1257,7 +1857,10 @@ def update_group(
 
 
 @app.delete("/api/grupos/{grupo_id}")
-def delete_group(grupo_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def delete_group(
+    grupo_id: int,
+    session: dict[str, Any] = Depends(groups_write),
+) -> dict[str, str]:
     validate_active_row(get_group_by_id(grupo_id), "Grupo")
     execute("DELETE FROM grupos WHERE id = ?", (grupo_id,))
     add_activity(session["usuario_id"], "Eliminacion de grupo", f"Grupo {grupo_id} eliminado")
@@ -1265,29 +1868,39 @@ def delete_group(grupo_id: int, session: dict[str, Any] = Depends(session_from_h
 
 
 @app.get("/api/menus")
-def get_menus() -> list[dict[str, Any]]:
+def get_menus(
+    session: dict[str, Any] = Depends(portals_read),
+) -> list[dict[str, Any]]:
     return list_menus()
 
 
 @app.get("/api/menus/arbol")
-def get_menu_tree() -> list[dict[str, object]]:
+def get_menu_tree(
+    session: dict[str, Any] = Depends(portals_read),
+) -> list[dict[str, object]]:
     return list_menu_tree()
 
 
 @app.post("/api/menus")
-def create_menu(payload: MenuPayload, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
+def create_menu(
+    payload: MenuPayload,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, Any]:
     codigo = payload.codigo.strip().upper()
     nombre = payload.nombre.strip()
     estado = normalize_estado(payload.estado)
     if not is_valid_code(codigo):
         raise HTTPException(status_code=422, detail="Codigo de menu invalido.")
+    if not is_safe_destination_url(payload.url):
+        raise HTTPException(status_code=422, detail="URL de menu no permitida.")
     if fetch_one("SELECT 1 FROM menus WHERE codigo = ? LIMIT 1", (codigo,)) is not None:
         raise HTTPException(status_code=409, detail="El codigo de menu ya existe.")
     menu_id = execute(
         """
         INSERT INTO menus (
-          portal_id, modulo_id, menu_padre_id, codigo, nombre, icono, orden, estado
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          portal_id, modulo_id, menu_padre_id, codigo, nombre, icono, orden,
+          url, componente, abre_nueva_pestana, requiere_log, estado
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             payload.portal_id,
@@ -1297,6 +1910,10 @@ def create_menu(payload: MenuPayload, session: dict[str, Any] = Depends(session_
             nombre,
             payload.icono,
             payload.orden,
+            (payload.url or "").strip() or None,
+            (payload.componente or "").strip() or None,
+            int(payload.abre_nueva_pestana),
+            int(payload.requiere_log),
             estado,
         ),
     )
@@ -1308,20 +1925,31 @@ def create_menu(payload: MenuPayload, session: dict[str, Any] = Depends(session_
 def update_menu(
     menu_id: int,
     payload: MenuPayload,
-    session: dict[str, Any] = Depends(session_from_header),
+    session: dict[str, Any] = Depends(portals_write),
 ) -> dict[str, Any]:
     current = validate_active_row(get_menu_by_id(menu_id), "Menu")
     codigo = payload.codigo.strip().upper() if payload.codigo is not None else current["codigo"]
     nombre = payload.nombre.strip() if payload.nombre is not None else current["nombre"]
-    estado = normalize_estado(payload.estado, current["estado"]) if payload.estado is not None else current["estado"]
+    estado = (
+        normalize_estado(payload.estado, current["estado"])
+        if payload.estado is not None
+        else current["estado"]
+    )
     if not is_valid_code(codigo):
         raise HTTPException(status_code=422, detail="Codigo de menu invalido.")
-    if fetch_one("SELECT 1 FROM menus WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, menu_id)) is not None:
+    if not is_safe_destination_url(payload.url):
+        raise HTTPException(status_code=422, detail="URL de menu no permitida.")
+    if (
+        fetch_one("SELECT 1 FROM menus WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, menu_id))
+        is not None
+    ):
         raise HTTPException(status_code=409, detail="El codigo de menu ya existe.")
     execute(
         """
         UPDATE menus
-        SET portal_id = ?, modulo_id = ?, menu_padre_id = ?, codigo = ?, nombre = ?, icono = ?, orden = ?, estado = ?
+        SET portal_id = ?, modulo_id = ?, menu_padre_id = ?, codigo = ?, nombre = ?,
+            icono = ?, orden = ?, url = ?, componente = ?, abre_nueva_pestana = ?,
+            requiere_log = ?, estado = ?
         WHERE id = ?
         """,
         (
@@ -1332,6 +1960,10 @@ def update_menu(
             nombre,
             payload.icono,
             payload.orden,
+            (payload.url or "").strip() or None,
+            (payload.componente or "").strip() or None,
+            int(payload.abre_nueva_pestana),
+            int(payload.requiere_log),
             estado,
             menu_id,
         ),
@@ -1341,7 +1973,10 @@ def update_menu(
 
 
 @app.delete("/api/menus/{menu_id}")
-def delete_menu(menu_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def delete_menu(
+    menu_id: int,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, str]:
     validate_active_row(get_menu_by_id(menu_id), "Menu")
     execute("DELETE FROM menus WHERE id = ?", (menu_id,))
     add_activity(session["usuario_id"], "Eliminacion de menu", f"Menu {menu_id} eliminado")
@@ -1349,13 +1984,20 @@ def delete_menu(menu_id: int, session: dict[str, Any] = Depends(session_from_hea
 
 
 @app.get("/api/modulos")
-def get_modules() -> list[dict[str, Any]]:
+def get_modules(
+    session: dict[str, Any] = Depends(portals_read),
+) -> list[dict[str, Any]]:
     return list_modules()
 
 
 @app.post("/api/modulos")
-def create_module(payload: ModulePayload, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
-    portal = validate_active_row(fetch_one("SELECT id, nombre FROM portales WHERE id = ?", (payload.portal_id,)), "Portal")
+def create_module(
+    payload: ModulePayload,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, Any]:
+    portal = validate_active_row(
+        fetch_one("SELECT id, nombre FROM portales WHERE id = ?", (payload.portal_id,)), "Portal"
+    )
     codigo = payload.codigo.strip().upper()
     nombre = payload.nombre.strip()
     descripcion = (payload.descripcion or "").strip() or None
@@ -1377,30 +2019,48 @@ def create_module(payload: ModulePayload, session: dict[str, Any] = Depends(sess
 def update_module(
     modulo_id: int,
     payload: ModuleUpdatePayload,
-    session: dict[str, Any] = Depends(session_from_header),
+    session: dict[str, Any] = Depends(portals_write),
 ) -> dict[str, Any]:
     current = validate_active_row(get_module_by_id(modulo_id), "Modulo")
     portal_id = payload.portal_id if payload.portal_id is not None else current["portal_id"]
-    portal = validate_active_row(fetch_one("SELECT id, nombre FROM portales WHERE id = ?", (portal_id,)), "Portal")
+    portal = validate_active_row(
+        fetch_one("SELECT id, nombre FROM portales WHERE id = ?", (portal_id,)), "Portal"
+    )
     codigo = payload.codigo.strip().upper() if payload.codigo is not None else current["codigo"]
     nombre = payload.nombre.strip() if payload.nombre is not None else current["nombre"]
-    descripcion = payload.descripcion.strip() if payload.descripcion is not None else current.get("descripcion")
+    descripcion = (
+        payload.descripcion.strip()
+        if payload.descripcion is not None
+        else current.get("descripcion")
+    )
     icono = payload.icono.strip() if payload.icono is not None else current.get("icono")
-    estado = normalize_estado(payload.estado, current["estado"]) if payload.estado is not None else current["estado"]
+    estado = (
+        normalize_estado(payload.estado, current["estado"])
+        if payload.estado is not None
+        else current["estado"]
+    )
     if not is_valid_code(codigo):
         raise HTTPException(status_code=422, detail="Codigo de modulo invalido.")
-    if fetch_one("SELECT 1 FROM modulos WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, modulo_id)) is not None:
+    if (
+        fetch_one("SELECT 1 FROM modulos WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, modulo_id))
+        is not None
+    ):
         raise HTTPException(status_code=409, detail="El codigo de modulo ya existe.")
     execute(
         "UPDATE modulos SET portal_id = ?, codigo = ?, nombre = ?, descripcion = ?, icono = ?, estado = ? WHERE id = ?",
         (portal["id"], codigo, nombre, descripcion, icono, estado, modulo_id),
     )
-    add_activity(session["usuario_id"], "Actualizacion de modulo", f"Modulo {modulo_id} actualizado")
+    add_activity(
+        session["usuario_id"], "Actualizacion de modulo", f"Modulo {modulo_id} actualizado"
+    )
     return validate_active_row(get_module_by_id(modulo_id), "Modulo")
 
 
 @app.delete("/api/modulos/{modulo_id}")
-def delete_module(modulo_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def delete_module(
+    modulo_id: int,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, str]:
     validate_active_row(get_module_by_id(modulo_id), "Modulo")
     execute("DELETE FROM modulos WHERE id = ?", (modulo_id,))
     add_activity(session["usuario_id"], "Eliminacion de modulo", f"Modulo {modulo_id} eliminado")
@@ -1408,12 +2068,17 @@ def delete_module(modulo_id: int, session: dict[str, Any] = Depends(session_from
 
 
 @app.get("/api/opciones")
-def get_options() -> list[dict[str, Any]]:
+def get_options(
+    session: dict[str, Any] = Depends(portals_read),
+) -> list[dict[str, Any]]:
     return list_options()
 
 
 @app.post("/api/opciones")
-def create_option(payload: OptionPayload, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
+def create_option(
+    payload: OptionPayload,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, Any]:
     validate_active_row(get_menu_by_id(payload.menu_id), "Menu")
     codigo = payload.codigo.strip().upper()
     nombre = payload.nombre.strip()
@@ -1421,6 +2086,8 @@ def create_option(payload: OptionPayload, session: dict[str, Any] = Depends(sess
     estado = normalize_estado(payload.estado)
     if not is_valid_code(codigo):
         raise HTTPException(status_code=422, detail="Codigo de opcion invalido.")
+    if not is_safe_destination_url(payload.url):
+        raise HTTPException(status_code=422, detail="URL de opcion no permitida.")
     if fetch_one("SELECT 1 FROM opciones_programa WHERE codigo = ? LIMIT 1", (codigo,)) is not None:
         raise HTTPException(status_code=409, detail="El codigo de opcion ya existe.")
     option_id = execute(
@@ -1449,7 +2116,7 @@ def create_option(payload: OptionPayload, session: dict[str, Any] = Depends(sess
 def update_option(
     opcion_id: int,
     payload: OptionUpdatePayload,
-    session: dict[str, Any] = Depends(session_from_header),
+    session: dict[str, Any] = Depends(portals_write),
 ) -> dict[str, Any]:
     current = validate_active_row(get_option_by_id(opcion_id), "Opcion")
     menu_id = payload.menu_id if payload.menu_id is not None else current["menu_id"]
@@ -1457,10 +2124,22 @@ def update_option(
     codigo = payload.codigo.strip().upper() if payload.codigo is not None else current["codigo"]
     nombre = payload.nombre.strip() if payload.nombre is not None else current["nombre"]
     tipo = payload.tipo.strip().upper() if payload.tipo is not None else current["tipo"]
-    estado = normalize_estado(payload.estado, current["estado"]) if payload.estado is not None else current["estado"]
+    estado = (
+        normalize_estado(payload.estado, current["estado"])
+        if payload.estado is not None
+        else current["estado"]
+    )
     if not is_valid_code(codigo):
         raise HTTPException(status_code=422, detail="Codigo de opcion invalido.")
-    if fetch_one("SELECT 1 FROM opciones_programa WHERE codigo = ? AND id <> ? LIMIT 1", (codigo, opcion_id)) is not None:
+    if not is_safe_destination_url(payload.url):
+        raise HTTPException(status_code=422, detail="URL de opcion no permitida.")
+    if (
+        fetch_one(
+            "SELECT 1 FROM opciones_programa WHERE codigo = ? AND id <> ? LIMIT 1",
+            (codigo, opcion_id),
+        )
+        is not None
+    ):
         raise HTTPException(status_code=409, detail="El codigo de opcion ya existe.")
     execute(
         """
@@ -1475,19 +2154,36 @@ def update_option(
             nombre,
             tipo,
             (payload.url.strip() if payload.url is not None else current.get("url")),
-            (payload.componente.strip() if payload.componente is not None else current.get("componente")),
-            int(payload.abre_nueva_pestana) if payload.abre_nueva_pestana is not None else int(current.get("abre_nueva_pestana") or 0),
-            int(payload.requiere_log) if payload.requiere_log is not None else int(current.get("requiere_log") or 1),
+            (
+                payload.componente.strip()
+                if payload.componente is not None
+                else current.get("componente")
+            ),
+            (
+                int(payload.abre_nueva_pestana)
+                if payload.abre_nueva_pestana is not None
+                else int(current.get("abre_nueva_pestana") or 0)
+            ),
+            (
+                int(payload.requiere_log)
+                if payload.requiere_log is not None
+                else int(current.get("requiere_log") or 1)
+            ),
             estado,
             opcion_id,
         ),
     )
-    add_activity(session["usuario_id"], "Actualizacion de opcion", f"Opcion {opcion_id} actualizada")
+    add_activity(
+        session["usuario_id"], "Actualizacion de opcion", f"Opcion {opcion_id} actualizada"
+    )
     return validate_active_row(get_option_by_id(opcion_id), "Opcion")
 
 
 @app.delete("/api/opciones/{opcion_id}")
-def delete_option(opcion_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
+def delete_option(
+    opcion_id: int,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, str]:
     validate_active_row(get_option_by_id(opcion_id), "Opcion")
     execute("DELETE FROM opciones_programa WHERE id = ?", (opcion_id,))
     add_activity(session["usuario_id"], "Eliminacion de opcion", f"Opcion {opcion_id} eliminada")
@@ -1495,18 +2191,30 @@ def delete_option(opcion_id: int, session: dict[str, Any] = Depends(session_from
 
 
 @app.get("/api/sesiones")
-def get_sessions() -> list[dict[str, Any]]:
+def get_sessions(
+    session: dict[str, Any] = Depends(audit_read),
+) -> list[dict[str, Any]]:
     return list_sessions()
 
 
 @app.get("/api/sesiones/activas")
-def get_active_sessions() -> list[dict[str, Any]]:
-    return [row for row in list_sessions() if normalize_estado(row.get("estado"), "ACTIVA") == "ACTIVA"]
+def get_active_sessions(
+    session: dict[str, Any] = Depends(audit_read),
+) -> list[dict[str, Any]]:
+    return [
+        row for row in list_sessions() if normalize_estado(row.get("estado"), "ACTIVA") == "ACTIVA"
+    ]
 
 
 @app.post("/api/sesiones/{sesion_id}/cerrar")
-def close_session(sesion_id: int, session: dict[str, Any] = Depends(session_from_header)) -> dict[str, str]:
-    target = validate_active_row(fetch_one("SELECT id, token FROM sesiones WHERE id = ?", (sesion_id,)), "Sesion")
+def close_session(
+    sesion_id: int,
+    response: Response,
+    session: dict[str, Any] = Depends(audit_write),
+) -> dict[str, str]:
+    target = validate_active_row(
+        fetch_one("SELECT id, token FROM sesiones WHERE id = ?", (sesion_id,)), "Sesion"
+    )
     token = str(target.get("token") or "").strip()
     execute(
         """
@@ -1516,61 +2224,338 @@ def close_session(sesion_id: int, session: dict[str, Any] = Depends(session_from
         """,
         (now_iso(), sesion_id),
     )
-    if token:
-        SESSION_CACHE.pop(token, None)
+    if token and token == session.get("token"):
+        clear_session_cookies(response)
     add_activity(session["usuario_id"], "Cierre de sesion", f"Sesion {sesion_id} cerrada")
     return {"status": "cerrado"}
 
 
+def get_portal_by_id(portal_id: int) -> dict[str, Any] | None:
+    return fetch_one(
+        """
+        SELECT id, codigo, nombre, tipo, url_base, estado
+        FROM portales
+        WHERE id = ?
+        """,
+        (portal_id,),
+    )
+
+
+def public_user(row: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in row.items() if key != "password_hash"}
+
+
+PERMISSION_TABLES = {
+    "usuario": ("permisos_usuario", "usuario_id"),
+    "rol": ("permisos_rol", "rol_id"),
+    "grupo": ("permisos_grupo", "grupo_id"),
+}
+
+
+def validate_permission_principal(scope: str, principal_id: int) -> None:
+    validators = {
+        "usuario": get_user_by_id,
+        "rol": get_role_by_id,
+        "grupo": get_group_by_id,
+    }
+    validator = validators.get(scope)
+    if validator is None:
+        raise HTTPException(status_code=404, detail="Ambito de permiso no valido.")
+    validate_active_row(validator(principal_id), scope.capitalize())
+
+
+@app.get("/api/portales")
+def get_portals(
+    session: dict[str, Any] = Depends(portals_read),
+) -> list[dict[str, Any]]:
+    return list_portals()
+
+
+@app.post("/api/portales")
+def create_portal(
+    payload: PortalPayload,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, Any]:
+    codigo = payload.codigo.strip().upper()
+    nombre = payload.nombre.strip()
+    tipo = payload.tipo.strip().upper()
+    url_base = (payload.url_base or "").strip() or None
+    estado = normalize_estado(payload.estado)
+    if not is_valid_code(codigo):
+        raise HTTPException(status_code=422, detail="Codigo de portal invalido.")
+    if not is_safe_destination_url(url_base):
+        raise HTTPException(status_code=422, detail="URL de portal no permitida.")
+    if fetch_one("SELECT 1 FROM portales WHERE codigo = ? LIMIT 1", (codigo,)):
+        raise HTTPException(status_code=409, detail="El codigo de portal ya existe.")
+    portal_id = execute(
+        """
+        INSERT INTO portales (codigo, nombre, tipo, url_base, estado)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (codigo, nombre, tipo, url_base, estado),
+    )
+    add_activity(
+        session["usuario_id"],
+        "Creacion de portal",
+        f"Portal {codigo} creado",
+    )
+    return validate_active_row(get_portal_by_id(portal_id), "Portal")
+
+
+@app.put("/api/portales/{portal_id}")
+def update_portal(
+    portal_id: int,
+    payload: PortalUpdatePayload,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, Any]:
+    current = validate_active_row(get_portal_by_id(portal_id), "Portal")
+    codigo = payload.codigo.strip().upper() if payload.codigo is not None else current["codigo"]
+    nombre = payload.nombre.strip() if payload.nombre is not None else current["nombre"]
+    tipo = payload.tipo.strip().upper() if payload.tipo is not None else current["tipo"]
+    url_base = (
+        (payload.url_base or "").strip() or None
+        if payload.url_base is not None
+        else current.get("url_base")
+    )
+    estado = (
+        normalize_estado(payload.estado, current["estado"])
+        if payload.estado is not None
+        else current["estado"]
+    )
+    if not is_valid_code(codigo):
+        raise HTTPException(status_code=422, detail="Codigo de portal invalido.")
+    if not is_safe_destination_url(url_base):
+        raise HTTPException(status_code=422, detail="URL de portal no permitida.")
+    if fetch_one(
+        "SELECT 1 FROM portales WHERE codigo = ? AND id <> ? LIMIT 1",
+        (codigo, portal_id),
+    ):
+        raise HTTPException(status_code=409, detail="El codigo de portal ya existe.")
+    execute(
+        """
+        UPDATE portales
+        SET codigo = ?, nombre = ?, tipo = ?, url_base = ?, estado = ?
+        WHERE id = ?
+        """,
+        (codigo, nombre, tipo, url_base, estado, portal_id),
+    )
+    add_activity(
+        session["usuario_id"],
+        "Actualizacion de portal",
+        f"Portal {portal_id} actualizado",
+    )
+    return validate_active_row(get_portal_by_id(portal_id), "Portal")
+
+
+@app.delete("/api/portales/{portal_id}")
+def delete_portal(
+    portal_id: int,
+    session: dict[str, Any] = Depends(portals_write),
+) -> dict[str, str]:
+    validate_active_row(get_portal_by_id(portal_id), "Portal")
+    if fetch_one("SELECT 1 FROM modulos WHERE portal_id = ? LIMIT 1", (portal_id,)):
+        raise HTTPException(
+            status_code=409,
+            detail="No se puede eliminar un portal con modulos asociados.",
+        )
+    execute("DELETE FROM portales WHERE id = ?", (portal_id,))
+    add_activity(
+        session["usuario_id"],
+        "Eliminacion de portal",
+        f"Portal {portal_id} eliminado",
+    )
+    return {"status": "eliminado"}
+
+
+@app.get("/api/permisos")
+def get_permissions(
+    session: dict[str, Any] = Depends(roles_read),
+) -> dict[str, Any]:
+    def rows(
+        table: str,
+        principal_column: str,
+        principal_table: str,
+    ) -> list[dict[str, Any]]:
+        return fetch_all(f"""
+            SELECT p.{principal_column} AS principal_id,
+                   pr.nombre AS principal,
+                   o.id AS opcion_id, o.codigo AS opcion_codigo,
+                   o.nombre AS opcion, p.permiso
+            FROM {table} p
+            JOIN {principal_table} pr ON pr.id = p.{principal_column}
+            JOIN opciones_programa o ON o.id = p.opcion_id
+            ORDER BY principal_id, o.nombre
+            """)
+
+    return {
+        "usuarios": rows("permisos_usuario", "usuario_id", "usuarios"),
+        "roles": rows("permisos_rol", "rol_id", "roles"),
+        "grupos": rows("permisos_grupo", "grupo_id", "grupos"),
+    }
+
+
+@app.get("/api/permisos/asignaciones")
+def get_permission_assignments(
+    session: dict[str, Any] = Depends(roles_read),
+) -> dict[str, Any]:
+    return get_permissions(session)
+
+
+@app.put("/api/permisos/{scope}/{principal_id}/{opcion_id}")
+def set_permission(
+    scope: str,
+    principal_id: int,
+    opcion_id: int,
+    payload: PermissionAssignmentPayload,
+    session: dict[str, Any] = Depends(roles_write),
+) -> dict[str, Any]:
+    config = PERMISSION_TABLES.get(scope)
+    if config is None:
+        raise HTTPException(status_code=404, detail="Ambito de permiso no valido.")
+    validate_permission_principal(scope, principal_id)
+    validate_active_row(get_option_by_id(opcion_id), "Opcion")
+    table, principal_column = config
+    execute(
+        f"""
+        INSERT INTO {table} ({principal_column}, opcion_id, permiso)
+        VALUES (?, ?, ?)
+        ON CONFLICT({principal_column}, opcion_id)
+        DO UPDATE SET permiso = excluded.permiso
+        """,
+        (principal_id, opcion_id, payload.permiso),
+    )
+    add_activity(
+        session["usuario_id"],
+        "Actualizacion de permiso",
+        f"{scope} {principal_id}, opcion {opcion_id}: {payload.permiso}",
+    )
+    return {
+        "status": "asignado",
+        "scope": scope,
+        "principal_id": principal_id,
+        "opcion_id": opcion_id,
+        "permiso": payload.permiso,
+    }
+
+
+@app.delete("/api/permisos/{scope}/{principal_id}/{opcion_id}")
+def remove_permission(
+    scope: str,
+    principal_id: int,
+    opcion_id: int,
+    session: dict[str, Any] = Depends(roles_write),
+) -> dict[str, str]:
+    config = PERMISSION_TABLES.get(scope)
+    if config is None:
+        raise HTTPException(status_code=404, detail="Ambito de permiso no valido.")
+    table, principal_column = config
+    execute(
+        f"DELETE FROM {table} WHERE {principal_column} = ? AND opcion_id = ?",
+        (principal_id, opcion_id),
+    )
+    add_activity(
+        session["usuario_id"],
+        "Retiro de permiso",
+        f"{scope} {principal_id}, opcion {opcion_id}",
+    )
+    return {"status": "retirado"}
+
+
 @app.get("/api/permisos/matriz")
-def get_permissions_matrix() -> dict[str, Any]:
-    portals = list_portals()
-    headers = ["Modulo / Portal"] + [portal["nombre"] for portal in portals]
-    module_rows = list_modules()
+def get_permissions_matrix(
+    rol_id: int | None = None,
+    session: dict[str, Any] = Depends(roles_read),
+) -> dict[str, Any]:
+    roles = [role for role in list_roles() if normalize_estado(role.get("estado")) == "ACTIVO"]
+    if rol_id is None:
+        user_roles = get_user_roles(int(session["usuario_id"]))
+        selected_role_id = (
+            int(user_roles[0]["id"]) if user_roles else (int(roles[0]["id"]) if roles else None)
+        )
+    else:
+        selected_role_id = rol_id
+    headers = ["Opcion / Recurso"] + [role["nombre"] for role in roles]
+    options = [
+        option for option in list_options() if normalize_estado(option.get("estado")) == "ACTIVO"
+    ]
+    permission_rows = fetch_all("SELECT rol_id, opcion_id, permiso FROM permisos_rol")
+    permission_map = {
+        (int(row["rol_id"]), int(row["opcion_id"])): row["permiso"] for row in permission_rows
+    }
     rows = []
-    for module in module_rows:
-        cells = []
-        for portal in portals:
-            same_portal = int(module["portal_id"]) == int(portal["id"])
-            if same_portal:
-                permission = ALLOWED
-            elif "Reportes" in portal["nombre"] and "Reportes" not in module["nombre"]:
-                permission = READ_ONLY
-            elif "RRHH" in portal["nombre"] and module["nombre"] in {"Produccion", "Inventario"}:
-                permission = DENIED
-            else:
-                permission = READ_ONLY if portal["codigo"] == "COMPRAS" else ALLOWED
-            cells.append(permission)
+    for option in options:
         rows.append(
             {
-                "module": module["nombre"],
-                "cells": cells,
+                "module": f"{option['portal']} / {option['nombre']}",
+                "cells": [
+                    permission_map.get(
+                        (int(role["id"]), int(option["id"])),
+                        DENIED,
+                    )
+                    for role in roles
+                ],
             }
         )
-    return {"headers": headers, "rows": rows}
+    return {
+        "headers": headers,
+        "rows": rows,
+        "rol_id": selected_role_id,
+    }
 
 
 @app.get("/api/logs/actividad")
-def get_activity(limit: int = 20) -> list[dict[str, Any]]:
-    return activity_rows(limit)
+def get_activity(
+    limit: int = 20,
+    session: dict[str, Any] = Depends(audit_read),
+) -> list[dict[str, Any]]:
+    return activity_rows(min(max(limit, 1), 200))
 
 
 @app.get("/api/log-accesos")
-def get_access_logs(limit: int = 25) -> list[dict[str, Any]]:
-    return access_rows(limit)
+def get_access_logs(
+    limit: int = 25,
+    session: dict[str, Any] = Depends(audit_read),
+) -> list[dict[str, Any]]:
+    return access_rows(min(max(limit, 1), 200))
 
 
 @app.post("/api/log-accesos/inicio")
-def register_access_start(payload: LogAccessPayload) -> dict[str, Any]:
+def register_access_start(
+    payload: LogAccessPayload,
+    request: Request,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    payload.usuario_id = int(session["usuario_id"])
+    payload.ip = request_client_ip(request)
+    payload.equipo = (payload.equipo or "equipo-local")[:120]
+    payload.navegador = (request.headers.get("user-agent") or payload.navegador or "desconocido")[
+        :120
+    ]
     payload.hora_inicio = payload.hora_inicio or now_time()
     payload.estado = payload.estado or "EN_PROGRESO"
     log_id = add_access_log(payload)
-    add_activity(payload.usuario_id, "Acceso a modulo", payload.programa_nombre or "Acceso registrado", payload.ip, payload.equipo)
+    add_activity(
+        payload.usuario_id,
+        "Acceso a modulo",
+        payload.programa_nombre or "Acceso registrado",
+        payload.ip,
+        payload.equipo,
+    )
     return {"status": "registrado", "id": log_id}
 
 
 @app.post("/api/log-accesos/fin")
-def register_access_end(payload: LogAccessPayload) -> dict[str, Any]:
+def register_access_end(
+    payload: LogAccessPayload,
+    request: Request,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    payload.usuario_id = int(session["usuario_id"])
+    payload.ip = request_client_ip(request)
+    payload.equipo = (payload.equipo or "equipo-local")[:120]
+    payload.navegador = (request.headers.get("user-agent") or payload.navegador or "desconocido")[
+        :120
+    ]
     payload.hora_fin = payload.hora_fin or now_time()
     estado = payload.estado or "EXITOSO"
     log_id = close_access_log(payload, estado)
@@ -1578,28 +2563,57 @@ def register_access_end(payload: LogAccessPayload) -> dict[str, Any]:
 
 
 @app.get("/api/portal/estado")
-def portal_state() -> dict[str, Any]:
+def portal_state(
+    session: dict[str, Any] = Depends(dashboard_read),
+) -> dict[str, Any]:
     return {
         "portal": "Plataforma Corporativa",
         "subportal": "Accesos Menues",
-        "raiz": str(ROOT_DIR),
-        "frontend": str(FRONTEND_DIR),
-        "database": str(DB_PATH),
         "menus": len(list_menus()),
         "roles": len(list_roles()),
         "usuarios": len(list_users()),
+        "modo_seguridad": SETTINGS.security_mode,
+        "security_ai_configurado": SECURITY_AI.active,
     }
 
 
 @app.get("/api/portal/contexto")
-def portal_context(session: dict[str, Any] = Depends(session_from_header)) -> dict[str, Any]:
+def portal_context(
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
     user_id = int(session["usuario_id"])
     user = validate_active_row(get_user_by_id(user_id), "Usuario")
     roles = get_user_roles(user_id)
     groups = get_user_groups(user_id)
-    menu_tree = list_menu_tree()
-    permissions = get_permissions_matrix()
-    resumen = dashboard_summary()
+    accessible_options = user_accessible_options(user_id)
+    portals = user_portals(user_id)
+    security_status = SETTINGS.security_mode
+    if SECURITY_AI.mode == "enforced":
+        try:
+            remote_context = SECURITY_AI.context({"id": user["id"], "correo": user["correo"]})
+        except SecurityAIUnavailable as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="SECURITY-AI no esta disponible en modo enforced.",
+            ) from exc
+        remote_portals = remote_context.get("portales")
+        if not isinstance(remote_portals, list):
+            raise HTTPException(
+                status_code=503,
+                detail="SECURITY-AI devolvio un contexto sin portales.",
+            )
+        remote_codes = {
+            str(item.get("codigo") or "").upper()
+            for item in remote_portals
+            if isinstance(item, dict) and item.get("autorizado") is True
+        }
+        portals = [portal for portal in portals if str(portal["codigo"]).upper() in remote_codes]
+        security_status = "enforced"
+    elif SECURITY_AI.mode == "shadow" and SECURITY_AI.active:
+        try:
+            SECURITY_AI.context({"id": user["id"], "correo": user["correo"]})
+        except SecurityAIUnavailable:
+            security_status = "shadow-unavailable"
     return {
         "usuario": {
             "id": user["id"],
@@ -1611,43 +2625,380 @@ def portal_context(session: dict[str, Any] = Depends(session_from_header)) -> di
         "roles": roles,
         "grupos": groups,
         "portal_principal": "Plataforma Corporativa",
-        "menu_arbol": menu_tree,
-        "permisos": permissions,
-        "resumen": resumen,
-        "estado": portal_state(),
+        "portales": portals,
+        "menu_arbol": user_menu_tree(user_id),
+        "permisos": {
+            "opciones": [
+                {
+                    "codigo": option["codigo"],
+                    "nombre": option["nombre"],
+                    "permiso": option["permiso"],
+                    "origen": option["origen"],
+                    "portal": option["portal_codigo"],
+                }
+                for option in accessible_options
+            ]
+        },
+        "modo_seguridad": security_status,
         "notificaciones": [
             {
-                "titulo": "Permisos sincronizados",
-                "detalle": "El portal madre refleja tus roles y grupos actuales.",
+                "titulo": "Sesion validada",
+                "detalle": "El contexto fue resuelto con la sesion actual.",
                 "nivel": "success",
-            },
-            {
-                "titulo": "Acceso directo",
-                "detalle": "Usuarios y Accesos esta disponible como primer subportal.",
-                "nivel": "info",
-            },
+            }
         ],
         "acciones_rapidas": [
-            {"titulo": "Usuarios", "descripcion": "Gestion de cuentas"},
-            {"titulo": "Roles", "descripcion": "Perfiles autorizados"},
-            {"titulo": "Menus", "descripcion": "Navegacion corporativa"},
-            {"titulo": "Permisos", "descripcion": "Accesos por rol y grupo"},
+            {
+                "titulo": option["nombre"],
+                "descripcion": option["portal_nombre"],
+                "codigo": option["codigo"],
+            }
+            for option in accessible_options[:4]
         ],
+    }
+
+
+@app.post("/api/portal/autorizar")
+def authorize_portal_open(
+    payload: PortalAuthorizationPayload,
+    request: Request,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    user_id = int(session["usuario_id"])
+    user = validate_active_row(get_user_by_id(user_id), "Usuario")
+    portal_code = payload.portal_codigo.strip().upper()
+    portal_row = validate_active_row(
+        fetch_one(
+            """
+            SELECT id, codigo, nombre, tipo, url_base, estado
+            FROM portales
+            WHERE upper(codigo) = ? AND estado = 'ACTIVO'
+            LIMIT 1
+            """,
+            (portal_code,),
+        ),
+        "Portal",
+    )
+    local_portals = {str(portal["codigo"]).upper(): portal for portal in user_portals(user_id)}
+    local_portal = local_portals.get(portal_code)
+    local_destination = str(local_portal.get("destino") or "").strip() if local_portal else ""
+    local_allowed = bool(
+        local_portal
+        and payload.accion.strip().lower() == "abrir"
+        and local_destination
+        and is_safe_destination_url(local_destination)
+    )
+    reason = "authorized" if local_allowed else "local_policy_denied"
+    allowed = local_allowed
+    shadow_result: str | None = None
+    if SECURITY_AI.mode == "shadow" and SECURITY_AI.active:
+        try:
+            remote = SECURITY_AI.authorize(
+                portal_codigo=portal_code,
+                recurso=payload.recurso or local_destination or str(portal_row["url_base"] or ""),
+                accion=payload.accion,
+                identity={"id": user["id"], "correo": user["correo"]},
+            )
+            shadow_result = "allow" if remote.allowed else "deny"
+        except SecurityAIUnavailable as exc:
+            shadow_result = f"error:{exc}"
+    elif SECURITY_AI.mode == "enforced":
+        if not SECURITY_AI.active:
+            allowed = False
+            reason = "security_ai_not_configured"
+        else:
+            try:
+                remote = SECURITY_AI.authorize(
+                    portal_codigo=portal_code,
+                    recurso=payload.recurso
+                    or local_destination
+                    or str(portal_row["url_base"] or ""),
+                    accion=payload.accion,
+                    identity={"id": user["id"], "correo": user["correo"]},
+                )
+                destination_matches = remote.destination is None or remote.destination.rstrip(
+                    "/"
+                ) == local_destination.rstrip("/")
+                allowed = local_allowed and remote.allowed and destination_matches
+                reason = (
+                    remote.reason
+                    if allowed
+                    else (
+                        "destination_catalog_mismatch"
+                        if remote.allowed and not destination_matches
+                        else remote.reason
+                    )
+                )
+            except SecurityAIUnavailable:
+                allowed = False
+                reason = "security_ai_unavailable"
+    add_activity(
+        user_id,
+        "Autorizacion de portal",
+        f"{portal_code}: {'PERMITIDO' if allowed else 'DENEGADO'} ({reason})",
+        request_client_ip(request),
+        "portal-corporativo",
+    )
+    add_access_log(
+        LogAccessPayload(
+            usuario_id=user_id,
+            portal_id=int(portal_row["id"]),
+            programa_nombre=str(portal_row["nombre"]),
+            programa_url=local_destination or str(portal_row["url_base"] or ""),
+            hora_inicio=now_time(),
+            hora_fin=now_time(),
+            duracion_segundos=0,
+            estado="EXITOSO" if allowed else "DENEGADO",
+            ip=request_client_ip(request),
+            equipo="portal-corporativo",
+            navegador="backend",
+            mensaje_error=None if allowed else reason[:255],
+        )
+    )
+    return {
+        "allow": allowed,
+        "reason": reason,
+        "destination": local_destination if allowed else None,
+        "portal_codigo": portal_code,
+        "modo_seguridad": SETTINGS.security_mode,
+        "shadow_result": shadow_result,
     }
 
 
 @app.get("/api/usuarios/{usuario_id}/contexto")
-def user_context(usuario_id: int) -> dict[str, Any]:
+def user_context(
+    usuario_id: int,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    if int(session["usuario_id"]) != usuario_id:
+        permission, _ = effective_permission(
+            int(session["usuario_id"]),
+            "OP_USERS",
+        )
+        if permission == DENIED:
+            raise HTTPException(
+                status_code=403,
+                detail="No tienes permiso para consultar otro usuario.",
+            )
     user = validate_active_row(get_user_by_id(usuario_id), "Usuario")
     roles = get_user_roles(usuario_id)
     groups = get_user_groups(usuario_id)
     return {
-        "usuario": user,
+        "usuario": public_user(user),
         "roles": roles,
         "grupos": groups,
         "portal_principal": pick_portal(roles),
     }
+
+
+def get_supplier_by_id(supplier_id: int) -> dict[str, Any] | None:
+    return fetch_one(
+        """
+        SELECT id, codigo, nombre, ruc, estado, fecha_creacion
+        FROM compras_proveedores
+        WHERE id = ?
+        """,
+        (supplier_id,),
+    )
+
+
+def get_purchase_order_by_id(order_id: int) -> dict[str, Any] | None:
+    return fetch_one(
+        """
+        SELECT o.id, o.numero, o.proveedor_id, p.nombre AS proveedor,
+               o.solicitante_id, u.nombre AS solicitante,
+               o.fecha_emision, o.fecha_entrega, o.monto_total, o.moneda, o.estado
+        FROM compras_ordenes o
+        JOIN compras_proveedores p ON p.id = o.proveedor_id
+        JOIN usuarios u ON u.id = o.solicitante_id
+        WHERE o.id = ?
+        """,
+        (order_id,),
+    )
+
+
+@app.get("/api/compras/resumen")
+def compras_summary(
+    session: dict[str, Any] = Depends(compras_read),
+) -> dict[str, int | float]:
+    row = fetch_one("""
+        SELECT
+          (SELECT COUNT(*) FROM compras_proveedores WHERE estado = 'ACTIVO')
+            AS proveedores_activos,
+          (SELECT COUNT(*) FROM compras_ordenes) AS ordenes_totales,
+          (SELECT COUNT(*) FROM compras_ordenes
+           WHERE estado IN ('BORRADOR', 'APROBADA')) AS ordenes_abiertas,
+          (SELECT COALESCE(SUM(monto_total), 0) FROM compras_ordenes
+           WHERE estado NOT IN ('CANCELADA')) AS monto_comprometido
+        """)
+    assert row is not None
+    return {
+        "proveedores_activos": int(row["proveedores_activos"] or 0),
+        "ordenes_totales": int(row["ordenes_totales"] or 0),
+        "ordenes_abiertas": int(row["ordenes_abiertas"] or 0),
+        "monto_comprometido": float(row["monto_comprometido"] or 0),
+    }
+
+
+@app.get("/api/compras/proveedores")
+def compras_suppliers(
+    session: dict[str, Any] = Depends(compras_read),
+) -> list[dict[str, Any]]:
+    return fetch_all("""
+        SELECT id, codigo, nombre, ruc, estado, fecha_creacion
+        FROM compras_proveedores
+        ORDER BY nombre
+        """)
+
+
+@app.post("/api/compras/proveedores")
+def create_compras_supplier(
+    payload: SupplierPayload,
+    request: Request,
+    session: dict[str, Any] = Depends(compras_write),
+) -> dict[str, Any]:
+    codigo = payload.codigo.strip().upper()
+    nombre = payload.nombre.strip()
+    ruc = (payload.ruc or "").strip() or None
+    estado = normalize_estado(payload.estado)
+    if not is_valid_code(codigo.replace("-", "_")):
+        raise HTTPException(status_code=422, detail="Codigo de proveedor invalido.")
+    if fetch_one(
+        "SELECT 1 FROM compras_proveedores WHERE codigo = ? LIMIT 1",
+        (codigo,),
+    ):
+        raise HTTPException(status_code=409, detail="El proveedor ya existe.")
+    supplier_id = execute(
+        """
+        INSERT INTO compras_proveedores (codigo, nombre, ruc, estado, fecha_creacion)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (codigo, nombre, ruc, estado, now_iso()),
+    )
+    add_activity(
+        int(session["usuario_id"]),
+        "Creacion de proveedor",
+        f"Proveedor {codigo} creado",
+        request_client_ip(request),
+        "compras",
+    )
+    return validate_active_row(get_supplier_by_id(supplier_id), "Proveedor")
+
+
+@app.get("/api/compras/ordenes")
+def compras_orders(
+    session: dict[str, Any] = Depends(compras_read),
+) -> list[dict[str, Any]]:
+    return fetch_all("""
+        SELECT o.id, o.numero, o.proveedor_id, p.nombre AS proveedor,
+               o.solicitante_id, u.nombre AS solicitante,
+               o.fecha_emision, o.fecha_entrega, o.monto_total, o.moneda, o.estado
+        FROM compras_ordenes o
+        JOIN compras_proveedores p ON p.id = o.proveedor_id
+        JOIN usuarios u ON u.id = o.solicitante_id
+        ORDER BY o.id DESC
+        """)
+
+
+@app.post("/api/compras/ordenes")
+def create_compras_order(
+    payload: PurchaseOrderPayload,
+    request: Request,
+    session: dict[str, Any] = Depends(compras_write),
+) -> dict[str, Any]:
+    numero = payload.numero.strip().upper()
+    if not is_valid_code(numero.replace("-", "_")):
+        raise HTTPException(status_code=422, detail="Numero de orden invalido.")
+    supplier = validate_active_row(
+        get_supplier_by_id(payload.proveedor_id),
+        "Proveedor",
+    )
+    if normalize_estado(supplier.get("estado")) != "ACTIVO":
+        raise HTTPException(status_code=422, detail="El proveedor no esta activo.")
+    if fetch_one(
+        "SELECT 1 FROM compras_ordenes WHERE numero = ? LIMIT 1",
+        (numero,),
+    ):
+        raise HTTPException(status_code=409, detail="El numero de orden ya existe.")
+    delivery_date = (payload.fecha_entrega or "").strip() or None
+    if delivery_date:
+        try:
+            delivery_date = datetime.fromisoformat(delivery_date).date().isoformat()
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="fecha_entrega debe usar formato ISO 8601.",
+            ) from exc
+    order_id = execute(
+        """
+        INSERT INTO compras_ordenes (
+          numero, proveedor_id, solicitante_id, fecha_emision, fecha_entrega,
+          monto_total, moneda, estado
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'BORRADOR')
+        """,
+        (
+            numero,
+            supplier["id"],
+            session["usuario_id"],
+            now_date(),
+            delivery_date,
+            float(payload.monto_total),
+            payload.moneda.strip().upper(),
+        ),
+    )
+    add_activity(
+        int(session["usuario_id"]),
+        "Creacion de orden de compra",
+        f"Orden {numero} creada",
+        request_client_ip(request),
+        "compras",
+    )
+    return validate_active_row(get_purchase_order_by_id(order_id), "Orden")
+
+
+@app.put("/api/compras/ordenes/{order_id}/estado")
+def update_compras_order_status(
+    order_id: int,
+    payload: PurchaseOrderStatusPayload,
+    request: Request,
+    session: dict[str, Any] = Depends(compras_write),
+) -> dict[str, Any]:
+    current = validate_active_row(get_purchase_order_by_id(order_id), "Orden")
+    current_status = normalize_estado(current.get("estado"), "BORRADOR")
+    target_status = payload.estado
+    allowed_transitions = {
+        "BORRADOR": {"APROBADA", "CANCELADA"},
+        "APROBADA": {"RECIBIDA", "CANCELADA"},
+        "RECIBIDA": set(),
+        "CANCELADA": set(),
+    }
+    if target_status != current_status and target_status not in allowed_transitions.get(
+        current_status,
+        set(),
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Transicion no permitida: {current_status} -> {target_status}.",
+        )
+    execute(
+        "UPDATE compras_ordenes SET estado = ? WHERE id = ?",
+        (target_status, order_id),
+    )
+    add_activity(
+        int(session["usuario_id"]),
+        "Cambio de estado de compra",
+        f"Orden {current['numero']}: {current_status} -> {target_status}",
+        request_client_ip(request),
+        "compras",
+    )
+    return validate_active_row(get_purchase_order_by_id(order_id), "Orden")
+
+
 if __name__ == "__main__":
+    import os
+
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    bind_host = os.getenv("HOST", "127.0.0.1")
+    bind_port = int(os.getenv("PORT", "8000"))
+    uvicorn.run(app, host=bind_host, port=bind_port)

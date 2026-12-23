@@ -1,20 +1,20 @@
 const state = {
   baseKpis: [
-    { cls: 'KPIUsuariosTotales', tone: 'azul', icon: 'U', title: 'Usuarios Totales', key: 'usuarios_totales', detail: 'Activos: 142 | Inactivos: 14', trend: 'Base SQLite' },
-    { cls: 'KPIRolesCreados', tone: 'verde', icon: 'R', title: 'Roles Creados', key: 'roles_creados', detail: 'Activos: 16 | Inactivos: 2', trend: 'RBAC activo' },
-    { cls: 'KPIModulosDisponibles', tone: 'morado', icon: 'M', title: 'Modulos Disponibles', key: 'modulos', detail: 'SYSPRO: 18 | Odoo: 6', trend: 'Portales' },
-    { cls: 'KPISesionesActivas', tone: 'naranja', icon: 'S', title: 'Sesiones Activas', key: 'sesiones_activas', detail: 'Ultima actualizacion: Ahora', trend: 'Tiempo real' },
-    { cls: 'KPIPortalesConectados', tone: 'cyan', icon: 'P', title: 'Portales Conectados', key: 'portales', detail: 'Disponibles: 5 | Mantenimiento: 0', trend: '100% Operativos' },
+    { cls: 'KPIUsuariosTotales', tone: 'azul', icon: 'U', title: 'Usuarios Totales', key: 'usuarios_totales', detail: 'Registros de la base actual', trend: 'Datos reales' },
+    { cls: 'KPIRolesCreados', tone: 'verde', icon: 'R', title: 'Roles Creados', key: 'roles_creados', detail: 'Perfiles configurados', trend: 'RBAC persistido' },
+    { cls: 'KPIModulosDisponibles', tone: 'morado', icon: 'M', title: 'Modulos Disponibles', key: 'modulos', detail: 'Catalogo de la plataforma', trend: 'Configuracion' },
+    { cls: 'KPISesionesActivas', tone: 'naranja', icon: 'S', title: 'Sesiones Activas', key: 'sesiones_activas', detail: 'Sesiones vigentes en SQLite', trend: 'Control de acceso' },
+    { cls: 'KPIPortalesConectados', tone: 'cyan', icon: 'P', title: 'Portales Registrados', key: 'portales', detail: 'Catalogo de portales activos', trend: 'No implica integracion' },
     { cls: 'KPIFechaHoraSistema', tone: 'azul', icon: 'H', title: 'Fecha y Hora', key: 'clock', detail: '20/05/2024', trend: 'Lunes' }
   ],
   users: [],
   roles: [],
   groups: [],
   menus: [],
+  options: [],
   permissions: [],
   activity: [],
   clock: { time: '', date: '', day: '' },
-  sessionToken: localStorage.getItem('plataforma_session_token') || '',
   quickActions: [
     ['Crear usuario', 'Persona +', 'Alta de usuario'],
     ['Crear rol', 'Shield +', 'Definir perfil'],
@@ -128,8 +128,15 @@ function closeDialogs() {
 async function fetchJson(url, options = {}) {
   const requestOptions = { ...options };
   const headers = new Headers(requestOptions.headers || {});
-  if (state.sessionToken) {
-    headers.set('X-Session-Token', state.sessionToken);
+  requestOptions.credentials = 'same-origin';
+  const method = String(requestOptions.method || 'GET').toUpperCase();
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    const csrf = document.cookie
+      .split('; ')
+      .find((row) => row.startsWith('plataforma_csrf='));
+    if (csrf) {
+      headers.set('X-CSRF-Token', decodeURIComponent(csrf.split('=').slice(1).join('=')));
+    }
   }
   requestOptions.headers = headers;
   const response = await fetch(url, requestOptions);
@@ -137,23 +144,30 @@ async function fetchJson(url, options = {}) {
     let detail = `Request failed: ${response.status}`;
     try {
       const payload = await response.json();
-      if (payload?.detail) {
+      if (payload?.error?.message) {
+        detail = String(payload.error.message);
+      } else if (payload?.detail) {
         detail = String(payload.detail);
       }
     } catch (error) {
       void error;
     }
-    throw new Error(detail);
+    const requestError = new Error(detail);
+    requestError.status = response.status;
+    throw requestError;
   }
   return response.json();
 }
 
 async function ensureSession() {
-  if (state.sessionToken) {
-    return state.sessionToken;
+  try {
+    return await fetchJson('/api/auth/session');
+  } catch (error) {
+    if (error.status === 401) {
+      openDialog('loginDialog');
+    }
+    throw error;
   }
-  openDialog('loginDialog');
-  throw new Error('Inicia sesion para continuar.');
 }
 
 function renderClock() {
@@ -233,6 +247,8 @@ function renderUsers(list) {
       <td>...</td>
     </tr>
   `).join('');
+  const footer = document.getElementById('usersCountFooter');
+  if (footer) footer.textContent = `Mostrando ${list.length} usuario(s)`;
 }
 
 function renderRoles(list) {
@@ -280,34 +296,18 @@ function renderMenus(list) {
   `).join('');
 }
 
-function renderPermissions() {
+function renderPermissions(data) {
   const headers = document.getElementById('permissionHeaders');
   const body = document.getElementById('permissionMatrix');
   if (!headers || !body) return;
 
-  const portalHeaders = ['Módulo / Portal', 'SYSPRO ERP', 'Odoo RRHH', 'Portal Reportes', 'Portal Compras', 'Portal Calidad'];
+  const portalHeaders = Array.isArray(data?.headers) ? data.headers : [];
   headers.innerHTML = portalHeaders.map((col) => `<th>${escapeHtml(col)}</th>`).join('');
 
-  const rows = [
-    { module: 'Producción', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO'] },
-    { module: 'Inventario', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'SOLO_LECTURA', 'DENEGADO'] },
-    { module: 'Finanzas', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'SOLO_LECTURA', 'DENEGADO'] },
-    { module: 'CxC (Cuentas por Cobrar)', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'DENEGADO'] },
-    { module: 'CxP (Cuentas por Pagar)', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'DENEGADO'] },
-    { module: 'Compras', cells: ['PERMITIDO', 'PERMITIDO', 'SOLO_LECTURA', 'PERMITIDO', 'DENEGADO'] },
-    { module: 'Costos', cells: ['PERMITIDO', 'PERMITIDO', 'DENEGADO', 'SOLO_LECTURA', 'DENEGADO'] },
-    { module: 'Planeación', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO'] },
-    { module: 'Empleados', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'SOLO_LECTURA', 'DENEGADO'] },
-    { module: 'Nómina', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'DENEGADO'] },
-    { module: 'Asistencia', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO'] },
-    { module: 'Solicitudes', cells: ['PERMITIDO', 'PERMITIDO', 'SOLO_LECTURA', 'PERMITIDO', 'PERMITIDO'] },
-    { module: 'Documentos', cells: ['PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'PERMITIDO', 'DENEGADO'] }
-  ];
-
-  body.innerHTML = rows.map((item) => `
+  body.innerHTML = (data?.rows || []).map((item) => `
     <tr>
       <td>${escapeHtml(item.module)}</td>
-      ${item.cells.map((permiso) => `
+      ${(item.cells || []).map((permiso) => `
         <td class="PermissionCell">
           <span class="PermissionBadge ${
             permiso === 'PERMITIDO'
@@ -389,10 +389,14 @@ function populateAssignmentControls() {
   const userSelect = document.getElementById('assignmentUserSelect');
   const roleSelect = document.getElementById('assignmentRoleSelect');
   const groupSelect = document.getElementById('assignmentGroupSelect');
+  const optionSelect = document.getElementById('permissionOptionSelect');
   if (!userSelect || !roleSelect || !groupSelect) return;
   fillSelect(userSelect, state.users, 'id', 'nombre', 'Selecciona un usuario');
   fillSelect(roleSelect, state.roles, 'id', 'nombre', 'Selecciona un rol');
   fillSelect(groupSelect, state.groups, 'id', 'nombre', 'Selecciona un grupo');
+  if (optionSelect) {
+    fillSelect(optionSelect, state.options, 'id', 'nombre', 'Selecciona una opcion');
+  }
 }
 
 async function submitJson(url, payload, method = 'POST') {
@@ -422,17 +426,13 @@ function bindForms() {
   document.getElementById('securityBtn').onclick = () => openDialog('loginDialog');
   document.getElementById('openLoginBtn').onclick = async () => {
     try {
-      if (state.sessionToken) {
-        await fetchJson('/api/auth/logout', { method: 'POST' });
-        state.sessionToken = '';
-        localStorage.removeItem('plataforma_session_token');
-        showMessage('Sesion cerrada', 'success');
-      } else {
-        openDialog('loginDialog');
-      }
+      await fetchJson('/api/auth/session');
+      await fetchJson('/api/auth/logout', { method: 'POST' });
+      showMessage('Sesion cerrada', 'success');
+      openDialog('loginDialog');
     } catch (error) {
       console.error(error);
-      showMessage(error.message, 'error');
+      openDialog('loginDialog');
     }
   };
   document.getElementById('createUserBtn').onclick = () => openDialog('userDialog');
@@ -448,7 +448,7 @@ function bindForms() {
       clearValidationState(form);
       const formData = new FormData(form);
       const correo = String(formData.get('correo') || '').trim().toLowerCase();
-      const password = String(formData.get('password') || '').trim();
+      const password = String(formData.get('password') || '');
       if (!isValidEmail(correo)) {
         markInvalid(firstField(form, '[name="correo"]'), 'Ingresa un correo valido.');
         showMessage('Ingresa un correo valido.', 'error');
@@ -464,10 +464,25 @@ function bindForms() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ correo, password })
       });
-      state.sessionToken = login.token;
-      localStorage.setItem('plataforma_session_token', login.token);
       showMessage(`Sesion iniciada como ${login.nombre}`, 'success');
       closeDialogs();
+      const returnTo = new URLSearchParams(window.location.search).get('return_to');
+      if (returnTo && returnTo.startsWith('/')) {
+        const target = new URL(returnTo, window.location.origin);
+        if (target.origin === window.location.origin) {
+          window.location.assign(target.toString());
+          return;
+        }
+      }
+      const context = await fetchJson('/api/portal/contexto');
+      const canManageAccess = (context.portales || []).some(
+        (portal) => portal.codigo === 'ACCESOS'
+      );
+      if (!canManageAccess) {
+        window.location.assign('/portal-corporativo/');
+        return;
+      }
+      await main();
     } catch (error) {
       console.error(error);
       showMessage(error.message, 'error');
@@ -627,16 +642,75 @@ function bindForms() {
     }
   };
 
+  const selectedPermissionPrincipal = () => {
+    const scope = document.getElementById('permissionScopeSelect').value;
+    const control = {
+      usuario: 'assignmentUserSelect',
+      rol: 'assignmentRoleSelect',
+      grupo: 'assignmentGroupSelect'
+    }[scope];
+    return {
+      scope,
+      principalId: Number(document.getElementById(control).value)
+    };
+  };
+
+  document.getElementById('assignPermissionBtn').onclick = async () => {
+    try {
+      const { scope, principalId } = selectedPermissionPrincipal();
+      const optionId = Number(document.getElementById('permissionOptionSelect').value);
+      const permiso = document.getElementById('permissionValueSelect').value;
+      if (!principalId || !optionId) {
+        alert('Selecciona el principal y la opcion.');
+        return;
+      }
+      await submitJson(
+        `/api/permisos/${scope}/${principalId}/${optionId}`,
+        { permiso },
+        'PUT'
+      );
+    } catch (error) {
+      console.error(error);
+      showMessage(error.message, 'error');
+    }
+  };
+
+  document.getElementById('removePermissionBtn').onclick = async () => {
+    try {
+      const { scope, principalId } = selectedPermissionPrincipal();
+      const optionId = Number(document.getElementById('permissionOptionSelect').value);
+      if (!principalId || !optionId) {
+        alert('Selecciona el principal y la opcion.');
+        return;
+      }
+      await ensureSession();
+      await fetchJson(
+        `/api/permisos/${scope}/${principalId}/${optionId}`,
+        { method: 'DELETE' }
+      );
+      showMessage('Permiso retirado', 'success');
+      await main();
+    } catch (error) {
+      console.error(error);
+      showMessage(error.message, 'error');
+    }
+  };
+
   document.getElementById('notificationsBtn').onclick = () => showMessage('No hay notificaciones nuevas', 'success');
+  document.querySelector('.MenuDashboard')?.addEventListener('click', () => {
+    window.location.assign('/portal-corporativo/');
+  });
 }
 
 async function main() {
-  const [resumen, users, roles, groups, menus, permisos, activity] = await Promise.all([
+  const session = await fetchJson('/api/auth/session');
+  const [resumen, users, roles, groups, menus, options, permisos, activity] = await Promise.all([
     fetchJson('/api/dashboard/resumen'),
     fetchJson('/api/usuarios'),
     fetchJson('/api/roles'),
     fetchJson('/api/grupos'),
     fetchJson('/api/menus'),
+    fetchJson('/api/opciones'),
     fetchJson('/api/permisos/matriz'),
     fetchJson('/api/logs/actividad')
   ]);
@@ -645,8 +719,20 @@ async function main() {
   state.roles = roles;
   state.groups = groups;
   state.menus = menus;
+  state.options = options;
   state.permissions = permisos;
   state.activity = activity;
+
+  const roleLabel = Array.isArray(session.roles) && session.roles.length
+    ? session.roles.join(', ')
+    : 'Sesion autenticada';
+  const userName = session.nombre || 'Usuario';
+  const headerName = document.getElementById('headerUserName');
+  const headerRole = document.getElementById('headerUserRole');
+  const footerUser = document.getElementById('footerCurrentUser');
+  if (headerName) headerName.textContent = userName;
+  if (headerRole) headerRole.textContent = session.cargo || roleLabel;
+  if (footerUser) footerUser.textContent = `${userName} | ${roleLabel}`;
 
   renderClock();
   renderKpis(resumen);
@@ -669,9 +755,9 @@ async function main() {
 bindForms();
 main().catch((error) => {
   console.error(error);
-  const output = document.createElement('pre');
-  output.style.color = '#ffb5b5';
-  output.style.padding = '16px';
-  output.textContent = error.message;
-  document.body.appendChild(output);
+  if (error.status === 401) {
+    openDialog('loginDialog');
+    return;
+  }
+  showMessage(error.message, 'error');
 });

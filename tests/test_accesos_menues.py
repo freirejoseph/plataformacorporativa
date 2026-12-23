@@ -1,195 +1,466 @@
 from __future__ import annotations
 
+import atexit
+import os
+import tempfile
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
-from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
+from shared.security import SecurityAIUnavailable
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = ROOT / "apps" / "accesos-menues" / "backend" / "main.py"
+
+_IMPORT_DB = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+atexit.register(_IMPORT_DB.cleanup)
+os.environ["PORTAL_DB_PATH"] = str(Path(_IMPORT_DB.name) / "import.sqlite")
+os.environ["SEED_DEMO_DATA"] = "true"
+os.environ["APP_ENV"] = "test"
+os.environ["PORTAL_SECURITY_MODE"] = "disabled"
 
 spec = spec_from_file_location("accesos_menues_main", MODULE_PATH)
 assert spec and spec.loader
 module = module_from_spec(spec)
 spec.loader.exec_module(module)
 
-client = TestClient(module.app)
+
+@pytest.fixture
+def client(tmp_path: Path) -> TestClient:
+    module.DB_PATH = tmp_path / "accesos_menues.sqlite"
+    module.bootstrap_database()
+    module.LOGIN_FAILURES.clear()
+    return TestClient(module.app)
 
 
-def test_health_endpoint() -> None:
-    response = client.get("/health")
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["status"] == "ok"
-    assert "db_url" in payload
-
-
-def test_dashboard_summary() -> None:
-    response = client.get("/api/dashboard/resumen")
-    assert response.status_code == 200
-    payload = response.json()
-    assert "usuarios_totales" in payload
-    assert "roles_creados" in payload
-
-
-def test_roles_listing() -> None:
-    response = client.get("/api/roles")
-    assert response.status_code == 200
-    assert isinstance(response.json(), list)
-
-
-def test_login_and_create_user_with_session() -> None:
-    unique_email = f"qa.test.{uuid4().hex[:8]}@empresa.com"
-    login_response = client.post(
+def login(client: TestClient, email: str) -> TestClient:
+    response = client.post(
         "/api/auth/login",
-        json={"correo": "joseph@empresa.com", "password": "Plataforma123!"},
+        json={"correo": email, "password": "Plataforma123!"},
     )
-    assert login_response.status_code == 200
-    token = login_response.json()["token"]
-    create_response = client.post(
+    assert response.status_code == 200
+    return client
+
+
+def csrf(client: TestClient) -> str:
+    token = client.cookies.get("plataforma_csrf")
+    assert token
+    return token
+
+
+def admin_client(client: TestClient) -> TestClient:
+    return login(client, "joseph@empresa.com")
+
+
+def basic_client(client: TestClient) -> TestClient:
+    return login(client, "luis.paredes@empresa.com")
+
+
+def test_fresh_database_bootstrap_is_idempotent(client: TestClient) -> None:
+    module.bootstrap_database()
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+    assert "db_url" not in health.json()
+    assert "root_dir" not in health.json()
+
+
+@pytest.mark.parametrize(
+    "route",
+    [
+        "/api/dashboard/resumen",
         "/api/usuarios",
-        headers={"X-Session-Token": token},
-        json={
-            "nombre": "QA Test",
-            "correo": unique_email,
-            "cargo": "Analista",
-            "estado": "ACTIVO",
-        },
-    )
-    assert create_response.status_code == 200
-
-
-def test_assign_role_and_group_to_user() -> None:
-    login_response = client.post(
-        "/api/auth/login",
-        json={"correo": "joseph@empresa.com", "password": "Plataforma123!"},
-    )
-    assert login_response.status_code == 200
-    token = login_response.json()["token"]
-    assign_role = client.post(
-        "/api/usuarios/1/roles",
-        headers={"X-Session-Token": token},
-        json={"rol_id": 2},
-    )
-    assert assign_role.status_code == 200
-    assign_group = client.post(
-        "/api/usuarios/1/grupos",
-        headers={"X-Session-Token": token},
-        json={"grupo_id": 2},
-    )
-    assert assign_group.status_code == 200
-    assigned = client.get("/api/usuarios/1/asignaciones")
-    assert assigned.status_code == 200
-    payload = assigned.json()
-    assert isinstance(payload["roles"], list)
-    assert isinstance(payload["grupos"], list)
-
-
-def test_module_option_and_access_duration_crud() -> None:
-    login_response = client.post(
-        "/api/auth/login",
-        json={"correo": "joseph@empresa.com", "password": "Plataforma123!"},
-    )
-    assert login_response.status_code == 200
-    token = login_response.json()["token"]
-
-    module_code = f"QA_MOD_{uuid4().hex[:8].upper()}"
-    module_create = client.post(
+        "/api/roles",
+        "/api/grupos",
+        "/api/menus",
         "/api/modulos",
-        headers={"X-Session-Token": token},
-        json={
-            "portal_id": 1,
-            "codigo": module_code,
-            "nombre": "Modulo QA",
-            "descripcion": "Modulo de prueba",
-            "icono": "cube",
-            "estado": "ACTIVO",
-        },
-    )
-    assert module_create.status_code == 200
-    module_id = module_create.json()["id"]
-
-    module_update = client.put(
-        f"/api/modulos/{module_id}",
-        headers={"X-Session-Token": token},
-        json={"nombre": "Modulo QA Actualizado"},
-    )
-    assert module_update.status_code == 200
-    assert module_update.json()["nombre"] == "Modulo QA Actualizado"
-
-    menu_response = client.get("/api/menus")
-    assert menu_response.status_code == 200
-    menu_id = menu_response.json()[0]["id"]
-
-    option_code = f"QA_OPT_{uuid4().hex[:8].upper()}"
-    option_create = client.post(
         "/api/opciones",
-        headers={"X-Session-Token": token},
+        "/api/sesiones",
+        "/api/sesiones/activas",
+        "/api/permisos",
+        "/api/permisos/matriz",
+        "/api/logs/actividad",
+        "/api/log-accesos",
+        "/api/portal/estado",
+        "/api/usuarios/1/contexto",
+        "/api/compras/resumen",
+        "/api/compras/proveedores",
+        "/api/compras/ordenes",
+    ],
+)
+def test_sensitive_reads_require_session(
+    client: TestClient,
+    route: str,
+) -> None:
+    response = client.get(route)
+    assert response.status_code == 401
+    payload = response.json()
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "UNAUTHORIZED"
+
+
+def test_login_uses_httponly_cookie_and_never_returns_token(
+    client: TestClient,
+) -> None:
+    response = client.post(
+        "/api/auth/login",
         json={
-            "menu_id": menu_id,
-            "codigo": option_code,
-            "nombre": "Opcion QA",
-            "tipo": "PROGRAMA",
-            "url": "/qa",
-            "componente": "QAComponent",
-            "abre_nueva_pestana": False,
-            "requiere_log": True,
-            "estado": "ACTIVO",
+            "correo": "joseph@empresa.com",
+            "password": "Plataforma123!",
         },
     )
-    assert option_create.status_code == 200
-    option_id = option_create.json()["id"]
+    assert response.status_code == 200
+    payload = response.json()
+    assert "token" not in payload
+    assert client.cookies.get("plataforma_session")
+    assert client.cookies.get("plataforma_csrf")
+    set_cookie = response.headers.get("set-cookie", "").lower()
+    assert "httponly" in set_cookie
+    assert "samesite=lax" in set_cookie
+    active = client.get("/api/auth/session").json()
+    assert "token" not in active
+    assert "csrf_token" not in active
 
-    option_update = client.put(
-        f"/api/opciones/{option_id}",
-        headers={"X-Session-Token": token},
-        json={"nombre": "Opcion QA Actualizada"},
+
+def test_login_rate_limit_blocks_repeated_failures(client: TestClient) -> None:
+    payload = {
+        "correo": "joseph@empresa.com",
+        "password": "incorrecta",
+    }
+    for _ in range(module.LOGIN_MAX_FAILURES):
+        assert client.post("/api/auth/login", json=payload).status_code == 401
+    blocked = client.post("/api/auth/login", json=payload)
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "TOO_MANY_REQUESTS"
+
+
+def test_admin_responses_do_not_leak_password_hash_or_session_token(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    users = client.get("/api/usuarios")
+    sessions = client.get("/api/sesiones")
+    assert users.status_code == 200
+    assert sessions.status_code == 200
+    assert all("password_hash" not in row for row in users.json())
+    assert all("token" not in row for row in sessions.json())
+    assert all("csrf_token" not in row for row in sessions.json())
+
+
+def test_cookie_writes_require_csrf_header(client: TestClient) -> None:
+    admin_client(client)
+    payload = {"codigo": "CSRF_TEST", "nombre": "CSRF Test"}
+    missing = client.post("/api/roles", json=payload)
+    assert missing.status_code == 403
+    assert missing.json()["error"]["code"] == "FORBIDDEN"
+    accepted = client.post(
+        "/api/roles",
+        json=payload,
+        headers={"X-CSRF-Token": csrf(client)},
     )
-    assert option_update.status_code == 200
-    assert option_update.json()["nombre"] == "Opcion QA Actualizada"
+    assert accepted.status_code == 200
 
-    access_name = f"Programa QA {uuid4().hex[:8]}"
-    access_start = client.post(
+
+def test_basic_user_cannot_read_or_write_admin_resources(
+    client: TestClient,
+) -> None:
+    basic_client(client)
+    assert client.get("/api/usuarios").status_code == 403
+    assert client.get("/api/roles").status_code == 403
+    assert client.get("/api/sesiones").status_code == 403
+    create_role = client.post(
+        "/api/roles",
+        json={"codigo": "BASIC_FORBIDDEN", "nombre": "No autorizado"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert create_role.status_code == 403
+    context = client.get("/api/portal/contexto")
+    assert context.status_code == 200
+    assert context.json()["portales"] == []
+
+
+def test_permission_resolution_honors_scope_and_deny_precedence(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    headers = {"X-CSRF-Token": csrf(client)}
+    option_users = next(
+        option for option in client.get("/api/opciones").json() if option["codigo"] == "OP_USERS"
+    )
+    option_id = int(option_users["id"])
+
+    read_grant = client.put(
+        f"/api/permisos/rol/5/{option_id}",
+        json={"permiso": "SOLO_LECTURA"},
+        headers=headers,
+    )
+    assert read_grant.status_code == 200
+
+    basic = basic_client(TestClient(module.app))
+    assert basic.get("/api/usuarios").status_code == 200
+    assert (
+        basic.post(
+            "/api/usuarios",
+            json={
+                "nombre": "No permitido",
+                "correo": "no.permitido@empresa.com",
+                "estado": "ACTIVO",
+            },
+            headers={"X-CSRF-Token": csrf(basic)},
+        ).status_code
+        == 403
+    )
+
+    deny_user = client.put(
+        f"/api/permisos/usuario/5/{option_id}",
+        json={"permiso": "DENEGADO"},
+        headers=headers,
+    )
+    assert deny_user.status_code == 200
+    assert basic.get("/api/usuarios").status_code == 403
+
+    client.delete(
+        f"/api/permisos/usuario/5/{option_id}",
+        headers=headers,
+    )
+    assert basic.get("/api/usuarios").status_code == 200
+
+
+def test_role_matrix_is_calculated_from_stored_permissions(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    matrix = client.get("/api/permisos/matriz")
+    assert matrix.status_code == 200
+    payload = matrix.json()
+    assert payload["headers"][0] == "Opcion / Recurso"
+    assert len(payload["rows"]) == len(client.get("/api/opciones").json())
+    first_role_column = payload["headers"][1]
+    assert first_role_column in {role["nombre"] for role in client.get("/api/roles").json()}
+
+
+def test_portal_context_is_filtered_and_authorization_uses_catalog(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    context = client.get("/api/portal/contexto")
+    assert context.status_code == 200
+    body = context.json()
+    portal_codes = {portal["codigo"] for portal in body["portales"]}
+    assert portal_codes == {"ACCESOS", "COMPRAS"}
+    assert all(
+        option["codigo"] != "OP_DASH" or option["permiso"] in {"PERMITIDO", "SOLO_LECTURA"}
+        for option in body["permisos"]["opciones"]
+    )
+
+    decision = client.post(
+        "/api/portal/autorizar",
+        json={
+            "portal_codigo": "ACCESOS",
+            "recurso": "https://atacante.example",
+            "accion": "abrir",
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert decision.status_code == 200
+    payload = decision.json()
+    assert payload["allow"] is True
+    assert payload["destination"] == "/apps/accesos-menues/frontend/index.html"
+    assert "atacante" not in payload["destination"]
+
+
+def test_portal_authorization_denies_unauthorized_user(
+    client: TestClient,
+) -> None:
+    basic_client(client)
+    decision = client.post(
+        "/api/portal/autorizar",
+        json={"portal_codigo": "ACCESOS", "accion": "abrir"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert decision.status_code == 200
+    assert decision.json()["allow"] is False
+    assert decision.json()["destination"] is None
+
+
+def test_enforced_security_ai_fails_closed_when_unavailable(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin_client(client)
+
+    class UnavailableSecurityAI:
+        mode = "enforced"
+        active = True
+
+        def authorize(self, **kwargs: object) -> object:
+            raise SecurityAIUnavailable("offline")
+
+    monkeypatch.setattr(module, "SECURITY_AI", UnavailableSecurityAI())
+    decision = client.post(
+        "/api/portal/autorizar",
+        json={"portal_codigo": "ACCESOS", "accion": "abrir"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert decision.status_code == 200
+    assert decision.json()["allow"] is False
+    assert decision.json()["reason"] == "security_ai_unavailable"
+
+
+def test_shadow_security_ai_cannot_override_local_denial(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    basic_client(client)
+
+    class AllowingSecurityAI:
+        mode = "shadow"
+        active = True
+
+        def authorize(self, **kwargs: object) -> object:
+            return type(
+                "Decision",
+                (),
+                {"allowed": True, "reason": "remote_allow", "destination": None},
+            )()
+
+    monkeypatch.setattr(module, "SECURITY_AI", AllowingSecurityAI())
+    decision = client.post(
+        "/api/portal/autorizar",
+        json={"portal_codigo": "ACCESOS", "accion": "abrir"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert decision.status_code == 200
+    assert decision.json()["allow"] is False
+    assert decision.json()["shadow_result"] == "allow"
+
+
+def test_access_logging_binds_identity_to_authenticated_user(
+    client: TestClient,
+) -> None:
+    basic_client(client)
+    response = client.post(
         "/api/log-accesos/inicio",
         json={
             "usuario_id": 1,
-            "rol_id": 1,
-            "portal_id": 1,
-            "modulo_id": module_id,
-            "menu_id": menu_id,
-            "opcion_id": option_id,
-            "programa_nombre": access_name,
-            "programa_url": "/qa/programa",
-            "hora_inicio": "08:00:00",
+            "programa_nombre": "Prueba",
+            "programa_url": "/prueba",
             "estado": "EN_PROGRESO",
         },
+        headers={"X-CSRF-Token": csrf(client)},
     )
-    assert access_start.status_code == 200
+    assert response.status_code == 200
+    row = module.fetch_one(
+        "SELECT usuario_id FROM log_accesos WHERE id = ?",
+        (int(response.json()["id"]),),
+    )
+    assert row and int(row["usuario_id"]) == 5
 
-    access_end = client.post(
-        "/api/log-accesos/fin",
+
+def test_logout_revokes_session_and_clears_cookies(client: TestClient) -> None:
+    admin_client(client)
+    response = client.post(
+        "/api/auth/logout",
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert response.status_code == 200
+    assert client.get("/api/auth/session").status_code == 401
+    assert not client.cookies.get("plataforma_session")
+
+
+def test_menu_rejects_unsafe_destination(client: TestClient) -> None:
+    admin_client(client)
+    response = client.post(
+        "/api/menus",
         json={
-            "usuario_id": 1,
-            "rol_id": 1,
+            "codigo": "UNSAFE_MENU",
+            "nombre": "Menu inseguro",
             "portal_id": 1,
-            "modulo_id": module_id,
-            "menu_id": menu_id,
-            "opcion_id": option_id,
-            "programa_nombre": access_name,
-            "programa_url": "/qa/programa",
-            "hora_inicio": "08:00:00",
-            "hora_fin": "08:05:00",
-            "estado": "EXITOSO",
+            "modulo_id": 1,
+            "url": "javascript:alert(1)",
         },
+        headers={"X-CSRF-Token": csrf(client)},
     )
-    assert access_end.status_code == 200
+    assert response.status_code == 422
 
-    access_logs = client.get("/api/log-accesos").json()
-    matching = next((row for row in access_logs if row["programa_url"] == "/qa/programa"), None)
-    assert matching is not None
-    assert int(matching["duracion_segundos"] or 0) >= 300
 
-    client.delete(f"/api/opciones/{option_id}", headers={"X-Session-Token": token})
-    client.delete(f"/api/modulos/{module_id}", headers={"X-Session-Token": token})
+def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
+    root = client.get("/", follow_redirects=False)
+    assert root.status_code == 307
+    assert root.headers["location"] == "/portal-corporativo/"
+    assert client.get("/portal-corporativo/").status_code == 200
+    assert client.get("/apps/accesos-menues/frontend/index.html").status_code == 200
+    assert client.get("/apps/compras/frontend/index.html").status_code == 200
+
+
+def test_frontends_do_not_store_session_tokens_in_web_storage(
+    client: TestClient,
+) -> None:
+    corporate = client.get("/portal-corporativo/app.js").text
+    access = client.get("/apps/accesos-menues/frontend/app.js").text
+    compras = client.get("/apps/compras/frontend/app.js").text
+    for script in (corporate, access, compras):
+        assert "localStorage" not in script
+        assert "sessionStorage" not in script
+        assert "X-Session-Token" not in script
+    assert "/api/portal/autorizar" in corporate
+
+
+def test_compras_dashboard_uses_real_data_and_validates_permissions(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    summary = client.get("/api/compras/resumen")
+    assert summary.status_code == 200
+    assert summary.json()["proveedores_activos"] == 2
+    assert summary.json()["ordenes_totales"] == 1
+
+    headers = {"X-CSRF-Token": csrf(client)}
+    supplier = client.post(
+        "/api/compras/proveedores",
+        json={
+            "codigo": "PRV-TEST",
+            "nombre": "Proveedor de Prueba",
+            "ruc": "1799999999001",
+        },
+        headers=headers,
+    )
+    assert supplier.status_code == 200
+    supplier_id = supplier.json()["id"]
+
+    order = client.post(
+        "/api/compras/ordenes",
+        json={
+            "numero": "OC-TEST-001",
+            "proveedor_id": supplier_id,
+            "fecha_entrega": "2027-01-15",
+            "monto_total": 2500,
+            "moneda": "USD",
+        },
+        headers=headers,
+    )
+    assert order.status_code == 200
+    assert order.json()["estado"] == "BORRADOR"
+    order_id = order.json()["id"]
+
+    approved = client.put(
+        f"/api/compras/ordenes/{order_id}/estado",
+        json={"estado": "APROBADA"},
+        headers=headers,
+    )
+    assert approved.status_code == 200
+    assert approved.json()["estado"] == "APROBADA"
+    assert client.get("/api/compras/resumen").json()["ordenes_totales"] == 2
+
+
+def test_compras_read_only_role_cannot_write(client: TestClient) -> None:
+    login(client, "maria.jaramillo@empresa.com")
+    assert client.get("/api/compras/resumen").status_code == 200
+    response = client.post(
+        "/api/compras/proveedores",
+        json={"codigo": "PRV-READONLY", "nombre": "No permitido"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert response.status_code == 403

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from logging.config import fileConfig
-from pathlib import Path
 import os
 import sys
+from logging.config import fileConfig
+from pathlib import Path
+
+from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
@@ -20,7 +21,13 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = load_settings(ROOT_DIR)
-database_url = os.getenv("DATABASE_URL", settings.db_url)
+database_path = Path(settings.database_path)
+if not database_path.is_absolute():
+    database_path = ROOT_DIR / database_path
+database_url = os.getenv(
+    "PORTAL_DATABASE_URL",
+    f"sqlite:///{database_path.as_posix()}",
+)
 config.set_main_option("sqlalchemy.url", database_url)
 
 target_metadata = None

@@ -6,7 +6,8 @@ Repositorio madre de la plataforma corporativa para el ecosistema de portales y 
 Esta base organiza el desarrollo de:
 - `Plataforma Corporativa`: punto de entrada visual para usuarios.
 - `accesos-menues`: subportal madre de administracion de usuarios, roles, grupos, menus y permisos.
-- futuros tableros de negocio: compras, inventario, produccion, finanzas, CxC, CxP, reportes, RRHH y otros.
+- `compras`: primer tablero de negocio, con proveedores, ordenes y permisos propios.
+- futuros tableros de negocio: inventario, produccion, finanzas, CxC, CxP, reportes, RRHH y otros.
 
 ## Estructura principal
 - `apps/`: subportales y modulos funcionales.
@@ -49,18 +50,25 @@ La version PowerShell esta en:
 - `infra/scripts/sync_and_publish.ps1`
 
 ## Probar la Plataforma Corporativa
-La vista inicial del portal se puede probar abriendo:
-- `apps/portal-corporativo/index.html`
-
-O levantando un servidor estatico en el folder:
+El Portal Corporativo y los subportales necesitan el backend para resolver la
+sesion, los permisos y el contexto. Desde la raiz:
 
 ```powershell
-cd apps\portal-corporativo
-python -m http.server 5173
+py -3.12 .\apps\accesos-menues\backend\main.py
 ```
 
 Luego abre:
-- `http://127.0.0.1:5173/`
+- `http://127.0.0.1:8000/` para el Portal Corporativo.
+- `http://127.0.0.1:8000/apps/accesos-menues/frontend/index.html` para iniciar sesion local.
+- `http://127.0.0.1:8000/apps/compras/frontend/index.html` para el piloto de Compras.
+
+## Pruebas
+
+```powershell
+py -3.12 -m pytest -q
+```
+
+Las pruebas usan una SQLite temporal y no modifican `portal-data/`.
 
 ## Publicacion
 El portal actual del servidor Ubuntu ya existe y no debe tocarse sin validacion.

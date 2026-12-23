@@ -13,6 +13,7 @@ if [ -d ".git" ]; then
 fi
 
 python infra/scripts/sync_plataforma.py --direction both
+"$ROOT/.venv/bin/python" -m alembic upgrade head
 
 if [ -w /etc/nginx ] || [ "${EUID:-$(id -u)}" -eq 0 ]; then
   install -Dm644 infra/systemd/plataforma-accesos-menues.service "$SYSTEMD_SERVICE"

@@ -1,7 +1,7 @@
 # Contributing
 
 ## Scope
-- Work inside `D:/PROYECTOS/PLATAFORMACORPORATIVA` for the local mirror.
+- Work inside `D:/PROYECTOS/PortalesInteractivos` for the local working copy.
 - Keep `/home/plataformacorporativa` in sync through the sync routine.
 
 ## Rules

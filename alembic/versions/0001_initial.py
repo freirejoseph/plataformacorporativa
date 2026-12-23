@@ -4,6 +4,7 @@ Revision ID: 0001_initial
 Revises:
 Create Date: 2026-05-18 00:00:00
 """
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -17,18 +17,8 @@
           </div>
         </div>
 
-        <nav class="preview-nav" aria-label="Navegacion principal">
-          <a class="active" href="#">Inicio</a>
-          <a href="#">SYSPRO ERP</a>
-          <a href="#">Produccion</a>
-          <a href="#">Inventario</a>
-          <a href="#">Finanzas</a>
-          <a href="#">CxC</a>
-          <a href="#">CxP</a>
-          <a href="#">Compras</a>
-          <a href="#">Tableros Interactivos</a>
-          <a href="#">Usuarios y Accesos</a>
-          <a href="#">Seguridad y Permisos</a>
+        <nav class="preview-nav" id="portalNav" aria-label="Navegacion principal">
+          <a class="active" href="/portal-corporativo/">Inicio</a>
         </nav>
 
         <div class="preview-launch-card">
@@ -64,14 +54,14 @@
           </div>
 
           <div class="portal-toolbar">
-            <button class="portal-toolbar-icon" type="button" aria-label="Notificaciones">7</button>
+            <button class="portal-toolbar-icon" type="button" aria-label="Notificaciones">0</button>
             <button class="portal-toolbar-icon" type="button" aria-label="Ayuda">?</button>
             <button class="portal-toolbar-icon" type="button" aria-label="Tema">☼</button>
             <div class="preview-user">
-              <img src="assets/avatar-joseph.svg" alt="Joseph, Gerente" />
+              <img src="assets/avatar-joseph.svg" alt="Usuario" />
               <div>
-                <strong>Carlos Alberto</strong>
-                <span>Administrador</span>
+                <strong id="portalUserName">Sin sesion</strong>
+                <span id="portalUserRole">Acceso restringido</span>
               </div>
             </div>
           </div>
@@ -80,24 +70,17 @@
         <main class="portal-dashboard">
           <section class="portal-hero">
             <div class="portal-hero-copy">
-              <h1>Bienvenido, Carlos Alberto!</h1>
-              <p>Plataforma Corporativa Industrial</p>
-              <span>Integrando SYSPRO ERP + Odoo RRHH + Tableros Interactivos</span>
+              <h1 id="portalHeroTitle">Portal Corporativo</h1>
+              <p>Entrada autenticada de la plataforma</p>
+              <span id="portalHeroSubtitle">Los accesos se muestran segun tus permisos.</span>
             </div>
 
-            <div class="portal-hero-badges">
+            <div class="portal-hero-badges" id="portalHeroBadges">
               <article class="portal-hero-badge">
                 <img src="assets/brand-portal-corporativo.svg" alt="" />
                 <div>
-                  <strong>SYSPRO ERP</strong>
-                  <span>Conectado <i></i></span>
-                </div>
-              </article>
-              <article class="portal-hero-badge">
-                <img src="assets/brand-accesos-digitales.svg" alt="" />
-                <div>
-                  <strong>Odoo RRHH</strong>
-                  <span>Conectado <i></i></span>
+                  <strong>SECURITY-AI</strong>
+                  <span id="securityModeLabel">Modo local</span>
                 </div>
               </article>
             </div>
@@ -105,40 +88,40 @@
 
           <section class="portal-kpi-grid">
             <article class="portal-kpi-card">
-              <h4>Produccion total</h4>
-              <div class="value">1,284</div>
-              <div class="meta">Unidades</div>
-              <div class="trend trend-up">+8.5% vs ayer</div>
+              <h4>Portales autorizados</h4>
+              <div class="value" id="portalCount">0</div>
+              <div class="meta">Segun tu contexto actual</div>
+              <div class="trend" id="securityModeTrend">Contexto pendiente</div>
             </article>
             <article class="portal-kpi-card">
-              <h4>OEE Planta</h4>
-              <div class="value">78.4%</div>
-              <div class="meta">Disponibilidad operativa</div>
-              <div class="trend trend-up">+3.2% vs ayer</div>
+              <h4>Roles activos</h4>
+              <div class="value" id="roleCount">0</div>
+              <div class="meta">Asignados a la sesion</div>
+              <div class="trend">Control de acceso</div>
             </article>
             <article class="portal-kpi-card">
-              <h4>Ventas del dia</h4>
-              <div class="value">$ 1,245,000</div>
-              <div class="meta">Facturacion acumulada</div>
-              <div class="trend trend-up">+12.6% vs ayer</div>
+              <h4>Grupos</h4>
+              <div class="value" id="groupCount">0</div>
+              <div class="meta">Pertenencia actual</div>
+              <div class="trend">Contexto verificado</div>
             </article>
             <article class="portal-kpi-card">
-              <h4>Inventario valorado</h4>
-              <div class="value">$ 2,845,200</div>
-              <div class="meta">Stock disponible</div>
-              <div class="trend trend-down">-2.1% vs ayer</div>
+              <h4>Estado de sesion</h4>
+              <div class="value" id="sessionStateValue">Sin sesion</div>
+              <div class="meta">Cookie HttpOnly</div>
+              <div class="trend" id="sessionStateTrend">Pendiente de autenticar</div>
             </article>
             <article class="portal-kpi-card">
-              <h4>Ordenes activas</h4>
-              <div class="value">156</div>
-              <div class="meta">Pendientes en produccion</div>
-              <div class="trend trend-up">+5.6% vs ayer</div>
+              <h4>Integraciones activas</h4>
+              <div class="value">0</div>
+              <div class="meta">Sin fuentes productivas configuradas</div>
+              <div class="trend">Estado honesto del sistema</div>
             </article>
             <article class="portal-kpi-card">
               <h4>Fecha y Hora</h4>
-              <div class="value" id="clock" aria-live="polite">09:45 AM</div>
-              <div class="meta" id="date">20/05/2024</div>
-              <div class="trend" id="sessionStatus">Lunes</div>
+              <div class="value" id="clock" aria-live="polite">--:--</div>
+              <div class="meta" id="date">--</div>
+              <div class="trend" id="sessionStatus">Hora local</div>
             </article>
           </section>
 
@@ -153,66 +136,34 @@
                   <span class="portal-pill">Disponible</span>
                 </div>
                 <div class="preview-module-grid" id="portalModules">
-                  <button class="preview-module primary" data-target="accesos-menues">
-                    <strong>Usuarios y Accesos</strong>
-                    <span>Subportal madre para administrar usuarios, roles, grupos y menus.</span>
-                  </button>
-                  <button class="preview-module">
-                    <strong>Produccion</strong>
-                    <span>Ordenes, capacidad y control de planta.</span>
-                  </button>
-                  <button class="preview-module">
-                    <strong>Inventario</strong>
-                    <span>Existencias, lotes y movimientos.</span>
-                  </button>
-                  <button class="preview-module">
-                    <strong>Finanzas</strong>
-                    <span>Contabilidad, cierres y reportes.</span>
-                  </button>
-                  <button class="preview-module">
-                    <strong>Compras</strong>
-                    <span>Solicitudes, ordenes y proveedores.</span>
-                  </button>
-                  <button class="preview-module">
-                    <strong>Reportes</strong>
-                    <span>Dashboards ejecutivos y analitica.</span>
-                  </button>
+                  <div class="portal-alert neutral">
+                    <strong>Cargando accesos</strong>
+                    <span>Verificando la sesion y los permisos vigentes.</span>
+                  </div>
                 </div>
               </article>
 
               <article class="portal-panel portal-table-panel">
                 <div class="portal-panel-header">
                   <div>
-                    <h2 class="portal-panel-title">Indicadores generales</h2>
-                    <div class="portal-panel-subtitle">Resumen operativo en tiempo real</div>
+                    <h2 class="portal-panel-title">Fuentes productivas</h2>
+                    <div class="portal-panel-subtitle">Disponibilidad declarada por el backend</div>
                   </div>
                   <span class="portal-pill">Hoy</span>
                 </div>
-                <div class="portal-charts-grid">
+                <div class="portal-charts-grid" id="portalSourcesGrid">
                   <div class="portal-chart-card">
-                    <strong>Produccion por linea</strong>
-                    <div class="portal-bars">
-                      <span style="height: 78%"></span>
-                      <span style="height: 92%"></span>
-                      <span style="height: 84%"></span>
-                      <span style="height: 76%"></span>
-                      <span style="height: 88%"></span>
-                    </div>
+                    <strong>SYSPRO ERP</strong>
+                    <span>No configurado</span>
                   </div>
                   <div class="portal-chart-card">
-                    <strong>Top productos</strong>
-                    <div class="portal-horizontal-bars">
-                      <span><i style="width: 92%"></i></span>
-                      <span><i style="width: 86%"></i></span>
-                      <span><i style="width: 78%"></i></span>
-                      <span><i style="width: 72%"></i></span>
-                      <span><i style="width: 66%"></i></span>
-                    </div>
+                    <strong>Odoo RRHH</strong>
+                    <span>No configurado</span>
                   </div>
                   <div class="portal-chart-card portal-donut-card">
-                    <strong>Cumplimiento de ordenes</strong>
+                    <strong>Tableros interactivos</strong>
                     <div class="portal-donut">
-                      <span>85%</span>
+                      <span>0</span>
                     </div>
                   </div>
                 </div>
@@ -229,15 +180,15 @@
                 <div class="portal-access-summary">
                   <div class="portal-mini-card">
                     <span>Usuarios activos</span>
-                    <strong>132</strong>
+                    <strong id="activeUsersStat">-</strong>
                   </div>
                   <div class="portal-mini-card">
                     <span>Conexiones hoy</span>
-                    <strong>48</strong>
+                    <strong id="sessionsStat">-</strong>
                   </div>
                   <div class="portal-mini-card portal-mini-card-chart">
                     <span>Accesos</span>
-                    <strong>132</strong>
+                    <strong id="optionsStat">-</strong>
                   </div>
                 </div>
               </article>
@@ -253,21 +204,9 @@
                   <a href="#" class="portal-link">Ver todas</a>
                 </div>
                 <div class="portal-alert-list" id="portalNotifications">
-                  <div class="portal-alert critical">
-                    <strong>Ordenes de produccion retrasadas</strong>
-                    <span>12 ordenes con atraso</span>
-                  </div>
-                  <div class="portal-alert warning">
-                    <strong>Inventario bajo</strong>
-                    <span>23 items por debajo del minimo</span>
-                  </div>
-                  <div class="portal-alert info">
-                    <strong>Pagos pendientes</strong>
-                    <span>15 facturas proximas a vencer</span>
-                  </div>
                   <div class="portal-alert neutral">
-                    <strong>Mantenimiento preventivo</strong>
-                    <span>8 tareas proximas</span>
+                    <strong>Sin sesion validada</strong>
+                    <span>Inicia sesion para consultar tus accesos.</span>
                   </div>
                 </div>
               </article>
@@ -280,14 +219,10 @@
                   </div>
                 </div>
                 <div class="preview-status-stack" id="portalStatusStack">
-                  <div><strong>SYSPRO ERP</strong><span>En linea</span></div>
-                  <div><strong>Odoo RRHH</strong><span>En linea</span></div>
-                  <div><strong>Base de datos</strong><span>En linea</span></div>
+                  <div><strong>Plataforma</strong><span>Consultando</span></div>
                 </div>
-                <div class="portal-integration-list">
-                  <div><strong>SYSPRO ERP API</strong><span>SINCRONIZADO</span></div>
-                  <div><strong>Odoo RRHH API</strong><span>SINCRONIZADO</span></div>
-                  <div><strong>Servicio de autenticacion</strong><span>SINCRONIZADO</span></div>
+                <div class="portal-integration-list" id="portalSecurityList">
+                  <div><strong>Autenticacion local</strong><span>PENDIENTE</span></div>
                 </div>
               </article>
 
@@ -301,25 +236,22 @@
                 <div class="portal-user-kpis">
                   <div class="portal-mini-card">
                     <span>Usuarios activos</span>
-                    <strong>132 de 180</strong>
+                    <strong id="contextOptionsCount">-</strong>
                   </div>
                   <div class="portal-mini-card">
                     <span>Conexiones hoy</span>
-                    <strong>48 usuarios</strong>
+                    <strong id="contextRolesCount">-</strong>
                   </div>
                 </div>
                 <div class="portal-role-list" id="portalRoles">
-                  <span class="portal-tag">Super Administrador</span>
-                  <span class="portal-tag">Gerente</span>
-                  <span class="portal-tag">Supervisor</span>
-                  <span class="portal-tag">Operador</span>
+                  <span class="portal-tag">Sin sesion</span>
                 </div>
                 <div class="portal-access-donut">
-                  <span>132</span>
-                  <small>Total</small>
+                  <span id="portalDonutCount">0</span>
+                  <small>Permisos</small>
                 </div>
                 <div class="portal-actions preview-actions" id="portalQuickActions">
-                  <button class="portal-action" type="button">Gestionar usuarios y permisos</button>
+                <button class="portal-action" type="button" id="portalLoginAction">Iniciar sesion</button>
                 </div>
               </article>
             </aside>
@@ -328,11 +260,8 @@
           <section class="portal-bottom-grid preview-bottom-grid">
             <article class="portal-footer-card">
               <h3>Accesos rapidos</h3>
-              <div class="portal-actions preview-actions">
-                <button class="portal-action" type="button" data-target="accesos-menues">Usuarios</button>
-                <button class="portal-action" type="button" data-target="accesos-menues">Roles</button>
-                <button class="portal-action" type="button" data-target="accesos-menues">Menus</button>
-                <button class="portal-action" type="button" data-target="accesos-menues">Permisos</button>
+              <div class="portal-actions preview-actions" id="portalBottomActions">
+                <button class="portal-action" type="button" id="portalBottomLogin">Iniciar sesion</button>
               </div>
             </article>
 

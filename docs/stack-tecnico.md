@@ -15,6 +15,7 @@ Este es el stack base del modulo madre `accesos-menues`.
 ## Base de datos
 - SQLite para desarrollo local
 - SQL Server para integracion corporativa cuando aplique
+- Ruta de SQLite configurable mediante `PORTAL_DB_PATH`
 
 ## Frontend
 - HTML
@@ -31,3 +32,6 @@ Este es el stack base del modulo madre `accesos-menues`.
 - El tablero madre administra usuarios, roles, grupos, menus y permisos
 - Los demas tableros heredan el contexto de acceso desde este modulo
 - Las sesiones tienen TTL configurable y se rotan al iniciar una nueva autenticacion del mismo usuario
+- Las sesiones de navegador usan cookie `HttpOnly`, `SameSite=Lax` y proteccion CSRF
+- La autorizacion resuelve permisos de usuario, grupo y rol con denegacion prevalente
+- SECURITY-AI puede operar en modo `disabled`, `shadow` o `enforced`

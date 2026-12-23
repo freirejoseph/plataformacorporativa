@@ -1,0 +1,228 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1180" viewBox="0 0 1600 1180" role="img" aria-labelledby="title desc">
+  <title id="title">Arquitectura objetivo de la Plataforma Corporativa</title>
+  <desc id="desc">Mapa de seguridad, acceso a portales, gobierno de permisos e integraciones con Entra ID, SECURITY-AI, SYSPRO y Odoo.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="0.55" stop-color="#0a1729"/>
+      <stop offset="1" stop-color="#06101c"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#122b49"/>
+      <stop offset="1" stop-color="#0c2036"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#68b7ff"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#5fd89a"/>
+    </marker>
+    <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#b49bff"/>
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000814" flood-opacity="0.45"/>
+    </filter>
+    <style>
+      .bg { fill: url(#bg); }
+      .perimeter { fill: rgba(6, 18, 31, 0.48); stroke: #2dd4bf; stroke-width: 1.5; stroke-dasharray: 9 7; }
+      .panel { fill: url(#glow); stroke: #294c6d; stroke-width: 1.5; filter: url(#shadow); }
+      .security { fill: #0c2834; stroke: #31d3ef; stroke-width: 1.7; filter: url(#shadow); }
+      .entry { fill: #112c4f; stroke: #58a9ff; stroke-width: 1.7; filter: url(#shadow); }
+      .governance { fill: #172d49; stroke: #8ebcff; stroke-width: 1.7; filter: url(#shadow); }
+      .catalog { fill: rgba(12, 29, 49, 0.9); stroke: #355a76; stroke-width: 1.5; }
+      .op { fill: #113827; stroke: #54d58e; stroke-width: 1.5; }
+      .proc { fill: #3b2b12; stroke: #f0b84b; stroke-width: 1.5; }
+      .plan { fill: #291b42; stroke: #a88cff; stroke-width: 1.5; }
+      .integration { fill: #102f3b; stroke: #5ed2ca; stroke-width: 1.6; filter: url(#shadow); }
+      .chip { fill: #0a1d30; stroke: #284865; stroke-width: 1; }
+      .label { fill: #7f9ab4; font: 600 12px "Segoe UI", Arial, sans-serif; letter-spacing: 1.8px; }
+      .title { fill: #f3f8ff; font: 700 30px "Segoe UI", Arial, sans-serif; }
+      .subtitle { fill: #93abc3; font: 400 15px "Segoe UI", Arial, sans-serif; }
+      .h2 { fill: #eaf4ff; font: 700 18px "Segoe UI", Arial, sans-serif; }
+      .h3 { fill: #dbe9f8; font: 700 14px "Segoe UI", Arial, sans-serif; }
+      .copy { fill: #a9bdd1; font: 400 12px "Segoe UI", Arial, sans-serif; }
+      .small { fill: #7891a9; font: 400 11px "Segoe UI", Arial, sans-serif; }
+      .code { fill: #8fc7ff; font: 600 11px Consolas, monospace; }
+      .opText { fill: #c8f8dd; font: 700 13px "Segoe UI", Arial, sans-serif; }
+      .procText { fill: #ffe7ae; font: 700 13px "Segoe UI", Arial, sans-serif; }
+      .planText { fill: #d9ceff; font: 700 13px "Segoe UI", Arial, sans-serif; }
+      .line { fill: none; stroke: #68b7ff; stroke-width: 2.4; marker-end: url(#arrow); }
+      .lineGreen { fill: none; stroke: #5fd89a; stroke-width: 2.4; marker-end: url(#arrowGreen); }
+      .linePurple { fill: none; stroke: #b49bff; stroke-width: 2.4; marker-end: url(#arrowPurple); }
+      .dashed { fill: none; stroke: #63d6c9; stroke-width: 2; stroke-dasharray: 7 6; marker-end: url(#arrow); }
+      .pill { fill: #0a1c2e; stroke: #2d526f; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1600" height="1180"/>
+
+  <!-- Header -->
+  <text x="48" y="42" class="label">PLATAFORMA CORPORATIVA / ARQUITECTURA OBJETIVO</text>
+  <text x="48" y="78" class="title">Un solo acceso. Seguridad central. Muchos portales.</text>
+  <text x="48" y="104" class="subtitle">Identidad verificada, permisos por rol, autorización previa a cada portal, auditoría transversal e integraciones controladas.</text>
+
+  <!-- Perimeter -->
+  <rect class="perimeter" x="34" y="128" width="1532" height="1012" rx="22"/>
+  <rect x="62" y="116" width="334" height="25" rx="8" fill="#07111f"/>
+  <text x="74" y="133" class="label" fill="#48d9cc">PERÍMETRO DE SEGURIDAD CORPORATIVA</text>
+
+  <!-- User and security plane -->
+  <rect class="panel" x="68" y="164" width="250" height="150" rx="16"/>
+  <text x="90" y="194" class="h2">Usuarios</text>
+  <text x="90" y="220" class="copy">LAN · VPN · Internet</text>
+  <text x="90" y="244" class="copy">Navegador corporativo</text>
+  <rect class="pill" x="90" y="270" width="104" height="24" rx="12"/>
+  <text x="103" y="287" class="small">MFA + riesgo</text>
+
+  <rect class="security" x="382" y="164" width="302" height="150" rx="16"/>
+  <text x="406" y="194" class="h2">Microsoft Entra ID</text>
+  <text x="406" y="220" class="copy">Autenticación · MFA · Acceso condicional</text>
+  <text x="406" y="246" class="copy">Identidad única corporativa</text>
+  <rect class="pill" x="406" y="270" width="132" height="24" rx="12"/>
+  <text x="421" y="287" class="small">OIDC / OAuth 2.0</text>
+
+  <rect class="security" x="750" y="164" width="344" height="150" rx="16"/>
+  <text x="774" y="194" class="h2">SECURITY-AI · Control Plane</text>
+  <text x="774" y="220" class="copy">Sesiones · políticas · catálogo de portales</text>
+  <text x="774" y="246" class="copy">Decisión allow/deny antes de navegar</text>
+  <text x="774" y="272" class="code">shadow → enforced</text>
+
+  <rect class="security" x="1162" y="164" width="368" height="150" rx="16"/>
+  <text x="1186" y="194" class="h2">Borde y gateway</text>
+  <text x="1186" y="220" class="copy">TLS · WAF · Cloudflare · API Gateway</text>
+  <text x="1186" y="246" class="copy">Cookie HttpOnly · CSRF · rate limit</text>
+  <text x="1186" y="272" class="copy">Sin puertos internos expuestos</text>
+
+  <!-- Top flow arrows -->
+  <path class="line" d="M318 238 H378"/>
+  <path class="line" d="M684 238 H746"/>
+  <path class="line" d="M1094 234 H1158"/>
+  <path class="line" d="M1348 318 V356 H1106 V388"/>
+
+  <!-- Entry and governance -->
+  <rect class="entry" x="152" y="392" width="430" height="126" rx="16"/>
+  <text x="178" y="424" class="h2">Portal Corporativo</text>
+  <text x="178" y="451" class="copy">Punto de entrada autenticado</text>
+  <text x="178" y="474" class="copy">Muestra solo portales autorizados</text>
+  <text x="178" y="497" class="code">/portal-corporativo/</text>
+
+  <rect class="governance" x="638" y="392" width="410" height="126" rx="16"/>
+  <text x="664" y="424" class="h2">Accesos y Menús</text>
+  <text x="664" y="451" class="copy">Usuarios · roles · grupos · opciones</text>
+  <text x="664" y="474" class="copy">RBAC con denegación prevalente</text>
+  <text x="664" y="497" class="code">Usuario → Grupo → Rol → Default deny</text>
+
+  <rect class="governance" x="1104" y="392" width="426" height="126" rx="16"/>
+  <text x="1130" y="424" class="h2">Auditoría transversal</text>
+  <text x="1130" y="451" class="copy">Login · navegación · denegaciones</text>
+  <text x="1130" y="474" class="copy">Cambios administrativos y de negocio</text>
+  <text x="1130" y="497" class="copy">Trazabilidad por usuario y sesión</text>
+
+  <path class="line" d="M584 454 H634"/>
+  <path class="line" d="M1050 454 H1100"/>
+  <path class="line" d="M175 518 V562"/>
+
+  <!-- Portal catalog -->
+  <rect class="catalog" x="62" y="568" width="1476" height="274" rx="18"/>
+  <text x="88" y="602" class="label">CATÁLOGO DE PORTALES Y TABLEROS</text>
+  <text x="88" y="626" class="copy">El portal destino siempre vuelve a validar sesión y permiso antes de abrir.</text>
+
+  <!-- Operational -->
+  <rect class="op" x="88" y="652" width="396" height="160" rx="14"/>
+  <text x="110" y="680" class="opText">OPERATIVOS · MVP ACTUAL</text>
+  <rect class="chip" x="110" y="698" width="156" height="34" rx="9"/>
+  <text x="126" y="720" class="copy">Portal Corporativo</text>
+  <rect class="chip" x="278" y="698" width="174" height="34" rx="9"/>
+  <text x="294" y="720" class="copy">Accesos y Menús</text>
+  <rect class="chip" x="110" y="746" width="150" height="34" rx="9"/>
+  <text x="126" y="768" class="copy">Compras MVP</text>
+  <text x="110" y="798" class="small">Base segura y datos reales</text>
+
+  <!-- In progress -->
+  <rect class="proc" x="526" y="652" width="510" height="160" rx="14"/>
+  <text x="548" y="680" class="procText">EN PROCESO · INTEGRACIÓN</text>
+  <rect class="chip" x="548" y="696" width="126" height="30" rx="8"/>
+  <text x="563" y="716" class="copy">Comercial IA</text>
+  <rect class="chip" x="684" y="696" width="104" height="30" rx="8"/>
+  <text x="699" y="716" class="copy">Cotizador</text>
+  <rect class="chip" x="798" y="696" width="186" height="30" rx="8"/>
+  <text x="813" y="716" class="copy">RRHH y Marcación</text>
+  <rect class="chip" x="548" y="736" width="174" height="30" rx="8"/>
+  <text x="563" y="756" class="copy">Respaldos SYSPRO</text>
+  <rect class="chip" x="732" y="736" width="204" height="30" rx="8"/>
+  <text x="747" y="756" class="copy">Monitor Documentos</text>
+  <rect class="chip" x="548" y="776" width="148" height="30" rx="8"/>
+  <text x="563" y="796" class="copy">BG y PyG</text>
+  <rect class="chip" x="706" y="776" width="156" height="30" rx="8"/>
+  <text x="721" y="796" class="copy">Costos / BI</text>
+
+  <!-- Planned -->
+  <rect class="plan" x="1072" y="652" width="438" height="160" rx="14"/>
+  <text x="1094" y="680" class="planText">EVOLUTIVOS · POR CONSTRUIR</text>
+  <rect class="chip" x="1094" y="696" width="128" height="30" rx="8"/>
+  <text x="1109" y="716" class="copy">Inventario</text>
+  <rect class="chip" x="1232" y="696" width="126" height="30" rx="8"/>
+  <text x="1247" y="716" class="copy">Producción</text>
+  <rect class="chip" x="1368" y="696" width="116" height="30" rx="8"/>
+  <text x="1383" y="716" class="copy">Reportes</text>
+  <rect class="chip" x="1094" y="736" width="132" height="30" rx="8"/>
+  <text x="1109" y="756" class="copy">Finanzas</text>
+  <rect class="chip" x="1236" y="736" width="110" height="30" rx="8"/>
+  <text x="1251" y="756" class="copy">CxC / CxP</text>
+  <rect class="chip" x="1356" y="736" width="128" height="30" rx="8"/>
+  <text x="1371" y="756" class="copy">Administración</text>
+  <text x="1094" y="798" class="small">Se habilitan tras contrato funcional y permisos aprobados</text>
+
+  <path class="linePurple" d="M300 842 V874"/>
+  <path class="linePurple" d="M800 842 V874"/>
+  <path class="linePurple" d="M1320 842 V874"/>
+
+  <!-- Integrations -->
+  <rect class="catalog" x="62" y="878" width="1476" height="226" rx="18"/>
+  <text x="88" y="912" class="label">CAPA DE INTEGRACIONES Y DATOS</text>
+  <text x="88" y="936" class="copy">Servidor a servidor · secretos fuera del navegador · idempotencia · reconciliación · auditoría</text>
+
+  <rect class="integration" x="88" y="962" width="300" height="112" rx="14"/>
+  <text x="112" y="990" class="h3">SYSPRO ERP</text>
+  <text x="112" y="1016" class="copy">Producción · Inventario · Finanzas</text>
+  <text x="112" y="1040" class="copy">Órdenes · respaldos corporativos</text>
+  <text x="112" y="1060" class="code">Lectura → escritura autorizada</text>
+
+  <rect class="integration" x="408" y="962" width="254" height="112" rx="14"/>
+  <text x="432" y="990" class="h3">Odoo RRHH</text>
+  <text x="432" y="1016" class="copy">Empleados · asistencia</text>
+  <text x="432" y="1040" class="copy">Nómina · marcación</text>
+
+  <rect class="integration" x="682" y="962" width="264" height="112" rx="14"/>
+  <text x="706" y="990" class="h3">Datos corporativos</text>
+  <text x="706" y="1016" class="copy">SQL Server · SQLite</text>
+  <text x="706" y="1040" class="copy">Staging · backups · migraciones</text>
+
+  <rect class="integration" x="966" y="962" width="246" height="112" rx="14"/>
+  <text x="990" y="990" class="h3">Microsoft 365</text>
+  <text x="990" y="1016" class="copy">Graph read-only</text>
+  <text x="990" y="1040" class="copy">Entra · Exchange · señales</text>
+
+  <rect class="integration" x="1232" y="962" width="278" height="112" rx="14"/>
+  <text x="1256" y="990" class="h3">Servicios de soporte</text>
+  <text x="1256" y="1016" class="copy">SMTP · documentos · reportes</text>
+  <text x="1256" y="1040" class="copy">Respaldos · observabilidad</text>
+
+  <!-- Cross-cutting flow labels -->
+  <rect x="434" y="326" width="358" height="34" rx="17" fill="#081b2e" stroke="#2d526f"/>
+  <text x="454" y="348" class="small">1 · Autentica → 2 · Resuelve permisos → 3 · Autoriza apertura</text>
+
+  <rect x="1026" y="524" width="316" height="30" rx="15" fill="#081b2e" stroke="#2d526f"/>
+  <text x="1047" y="544" class="small">4 · Revalida destino → 5 · Registra auditoría</text>
+
+  <!-- Footer -->
+  <rect x="42" y="1118" width="1516" height="44" rx="12" fill="#081827" stroke="#254460"/>
+  <circle cx="68" cy="1140" r="5" fill="#54d58e"/>
+  <text x="82" y="1145" class="small">Operativo / MVP</text>
+  <circle cx="208" cy="1140" r="5" fill="#f0b84b"/>
+  <text x="222" y="1145" class="small">En proceso / integración</text>
+  <circle cx="390" cy="1140" r="5" fill="#a88cff"/>
+  <text x="404" y="1145" class="small">Evolutivo</text>
+  <text x="662" y="1145" class="small">Principio rector: ningún enlace oculto o URL directa concede acceso; la autorización vive en el servidor.</text>
+</svg>

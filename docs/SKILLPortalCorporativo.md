@@ -88,11 +88,9 @@ Solo consume lo definido por `accesos-menues`.
 - El portal puede crecer para hospedar mas subportales sin romper la estructura.
 
 ## Pendientes de implementacion
-- autenticacion real del portal corporativo
-- layout final del home de entrada
-- resolver menu dinamico desde permisos
-- integrar notificaciones y accesos por rol
-- conectar el portal con los subportales operativos
+- integrar el flujo productivo de Entra ID cuando el plano central de seguridad lo publique
+- sustituir la autenticacion local de desarrollo por el proveedor corporativo
+- incorporar fuentes operativas reales para KPIs y alertas de negocio
 
 ## Frontend de referencia
 El frontend del Portal Corporativo debe construirse siguiendo este contrato visual:

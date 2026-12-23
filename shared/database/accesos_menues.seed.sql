@@ -20,7 +20,7 @@ INSERT OR IGNORE INTO usuarios (nombre, correo, password_hash, cargo, estado, av
 ('Gabriel Fuentes', 'gabriel.fuentes@empresa.com', 'pbkdf2_sha256$200000$plataforma_salt_2026$f4a06886635cfa81332620c31cfb4058281b83484b5673042d4d5b35e2cae507', 'Encargado de Inventario', 'INACTIVO', NULL, '2024-05-10 09:00:00', '2024-05-10 11:10:00');
 
 INSERT OR IGNORE INTO portales (codigo, nombre, tipo, url_base, estado) VALUES
-('ACCESOS', 'Accesos y Menues', 'PORTAL', '/apps/accesos-menues/frontend/index.html', 'ACTIVO'),
+('ACCESOS', 'Usuarios y Accesos', 'PORTAL', '/apps/accesos-menues/frontend/index.html', 'ACTIVO'),
 ('SYSPRO', 'SYSPRO ERP', 'ERP', 'https://syspro.local', 'ACTIVO'),
 ('ODOO_RRHH', 'Odoo RRHH', 'ERP', 'https://odoo.local', 'ACTIVO'),
 ('REPORTES', 'Portal Reportes', 'PORTAL', '/apps/reportes/frontend/index.html', 'ACTIVO'),
@@ -90,7 +90,7 @@ INSERT OR IGNORE INTO permisos_rol (rol_id, opcion_id, permiso) VALUES
 (4, 5, 'DENEGADO'),
 (4, 6, 'PERMITIDO'),
 (5, 1, 'SOLO_LECTURA'),
-(5, 2, 'PERMITIDO'),
+(5, 2, 'DENEGADO'),
 (5, 3, 'DENEGADO'),
 (5, 4, 'DENEGADO'),
 (5, 5, 'DENEGADO'),
@@ -115,3 +115,55 @@ INSERT OR IGNORE INTO log_accesos (usuario_id, rol_id, portal_id, modulo_id, men
 (1, 1, 1, 1, 1, 1, 'Dashboard', '/apps/accesos-menues/frontend/index.html', date('now'), time('now', '-45 minutes'), time('now', '-43 minutes'), 120, 'EXITOSO', '192.168.1.10', 'PC-CA01', 'Chrome', NULL),
 (2, 2, 1, 1, 2, 2, 'Gestion de Usuarios', '/apps/accesos-menues/frontend/index.html#usuarios', date('now'), time('now', '-40 minutes'), time('now', '-39 minutes'), 75, 'EXITOSO', '192.168.1.10', 'PC-CA01', 'Chrome', NULL),
 (3, 4, 1, 1, 3, 3, 'Gestion de Roles', '/apps/accesos-menues/frontend/index.html#roles', date('now'), time('now', '-35 minutes'), time('now', '-34 minutes'), 55, 'EXITOSO', '192.168.1.15', 'PC-MJ01', 'Edge', NULL);
+
+INSERT OR IGNORE INTO modulos (portal_id, codigo, nombre, descripcion, icono, estado)
+SELECT p.id, 'COMPRAS_CORE', 'Compras', 'Proveedores y ordenes de compra', 'cart', 'ACTIVO'
+FROM portales p WHERE p.codigo = 'COMPRAS';
+
+INSERT OR IGNORE INTO menus (
+  portal_id, modulo_id, menu_padre_id, codigo, nombre, icono, orden, url, estado
+)
+SELECT p.id, m.id, NULL, 'MENU_COMPRAS', 'Tablero de Compras', 'cart', 1,
+       '/apps/compras/frontend/index.html', 'ACTIVO'
+FROM portales p
+JOIN modulos m ON m.portal_id = p.id
+WHERE p.codigo = 'COMPRAS' AND m.codigo = 'COMPRAS_CORE';
+
+INSERT OR IGNORE INTO opciones_programa (
+  menu_id, codigo, nombre, tipo, url, componente, abre_nueva_pestana, requiere_log, estado
+)
+SELECT me.id, 'OP_COMPRAS_VER', 'Consultar compras', 'COMPONENTE',
+       '/apps/compras/frontend/index.html', 'compras-dashboard', 0, 1, 'ACTIVO'
+FROM menus me WHERE me.codigo = 'MENU_COMPRAS';
+
+INSERT OR IGNORE INTO opciones_programa (
+  menu_id, codigo, nombre, tipo, url, componente, abre_nueva_pestana, requiere_log, estado
+)
+SELECT me.id, 'OP_COMPRAS_GESTION', 'Gestionar compras', 'COMPONENTE',
+       '/apps/compras/frontend/index.html', 'compras-gestion', 0, 1, 'ACTIVO'
+FROM menus me WHERE me.codigo = 'MENU_COMPRAS';
+
+INSERT OR IGNORE INTO permisos_rol (rol_id, opcion_id, permiso)
+SELECT r.id, o.id, 'PERMITIDO'
+FROM roles r, opciones_programa o
+WHERE r.codigo IN ('SUPER_ADMIN', 'ADMIN', 'GERENTE')
+  AND o.codigo IN ('OP_COMPRAS_VER', 'OP_COMPRAS_GESTION');
+
+INSERT OR IGNORE INTO permisos_rol (rol_id, opcion_id, permiso)
+SELECT r.id, o.id, CASE WHEN o.codigo = 'OP_COMPRAS_VER' THEN 'SOLO_LECTURA' ELSE 'DENEGADO' END
+FROM roles r, opciones_programa o
+WHERE r.codigo = 'CONTADOR'
+  AND o.codigo IN ('OP_COMPRAS_VER', 'OP_COMPRAS_GESTION');
+
+INSERT OR IGNORE INTO compras_proveedores (codigo, nombre, ruc, estado, fecha_creacion) VALUES
+('PRV-001', 'Aceros Andinos S.A.', '1790012345001', 'ACTIVO', datetime('now', '-30 days')),
+('PRV-002', 'Suministros Industriales del Sur', '1790098765001', 'ACTIVO', datetime('now', '-20 days'));
+
+INSERT OR IGNORE INTO compras_ordenes (
+  numero, proveedor_id, solicitante_id, fecha_emision, fecha_entrega,
+  monto_total, moneda, estado
+)
+SELECT 'OC-2026-001', p.id, u.id, date('now', '-5 days'), date('now', '+9 days'),
+       12500.0, 'USD', 'APROBADA'
+FROM compras_proveedores p, usuarios u
+WHERE p.codigo = 'PRV-001' AND u.correo = 'joseph@empresa.com';

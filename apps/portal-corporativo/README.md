@@ -3,17 +3,16 @@
 Landing portal for the platform.
 
 ## Purpose
-This portal is the user entry point for the platform. It exposes the corporate navigation surface, reads the current session context, and launches the first administrative subportal:
-- `accesos-menues`
+This portal is the authenticated user entry point for the platform. It reads the
+current HttpOnly session, renders only portals returned by the backend and asks
+the server for authorization before opening a destination.
 
 ## What you can preview here
-- hero and navigation shell
-- access cards
-- portal shortcuts
-- corporate document panels
-- the launch surface for `Usuarios y Accesos`
+- dynamic authorized portal cards
 - session-driven user, role and group context
-- dynamic notifications and quick actions
+- server-side portal opening authorization
+- SECURITY-AI integration modes `disabled`, `shadow` and `enforced`
+- explicit unauthenticated state with no protected data
 
 ## Files
 - `index.html`
@@ -21,9 +20,11 @@ This portal is the user entry point for the platform. It exposes the corporate n
 - `app.js`
 
 ## Preview
-Open `index.html` directly in VS Code or serve the folder with a static server.
+Open the portal through the backend so `/api` and the session cookies share the
+same origin:
 
-Example:
 ```powershell
-python -m http.server 5173
+py -3.12 apps\accesos-menues\backend\main.py
 ```
+
+Then open `http://127.0.0.1:8000/`.

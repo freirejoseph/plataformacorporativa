@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -25,4 +25,27 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run tests
-        run: pytest -q
+        run: >-
+          pytest -q
+          --cov=apps/accesos-menues/backend
+          --cov=shared
+          --cov-report=term-missing
+          --cov-fail-under=65
+
+      - name: Compile Python
+        run: python -m compileall -q apps core shared tests infra alembic
+
+      - name: Validate migrations
+        env:
+          PORTAL_DB_PATH: /tmp/portales-ci.sqlite
+          APP_ENV: test
+          SEED_DEMO_DATA: "false"
+        run: |
+          python -m alembic upgrade head
+          python -m alembic current
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check apps/portal-corporativo/app.js
+          node --check apps/accesos-menues/frontend/app.js
+          node --check apps/compras/frontend/app.js

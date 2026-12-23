@@ -3,7 +3,7 @@
   "info": {
     "title": "Accesos Menues",
     "description": "Tablero madre de usuarios, roles, grupos, menus, permisos y auditoria.",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/health": {
@@ -70,98 +70,58 @@
       "post": {
         "summary": "Logout",
         "operationId": "logout_api_auth_logout_post",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
                     "type": "string"
                   },
+                  "type": "object",
                   "title": "Response Logout Api Auth Logout Post"
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/auth/session": {
       "get": {
         "summary": "Current Session",
         "operationId": "current_session_api_auth_session_get",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Current Session Api Auth Session Get"
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/dashboard/resumen": {
@@ -183,7 +143,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/usuarios": {
@@ -196,48 +164,38 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "additionalProperties": true,
+                    "type": "object"
                   },
+                  "type": "array",
                   "title": "Response Get Users Api Usuarios Get"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       },
       "post": {
         "summary": "Create User",
         "operationId": "create_user_api_usuarios_post",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UsuarioCreate"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -245,8 +203,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Create User Api Usuarios Post"
                 }
               }
@@ -262,13 +220,29 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/usuarios/{usuario_id}": {
       "put": {
         "summary": "Update User",
         "operationId": "update_user_api_usuarios__usuario_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "usuario_id",
@@ -277,22 +251,6 @@
             "schema": {
               "type": "integer",
               "title": "Usuario Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -334,6 +292,14 @@
       "delete": {
         "summary": "Delete User",
         "operationId": "delete_user_api_usuarios__usuario_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "usuario_id",
@@ -342,22 +308,6 @@
             "schema": {
               "type": "integer",
               "title": "Usuario Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -393,6 +343,14 @@
       "get": {
         "summary": "Get User Assignments",
         "operationId": "get_user_assignments_api_usuarios__usuario_id__asignaciones_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "usuario_id",
@@ -434,6 +392,14 @@
       "post": {
         "summary": "Assign Role",
         "operationId": "assign_role_api_usuarios__usuario_id__roles_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "usuario_id",
@@ -442,22 +408,6 @@
             "schema": {
               "type": "integer",
               "title": "Usuario Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -503,6 +453,14 @@
       "delete": {
         "summary": "Remove Role",
         "operationId": "remove_role_api_usuarios__usuario_id__roles__rol_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "usuario_id",
@@ -520,22 +478,6 @@
             "schema": {
               "type": "integer",
               "title": "Rol Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -571,6 +513,14 @@
       "post": {
         "summary": "Assign Group",
         "operationId": "assign_group_api_usuarios__usuario_id__grupos_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "usuario_id",
@@ -579,22 +529,6 @@
             "schema": {
               "type": "integer",
               "title": "Usuario Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -640,6 +574,14 @@
       "delete": {
         "summary": "Remove Group",
         "operationId": "remove_group_api_usuarios__usuario_id__grupos__grupo_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "usuario_id",
@@ -657,22 +599,6 @@
             "schema": {
               "type": "integer",
               "title": "Grupo Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -714,48 +640,38 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "additionalProperties": true,
+                    "type": "object"
                   },
+                  "type": "array",
                   "title": "Response Get Roles Api Roles Get"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       },
       "post": {
         "summary": "Create Role",
         "operationId": "create_role_api_roles_post",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RolePayload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -763,8 +679,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Create Role Api Roles Post"
                 }
               }
@@ -780,13 +696,29 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/roles/{rol_id}": {
       "put": {
         "summary": "Update Role",
         "operationId": "update_role_api_roles__rol_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "rol_id",
@@ -795,22 +727,6 @@
             "schema": {
               "type": "integer",
               "title": "Rol Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -852,6 +768,14 @@
       "delete": {
         "summary": "Delete Role",
         "operationId": "delete_role_api_roles__rol_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "rol_id",
@@ -860,22 +784,6 @@
             "schema": {
               "type": "integer",
               "title": "Rol Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -917,48 +825,38 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "additionalProperties": true,
+                    "type": "object"
                   },
+                  "type": "array",
                   "title": "Response Get Groups Api Grupos Get"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       },
       "post": {
         "summary": "Create Group",
         "operationId": "create_group_api_grupos_post",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GroupPayload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -966,8 +864,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Create Group Api Grupos Post"
                 }
               }
@@ -983,13 +881,29 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/grupos/{grupo_id}": {
       "put": {
         "summary": "Update Group",
         "operationId": "update_group_api_grupos__grupo_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "grupo_id",
@@ -998,22 +912,6 @@
             "schema": {
               "type": "integer",
               "title": "Grupo Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1055,6 +953,14 @@
       "delete": {
         "summary": "Delete Group",
         "operationId": "delete_group_api_grupos__grupo_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "grupo_id",
@@ -1063,22 +969,6 @@
             "schema": {
               "type": "integer",
               "title": "Grupo Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1120,48 +1010,38 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "additionalProperties": true,
+                    "type": "object"
                   },
+                  "type": "array",
                   "title": "Response Get Menus Api Menus Get"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       },
       "post": {
         "summary": "Create Menu",
         "operationId": "create_menu_api_menus_post",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MenuPayload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1169,8 +1049,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Create Menu Api Menus Post"
                 }
               }
@@ -1186,7 +1066,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/menus/arbol": {
@@ -1209,13 +1097,29 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/menus/{menu_id}": {
       "put": {
         "summary": "Update Menu",
         "operationId": "update_menu_api_menus__menu_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "menu_id",
@@ -1224,22 +1128,6 @@
             "schema": {
               "type": "integer",
               "title": "Menu Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1281,6 +1169,14 @@
       "delete": {
         "summary": "Delete Menu",
         "operationId": "delete_menu_api_menus__menu_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "menu_id",
@@ -1289,22 +1185,6 @@
             "schema": {
               "type": "integer",
               "title": "Menu Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1346,48 +1226,38 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "additionalProperties": true,
+                    "type": "object"
                   },
+                  "type": "array",
                   "title": "Response Get Modules Api Modulos Get"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       },
       "post": {
         "summary": "Create Module",
         "operationId": "create_module_api_modulos_post",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ModulePayload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1395,8 +1265,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Create Module Api Modulos Post"
                 }
               }
@@ -1412,13 +1282,29 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/modulos/{modulo_id}": {
       "put": {
         "summary": "Update Module",
         "operationId": "update_module_api_modulos__modulo_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "modulo_id",
@@ -1427,22 +1313,6 @@
             "schema": {
               "type": "integer",
               "title": "Modulo Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1484,6 +1354,14 @@
       "delete": {
         "summary": "Delete Module",
         "operationId": "delete_module_api_modulos__modulo_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "modulo_id",
@@ -1492,22 +1370,6 @@
             "schema": {
               "type": "integer",
               "title": "Modulo Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1549,48 +1411,38 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "additionalProperties": true,
+                    "type": "object"
                   },
+                  "type": "array",
                   "title": "Response Get Options Api Opciones Get"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       },
       "post": {
         "summary": "Create Option",
         "operationId": "create_option_api_opciones_post",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OptionPayload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1598,8 +1450,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Create Option Api Opciones Post"
                 }
               }
@@ -1615,13 +1467,29 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/opciones/{opcion_id}": {
       "put": {
         "summary": "Update Option",
         "operationId": "update_option_api_opciones__opcion_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "opcion_id",
@@ -1630,22 +1498,6 @@
             "schema": {
               "type": "integer",
               "title": "Opcion Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1687,6 +1539,14 @@
       "delete": {
         "summary": "Delete Option",
         "operationId": "delete_option_api_opciones__opcion_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "opcion_id",
@@ -1695,22 +1555,6 @@
             "schema": {
               "type": "integer",
               "title": "Opcion Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1762,7 +1606,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/sesiones/activas": {
@@ -1785,13 +1637,29 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/sesiones/{sesion_id}/cerrar": {
       "post": {
         "summary": "Close Session",
         "operationId": "close_session_api_sesiones__sesion_id__cerrar_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "sesion_id",
@@ -1800,22 +1668,6 @@
             "schema": {
               "type": "integer",
               "title": "Sesion Id"
-            }
-          },
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
             }
           }
         ],
@@ -1847,10 +1699,49 @@
         }
       }
     },
-    "/api/permisos/matriz": {
+    "/api/portales": {
       "get": {
-        "summary": "Get Permissions Matrix",
-        "operationId": "get_permissions_matrix_api_permisos_matriz_get",
+        "summary": "Get Portals",
+        "operationId": "get_portals_api_portales_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Get Portals Api Portales Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Portal",
+        "operationId": "create_portal_api_portales_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPayload"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1859,7 +1750,389 @@
                 "schema": {
                   "additionalProperties": true,
                   "type": "object",
+                  "title": "Response Create Portal Api Portales Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      }
+    },
+    "/api/portales/{portal_id}": {
+      "put": {
+        "summary": "Update Portal",
+        "operationId": "update_portal_api_portales__portal_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Portal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalUpdatePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Update Portal Api Portales  Portal Id  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Portal",
+        "operationId": "delete_portal_api_portales__portal_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Portal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Delete Portal Api Portales  Portal Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/permisos": {
+      "get": {
+        "summary": "Get Permissions",
+        "operationId": "get_permissions_api_permisos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Permissions Api Permisos Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      }
+    },
+    "/api/permisos/asignaciones": {
+      "get": {
+        "summary": "Get Permission Assignments",
+        "operationId": "get_permission_assignments_api_permisos_asignaciones_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Permission Assignments Api Permisos Asignaciones Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      }
+    },
+    "/api/permisos/{scope}/{principal_id}/{opcion_id}": {
+      "put": {
+        "summary": "Set Permission",
+        "operationId": "set_permission_api_permisos__scope___principal_id___opcion_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "principal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Principal Id"
+            }
+          },
+          {
+            "name": "opcion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opcion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionAssignmentPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Set Permission Api Permisos  Scope   Principal Id   Opcion Id  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove Permission",
+        "operationId": "remove_permission_api_permisos__scope___principal_id___opcion_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "principal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Principal Id"
+            }
+          },
+          {
+            "name": "opcion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opcion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Remove Permission Api Permisos  Scope   Principal Id   Opcion Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/permisos/matriz": {
+      "get": {
+        "summary": "Get Permissions Matrix",
+        "operationId": "get_permissions_matrix_api_permisos_matriz_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rol_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rol Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
                   "title": "Response Get Permissions Matrix Api Permisos Matriz Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1871,6 +2144,14 @@
       "get": {
         "summary": "Get Activity",
         "operationId": "get_activity_api_logs_actividad_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -1916,6 +2197,14 @@
       "get": {
         "summary": "Get Access Logs",
         "operationId": "get_access_logs_api_log_accesos_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -1994,7 +2283,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/log-accesos/fin": {
@@ -2034,7 +2331,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/portal/estado": {
@@ -2054,40 +2359,68 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/portal/contexto": {
       "get": {
         "summary": "Portal Context",
         "operationId": "portal_context_api_portal_contexto_get",
-        "parameters": [
-          {
-            "name": "X-Session-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Session-Token"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Portal Context Api Portal Contexto Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      }
+    },
+    "/api/portal/autorizar": {
+      "post": {
+        "summary": "Authorize Portal Open",
+        "operationId": "authorize_portal_open_api_portal_autorizar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalAuthorizationPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Authorize Portal Open Api Portal Autorizar Post"
                 }
               }
             }
@@ -2102,13 +2435,29 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
       }
     },
     "/api/usuarios/{usuario_id}/contexto": {
       "get": {
         "summary": "User Context",
         "operationId": "user_context_api_usuarios__usuario_id__contexto_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
         "parameters": [
           {
             "name": "usuario_id",
@@ -2129,6 +2478,256 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response User Context Api Usuarios  Usuario Id  Contexto Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/compras/resumen": {
+      "get": {
+        "summary": "Compras Summary",
+        "operationId": "compras_summary_api_compras_resumen_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "object",
+                  "title": "Response Compras Summary Api Compras Resumen Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      }
+    },
+    "/api/compras/proveedores": {
+      "get": {
+        "summary": "Compras Suppliers",
+        "operationId": "compras_suppliers_api_compras_proveedores_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Compras Suppliers Api Compras Proveedores Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Compras Supplier",
+        "operationId": "create_compras_supplier_api_compras_proveedores_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Compras Supplier Api Compras Proveedores Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      }
+    },
+    "/api/compras/ordenes": {
+      "get": {
+        "summary": "Compras Orders",
+        "operationId": "compras_orders_api_compras_ordenes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Compras Orders Api Compras Ordenes Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Compras Order",
+        "operationId": "create_compras_order_api_compras_ordenes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Compras Order Api Compras Ordenes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ]
+      }
+    },
+    "/api/compras/ordenes/{order_id}/estado": {
+      "put": {
+        "summary": "Update Compras Order Status",
+        "operationId": "update_compras_order_status_api_compras_ordenes__order_id__estado_put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "SessionHeaderLegacy": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderStatusPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Update Compras Order Status Api Compras Ordenes  Order Id  Estado Put"
                 }
               }
             }
@@ -2954,6 +3553,242 @@
         "type": "object",
         "title": "OptionUpdatePayload"
       },
+      "PermissionAssignmentPayload": {
+        "properties": {
+          "permiso": {
+            "type": "string",
+            "enum": [
+              "PERMITIDO",
+              "SOLO_LECTURA",
+              "DENEGADO"
+            ],
+            "title": "Permiso"
+          }
+        },
+        "type": "object",
+        "required": [
+          "permiso"
+        ],
+        "title": "PermissionAssignmentPayload"
+      },
+      "PortalAuthorizationPayload": {
+        "properties": {
+          "portal_codigo": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Portal Codigo"
+          },
+          "recurso": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurso"
+          },
+          "accion": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Accion",
+            "default": "abrir"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portal_codigo"
+        ],
+        "title": "PortalAuthorizationPayload"
+      },
+      "PortalPayload": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Codigo"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Nombre"
+          },
+          "tipo": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Tipo",
+            "default": "PORTAL"
+          },
+          "url_base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Base"
+          },
+          "estado": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Estado",
+            "default": "ACTIVO"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "nombre"
+        ],
+        "title": "PortalPayload"
+      },
+      "PortalUpdatePayload": {
+        "properties": {
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "url_base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Base"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "title": "PortalUpdatePayload"
+      },
+      "PurchaseOrderPayload": {
+        "properties": {
+          "numero": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Numero"
+          },
+          "proveedor_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Proveedor Id"
+          },
+          "fecha_entrega": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Entrega"
+          },
+          "monto_total": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Monto Total"
+          },
+          "moneda": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Moneda",
+            "default": "USD"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "proveedor_id",
+          "monto_total"
+        ],
+        "title": "PurchaseOrderPayload"
+      },
+      "PurchaseOrderStatusPayload": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "BORRADOR",
+              "APROBADA",
+              "RECIBIDA",
+              "CANCELADA"
+            ],
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado"
+        ],
+        "title": "PurchaseOrderStatusPayload"
+      },
       "RolePayload": {
         "properties": {
           "codigo": {
@@ -3051,6 +3886,47 @@
         },
         "type": "object",
         "title": "RoleUpdatePayload"
+      },
+      "SupplierPayload": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Codigo"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Nombre"
+          },
+          "ruc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ruc"
+          },
+          "estado": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Estado",
+            "default": "ACTIVO"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "nombre"
+        ],
+        "title": "SupplierPayload"
       },
       "UsuarioCreate": {
         "properties": {
@@ -3199,13 +4075,6 @@
           "type": {
             "type": "string",
             "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
           }
         },
         "type": "object",
@@ -3215,6 +4084,18 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "plataforma_session"
+      },
+      "SessionHeaderLegacy": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Session-Token"
       }
     }
   }

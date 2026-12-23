@@ -79,8 +79,7 @@ Este subportal debe apoyarse en:
 - Los cambios quedan sincronizados local y Ubuntu.
 
 ## Pendientes de implementacion
-- completar persistencia real de sesiones
-- consolidar autenticacion del portal corporativo
-- terminar CRUD completo de opciones y modulos
-- conectar pantallas con permisos calculados en tiempo real
+- integrar SECURITY-AI en modo `enforced` cuando el servicio central este disponible
+- retirar la autenticacion local al completar la migracion a Entra ID
+- extender pruebas de navegador y accesibilidad sobre los flujos completos
 

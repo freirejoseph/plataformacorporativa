@@ -1,16 +1,25 @@
-# Backend - Accesos Menues
+# Backend - Accesos y Menues
 
-Backend base del tablero madre.
+Backend del tablero madre y del Portal Corporativo.
 
 ## Incluye
-- API de salud
-- lectura de variables desde `.env`
-- base preparada para usuarios, roles, grupos y permisos
 
-## Arranque esperado
+- autenticacion por cookie `HttpOnly` con CSRF
+- autorizacion por permisos efectivos de usuario, grupo y rol
+- administracion de usuarios, roles, grupos, menus, modulos, opciones y portales
+- sesiones con TTL, rotacion, revocacion y auditoria
+- Portal Corporativo filtrado por permisos
+- integracion gradual con SECURITY-AI
+- piloto persistente de Compras
+
+## Arranque
+
 ```bash
-uvicorn apps.accesos-menues.backend.main:app --reload
+python apps/accesos-menues/backend/main.py
 ```
 
-## Siguiente paso
-Conectar aquí la capa real de SQLite y los CRUD de acceso.
+## Pruebas
+
+```powershell
+py -3.12 -m pytest -q
+```

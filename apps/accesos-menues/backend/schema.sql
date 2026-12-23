@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS log_accesos (
 CREATE TABLE IF NOT EXISTS sesiones (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   token TEXT UNIQUE,
+  csrf_token TEXT,
   usuario_id INTEGER NOT NULL,
   inicio TEXT NOT NULL,
   fin TEXT,
@@ -171,9 +172,34 @@ CREATE TABLE IF NOT EXISTS log_actividad (
   equipo TEXT
 );
 
+CREATE TABLE IF NOT EXISTS compras_proveedores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  codigo TEXT NOT NULL UNIQUE,
+  nombre TEXT NOT NULL,
+  ruc TEXT,
+  estado TEXT NOT NULL DEFAULT 'ACTIVO',
+  fecha_creacion TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS compras_ordenes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  numero TEXT NOT NULL UNIQUE,
+  proveedor_id INTEGER NOT NULL,
+  solicitante_id INTEGER NOT NULL,
+  fecha_emision TEXT NOT NULL,
+  fecha_entrega TEXT,
+  monto_total REAL NOT NULL,
+  moneda TEXT NOT NULL DEFAULT 'USD',
+  estado TEXT NOT NULL DEFAULT 'BORRADOR',
+  FOREIGN KEY (proveedor_id) REFERENCES compras_proveedores(id),
+  FOREIGN KEY (solicitante_id) REFERENCES usuarios(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_log_accesos_fecha_acceso ON log_accesos(fecha_acceso);
 CREATE INDEX IF NOT EXISTS idx_log_actividad_fecha_hora ON log_actividad(fecha_hora);
 CREATE INDEX IF NOT EXISTS idx_usuarios_roles_rol_id ON usuarios_roles(rol_id);
 CREATE INDEX IF NOT EXISTS idx_usuarios_grupos_grupo_id ON usuarios_grupos(grupo_id);
 CREATE INDEX IF NOT EXISTS idx_sesiones_usuario_id ON sesiones(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_sesiones_token ON sesiones(token);
+CREATE INDEX IF NOT EXISTS idx_compras_ordenes_proveedor ON compras_ordenes(proveedor_id);
+CREATE INDEX IF NOT EXISTS idx_compras_ordenes_estado ON compras_ordenes(estado);

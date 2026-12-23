@@ -68,8 +68,8 @@
           <div class="HeaderUserBlock">
             <img class="AvatarUsuarioActivo" src="/assets/avatar-joseph.svg" alt="Joseph, gerente">
             <div>
-              <div class="TextoUsuarioActivo">Joseph</div>
-              <div class="TextoCargoUsuarioActivo">Gerente</div>
+            <div class="TextoUsuarioActivo" id="headerUserName">Sin sesion</div>
+            <div class="TextoCargoUsuarioActivo" id="headerUserRole">Acceso restringido</div>
             </div>
             <span class="HeaderChevron">▾</span>
           </div>
@@ -117,7 +117,7 @@
                 <tbody id="usersTable"></tbody>
               </table>
             </div>
-            <div class="FooterPanelLink">Mostrando 1 a 6 de 156 usuarios</div>
+            <div class="FooterPanelLink" id="usersCountFooter">Cargando usuarios...</div>
           </article>
 
           <article class="PanelRolesSistema">
@@ -135,8 +135,8 @@
           <article class="PanelMatrizPermisosPortalModulo">
             <div class="PanelToolbar">
               <div>
-                <h2 class="PanelTitulo">Matriz de Permisos por Portal y Modulo</h2>
-                <div class="SubtituloAdministracionAccesos">Permisos cruzados por area corporativa</div>
+                <h2 class="PanelTitulo">Matriz de Permisos por Rol y Opcion</h2>
+                <div class="SubtituloAdministracionAccesos">Calculada desde los permisos persistidos por rol</div>
               </div>
             </div>
             <div class="PermissionLegend">
@@ -193,7 +193,7 @@
 
       <footer class="FooterSistemaAccesos">
         <div>&copy; 2026 Plataforma Corporativa. Todos los derechos reservados.</div>
-        <div><span class="IndicadorEstadoSistema"></span> Usuario: Joseph | Rol: Gerente</div>
+        <div><span class="IndicadorEstadoSistema"></span> Usuario: <span id="footerCurrentUser">Sin sesion</span></div>
       </footer>
     </section>
   </div>
@@ -352,6 +352,36 @@
       <div class="DialogActionsInline">
         <button class="BotonPrimario" id="assignGroupBtn" type="button">Asignar grupo</button>
         <button class="BotonSecundario" id="removeGroupBtn" type="button">Quitar grupo</button>
+      </div>
+      <div class="DialogHeader" style="margin-top: 18px;">
+        <div>
+          <div class="DialogTitle">Permiso directo por opcion</div>
+          <div class="DialogSubtitle">La denegacion explicita prevalece sobre cualquier otro permiso.</div>
+        </div>
+      </div>
+      <label class="DialogField">
+        <span>Ambito</span>
+        <select id="permissionScopeSelect">
+          <option value="usuario">Usuario seleccionado</option>
+          <option value="rol">Rol seleccionado</option>
+          <option value="grupo">Grupo seleccionado</option>
+        </select>
+      </label>
+      <label class="DialogField">
+        <span>Opcion</span>
+        <select id="permissionOptionSelect"></select>
+      </label>
+      <label class="DialogField">
+        <span>Permiso</span>
+        <select id="permissionValueSelect">
+          <option value="PERMITIDO">PERMITIDO</option>
+          <option value="SOLO_LECTURA">SOLO_LECTURA</option>
+          <option value="DENEGADO">DENEGADO</option>
+        </select>
+      </label>
+      <div class="DialogActionsInline">
+        <button class="BotonPrimario" id="assignPermissionBtn" type="button">Guardar permiso</button>
+        <button class="BotonSecundario" id="removePermissionBtn" type="button">Quitar permiso</button>
       </div>
     </form>
   </dialog>

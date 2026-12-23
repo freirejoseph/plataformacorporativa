@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,21 +14,56 @@ class PlatformSettings:
     headless: bool = False
     log_level: str = "INFO"
     db_url: str = "sqlite:///./data/app.db"
+    database_path: str = "portal-data/accesos_menues.sqlite"
     usuario_sistema: str = ""
-    cors_origins: str = "*"
+    cors_origins: str = ""
     session_ttl_hours: int = 8
+    cookie_secure: bool = False
+    seed_demo_data: bool = True
+    security_mode: str = "disabled"
+    security_base_url: str = ""
+    security_context_path: str = "/api/security/context"
+    security_authorize_path: str = "/api/security/authorize"
+    security_service_identity: str = ""
+    security_service_token: str = ""
+    security_timeout_seconds: float = 3.0
 
 
 def load_settings(root_dir: Path | None = None) -> PlatformSettings:
     root = root_dir or Path(__file__).resolve().parents[3]
-    values = dotenv_values(root / ".env")
+    values = {
+        **{key: value for key, value in dotenv_values(root / ".env").items() if value is not None},
+        **os.environ,
+    }
+    app_env = str(values.get("APP_ENV", "dev"))
+    security_mode = str(values.get("PORTAL_SECURITY_MODE", "disabled")).strip().lower()
+    if security_mode not in {"disabled", "shadow", "enforced"}:
+        raise ValueError("PORTAL_SECURITY_MODE debe ser disabled, shadow o enforced.")
+    default_seed = str(app_env.strip().lower() in {"dev", "development", "test"}).lower()
+    default_cookie_secure = str(
+        app_env.strip().lower() not in {"dev", "development", "test"}
+    ).lower()
     return PlatformSettings(
         root_dir=root,
-        app_env=str(values.get("APP_ENV", "dev")),
+        app_env=app_env,
         headless=str(values.get("HEADLESS", "false")).lower() == "true",
         log_level=str(values.get("LOG_LEVEL", "INFO")),
         db_url=str(values.get("DB_URL", "sqlite:///./data/app.db")),
+        database_path=str(values.get("PORTAL_DB_PATH", "portal-data/accesos_menues.sqlite")),
         usuario_sistema=str(values.get("USUARIO_SISTEMA", "")),
-        cors_origins=str(values.get("CORS_ORIGINS", "*")),
+        cors_origins=str(values.get("CORS_ORIGINS", "")),
         session_ttl_hours=int(values.get("SESSION_TTL_HOURS", 8)),
+        cookie_secure=str(values.get("COOKIE_SECURE", default_cookie_secure)).lower() == "true",
+        seed_demo_data=str(values.get("SEED_DEMO_DATA", default_seed)).lower() == "true",
+        security_mode=security_mode,
+        security_base_url=str(values.get("PORTAL_SECURITY_BASE_URL", "")).rstrip("/"),
+        security_context_path=str(
+            values.get("PORTAL_SECURITY_CONTEXT_PATH", "/api/security/context")
+        ),
+        security_authorize_path=str(
+            values.get("PORTAL_SECURITY_AUTHORIZE_PATH", "/api/security/authorize")
+        ),
+        security_service_identity=str(values.get("PORTAL_SECURITY_SERVICE_IDENTITY", "")),
+        security_service_token=str(values.get("PORTAL_SECURITY_SERVICE_TOKEN", "")),
+        security_timeout_seconds=float(values.get("PORTAL_SECURITY_TIMEOUT_SECONDS", 3)),
     )
