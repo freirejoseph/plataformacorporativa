@@ -21,6 +21,9 @@ os.environ["PORTAL_DB_PATH"] = str(Path(_IMPORT_DB.name) / "import.sqlite")
 os.environ["SEED_DEMO_DATA"] = "true"
 os.environ["APP_ENV"] = "test"
 os.environ["PORTAL_SECURITY_MODE"] = "disabled"
+os.environ["MASTER_ADMIN_EMAIL"] = ""
+os.environ["MASTER_ADMIN_PASSWORD"] = ""
+os.environ["AUTH_ALLOWED_EMAIL_DOMAINS"] = "empresa.com,plastiempaques.com.ec"
 
 spec = spec_from_file_location("accesos_menues_main", MODULE_PATH)
 assert spec and spec.loader
@@ -176,6 +179,40 @@ def test_login_rate_limit_blocks_repeated_failures(client: TestClient) -> None:
     blocked = client.post("/api/auth/login", json=payload)
     assert blocked.status_code == 429
     assert blocked.json()["error"]["code"] == "TOO_MANY_REQUESTS"
+
+
+def test_only_configured_email_domains_are_allowed(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin_client(client)
+    rejected = client.post(
+        "/api/usuarios",
+        json={
+            "nombre": "Externo",
+            "correo": "externo@otrodominio.com",
+            "estado": "ACTIVO",
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert rejected.status_code == 422
+
+    monkeypatch.setattr(
+        module,
+        "SETTINGS",
+        replace(
+            module.SETTINGS,
+            allowed_email_domains="plastiempaques.com.ec",
+        ),
+    )
+    login_response = client.post(
+        "/api/auth/login",
+        json={
+            "correo": "joseph@empresa.com",
+            "password": "Plataforma123!",
+        },
+    )
+    assert login_response.status_code == 401
 
 
 def test_admin_responses_do_not_leak_password_hash_or_session_token(

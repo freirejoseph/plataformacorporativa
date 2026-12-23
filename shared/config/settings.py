@@ -23,6 +23,7 @@ class PlatformSettings:
     master_admin_name: str = "Administrador Master"
     master_admin_email: str = ""
     master_admin_password: str = field(default="", repr=False)
+    allowed_email_domains: str = ""
     security_mode: str = "disabled"
     security_base_url: str = ""
     security_context_path: str = "/api/security/context"
@@ -68,6 +69,7 @@ def load_settings(root_dir: Path | None = None) -> PlatformSettings:
         or "Administrador Master",
         master_admin_email=str(values.get("MASTER_ADMIN_EMAIL", "")).strip().lower(),
         master_admin_password=str(values.get("MASTER_ADMIN_PASSWORD", "")),
+        allowed_email_domains=str(values.get("AUTH_ALLOWED_EMAIL_DOMAINS", "")).strip().lower(),
         security_mode=security_mode,
         security_base_url=str(values.get("PORTAL_SECURITY_BASE_URL", "")).rstrip("/"),
         security_context_path=str(

@@ -87,6 +87,20 @@ def ensure_column(
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
+def is_allowed_email_domain(email: str) -> bool:
+    allowed = {
+        domain.strip().lower()
+        for domain in SETTINGS.allowed_email_domains.split(",")
+        if domain.strip()
+    }
+    if not allowed:
+        return True
+    normalized = email.strip().lower()
+    if "@" not in normalized:
+        return False
+    return normalized.rsplit("@", 1)[1] in allowed
+
+
 def provision_master_admin(conn: sqlite3.Connection) -> None:
     email = SETTINGS.master_admin_email.strip().lower()
     password = SETTINGS.master_admin_password
@@ -99,6 +113,8 @@ def provision_master_admin(conn: sqlite3.Connection) -> None:
             "Las credenciales MASTER_ADMIN no son validas; usa un correo valido y "
             "una contrasena de al menos 8 caracteres."
         )
+    if not is_allowed_email_domain(email):
+        raise RuntimeError("MASTER_ADMIN_EMAIL no pertenece a AUTH_ALLOWED_EMAIL_DOMAINS.")
 
     now = now_iso()
     role_row = conn.execute("SELECT id FROM roles WHERE codigo = 'SUPER_ADMIN' LIMIT 1").fetchone()
@@ -1489,6 +1505,9 @@ def login(
 ) -> dict[str, Any]:
     rate_key = login_attempt_key(payload.correo, request)
     enforce_login_rate_limit(rate_key)
+    if not is_allowed_email_domain(payload.correo):
+        register_login_failure(rate_key)
+        raise HTTPException(status_code=401, detail="Credenciales invalidas.")
     user_row = fetch_one(
         "SELECT id FROM usuarios WHERE lower(correo) = lower(?) LIMIT 1",
         (payload.correo.strip(),),
@@ -1647,6 +1666,11 @@ def create_user(
     estado = normalize_estado(payload.estado)
     if not is_valid_email(correo):
         raise HTTPException(status_code=422, detail="Correo invalido.")
+    if not is_allowed_email_domain(correo):
+        raise HTTPException(
+            status_code=422,
+            detail="El dominio del correo no esta autorizado.",
+        )
     if unique_email_exists(correo):
         raise HTTPException(status_code=409, detail="El correo ya existe.")
     password_hash = hash_password(payload.password_plain) if payload.password_plain else None
@@ -1678,6 +1702,11 @@ def update_user(
     )
     if not is_valid_email(correo):
         raise HTTPException(status_code=422, detail="Correo invalido.")
+    if not is_allowed_email_domain(correo):
+        raise HTTPException(
+            status_code=422,
+            detail="El dominio del correo no esta autorizado.",
+        )
     if unique_email_exists(correo, usuario_id):
         raise HTTPException(status_code=409, detail="El correo ya existe.")
     password_hash = current.get("password_hash")

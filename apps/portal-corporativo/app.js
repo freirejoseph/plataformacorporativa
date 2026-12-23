@@ -338,7 +338,7 @@ async function loadSession() {
     renderDynamicContext(context);
   } catch (error) {
     if (error.status === 401) {
-      renderUnauthenticated();
+      window.location.assign(LOGIN_URL);
       return;
     }
     renderUnauthenticated();

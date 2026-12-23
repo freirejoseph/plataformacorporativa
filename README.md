@@ -78,11 +78,14 @@ Las credenciales iniciales se configuran manualmente en `.env`:
 MASTER_ADMIN_NAME=Administrador Master
 MASTER_ADMIN_EMAIL=
 MASTER_ADMIN_PASSWORD=
+AUTH_ALLOWED_EMAIL_DOMAINS=plastiempaques.com.ec
 ```
 
 Cuando email y contraseña tengan valor, el arranque asegura que la cuenta exista,
 este activa y tenga rol `SUPER_ADMIN`. Si ambas variables estan vacias, el
-arranque no modifica usuarios.
+arranque no modifica usuarios. Solo se aceptan correos de los dominios indicados
+en `AUTH_ALLOWED_EMAIL_DOMAINS`; para este despliegue se usa
+`plastiempaques.com.ec`.
 
 ## Publicacion
 El portal actual del servidor Ubuntu ya existe y no debe tocarse sin validacion.
