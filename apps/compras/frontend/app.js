@@ -1,4 +1,4 @@
-const state = { suppliers: [], orders: [] };
+const state = { suppliers: [], orders: [], moduleContext: null };
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -182,10 +182,47 @@ document.getElementById("logoutButton").onclick = async () => {
   }
 };
 
+document.getElementById("closeModuleButton").onclick = () => {
+  if (window.PlatformModuleBridge?.closeModule) {
+    window.PlatformModuleBridge.closeModule();
+  } else {
+    window.location.assign("/portal-corporativo/");
+  }
+};
+
+function applyModuleAccess(context) {
+  const accesses = Array.isArray(context?.accesos) ? context.accesos : [];
+  const canManage = accesses.some(
+    (access) =>
+      access.codigo === "OP_COMPRAS_GESTION" &&
+      access.puede_gestionar === true,
+  );
+  ["supplierForm", "orderForm"].forEach((formId) => {
+    const form = document.getElementById(formId);
+    if (form) form.hidden = !canManage;
+  });
+  document
+    .querySelectorAll("[data-order-id]")
+    .forEach((button) => {
+      button.disabled = !canManage;
+      button.hidden = !canManage;
+    });
+  if (!canManage) {
+    setMessage("Acceso de solo lectura: no tienes permiso para modificar compras.");
+  }
+}
+
 async function initialize() {
   try {
-    await fetchJson("/api/auth/session");
+    if (window.PlatformModuleBridge?.loadModuleContext) {
+      state.moduleContext = await window.PlatformModuleBridge.loadModuleContext("COMPRAS");
+    } else {
+      await fetchJson("/api/auth/session");
+    }
     await loadData();
+    if (state.moduleContext) {
+      applyModuleAccess(state.moduleContext);
+    }
   } catch (error) {
     if (error.status === 401) {
       window.location.assign("/apps/accesos-menues/frontend/index.html");

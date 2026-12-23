@@ -152,6 +152,7 @@ function renderUnauthenticated() {
 }
 
 async function authorizeAndOpen(portal) {
+  const moduleWindow = window.open("about:blank", "_blank");
   try {
     const decision = await fetchJson("/api/portal/autorizar", {
       method: "POST",
@@ -162,11 +163,23 @@ async function authorizeAndOpen(portal) {
       }),
     });
     if (!decision.allow || !decision.destination) {
+      moduleWindow?.close();
       setText("portalLaunchStatus", `Acceso denegado: ${decision.reason || "sin autorizacion"}`);
       return;
     }
-    window.location.assign(decision.destination);
+    const target = decision.launch_url || decision.destination;
+    if (moduleWindow) {
+      moduleWindow.opener = null;
+      moduleWindow.location.assign(target);
+    } else {
+      window.location.assign(target);
+    }
+    setText(
+      "portalLaunchStatus",
+      "Módulo abierto en una pestaña independiente. Al cerrarlo regresarás al Portal Corporativo.",
+    );
   } catch (error) {
+    moduleWindow?.close();
     setText("portalLaunchStatus", `No se pudo autorizar el acceso: ${error.message}`);
   }
 }

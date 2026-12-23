@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import hmac
 import sqlite3
 import sys
@@ -10,7 +11,7 @@ from pathlib import Path
 from threading import Lock
 from time import perf_counter
 from typing import Any, Literal, Optional
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
 from fastapi.exceptions import RequestValidationError
@@ -70,6 +71,7 @@ CSRF_HEADER = "X-CSRF-Token"
 MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 LOGIN_MAX_FAILURES = 5
+LAUNCH_TICKET_TTL_SECONDS = 60
 LOGIN_FAILURES: dict[str, tuple[int, datetime]] = {}
 LOGIN_FAILURES_LOCK = Lock()
 ACCESS_CACHE_LOCK = Lock()
@@ -562,6 +564,10 @@ class PortalAuthorizationPayload(BaseModel):
     accion: str = Field(default="abrir", min_length=2, max_length=40)
 
 
+class LaunchTicketPayload(BaseModel):
+    ticket: str = Field(min_length=20, max_length=256)
+
+
 class SupplierPayload(BaseModel):
     codigo: str = Field(min_length=2, max_length=40)
     nombre: str = Field(min_length=2, max_length=160)
@@ -670,6 +676,7 @@ for _model in (
     PortalUpdatePayload,
     PermissionAssignmentPayload,
     PortalAuthorizationPayload,
+    LaunchTicketPayload,
     SupplierPayload,
     PurchaseOrderPayload,
     PurchaseOrderStatusPayload,
@@ -1143,6 +1150,112 @@ def user_portals(
     return list(portals.values())
 
 
+def hash_launch_ticket(ticket: str) -> str:
+    return hashlib.sha256(ticket.encode("utf-8")).hexdigest()
+
+
+def append_launch_parameters(destination: str, ticket: str) -> str:
+    parsed = urlsplit(destination)
+    query = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    query["portal_ticket"] = ticket
+    query["return_to"] = "/portal-corporativo/"
+    return urlunsplit(
+        (
+            parsed.scheme,
+            parsed.netloc,
+            parsed.path,
+            urlencode(query),
+            parsed.fragment,
+        )
+    )
+
+
+def issue_launch_ticket(
+    *,
+    session_id: int,
+    usuario_id: int,
+    portal_codigo: str,
+    recurso: str,
+) -> str:
+    raw_ticket = generate_token(32)
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    expires = now + timedelta(seconds=LAUNCH_TICKET_TTL_SECONDS)
+    execute(
+        "DELETE FROM portal_launch_tickets WHERE expires_at < ?",
+        (now.isoformat().replace("+00:00", "Z"),),
+    )
+    execute(
+        """
+        INSERT INTO portal_launch_tickets (
+          ticket_hash, sesion_id, usuario_id, portal_codigo, recurso,
+          return_to, issued_at, expires_at, consumed_at
+        ) VALUES (?, ?, ?, ?, ?, '/portal-corporativo/', ?, ?, NULL)
+        """,
+        (
+            hash_launch_ticket(raw_ticket),
+            session_id,
+            usuario_id,
+            portal_codigo.strip().upper(),
+            recurso,
+            now.isoformat().replace("+00:00", "Z"),
+            expires.isoformat().replace("+00:00", "Z"),
+        ),
+    )
+    return raw_ticket
+
+
+def module_access_context(
+    usuario_id: int,
+    portal_codigo: str,
+    *,
+    ensure_current: bool = True,
+) -> dict[str, Any]:
+    if ensure_current:
+        ensure_access_dw_current()
+    normalized = portal_codigo.strip().upper()
+    portals = user_portals(usuario_id, ensure_current=False)
+    portal = next(
+        (item for item in portals if str(item["codigo"]).upper() == normalized),
+        None,
+    )
+    if portal is None:
+        raise HTTPException(
+            status_code=403,
+            detail="El usuario no tiene acceso vigente a este portal.",
+        )
+    cached_user = validate_active_row(
+        ACCESS_CACHE_USER_META.get(usuario_id),
+        "Usuario",
+    )
+    accesses = [
+        {
+            **option,
+            "puede_gestionar": option.get("permiso") == ALLOWED,
+        }
+        for option in portal.get("opciones", [])
+    ]
+    return {
+        "usuario": {
+            "id": cached_user["id"],
+            "nombre": cached_user["nombre"],
+            "correo": cached_user["correo"],
+            "cargo": cached_user["cargo"],
+            "estado": cached_user["estado"],
+        },
+        "roles": cached_user["roles"],
+        "grupos": cached_user["grupos"],
+        "portal": {
+            "codigo": portal["codigo"],
+            "nombre": portal["nombre"],
+            "tipo": portal["tipo"],
+            "destino": portal["destino"],
+        },
+        "accesos": accesses,
+        "return_to": "/portal-corporativo/",
+        "access_version": ACCESS_CACHE_VERSION,
+    }
+
+
 def require_permission(
     option_code: str,
     *,
@@ -1591,6 +1704,7 @@ def session_from_request(
             )
     return {
         "token": token,
+        "session_id": int(session_row["id"]),
         "usuario_id": int(session_row["usuario_id"]),
         "nombre": session_row.get("usuario_nombre") or "",
         "correo": session_row.get("usuario_correo") or "",
@@ -3162,14 +3276,122 @@ def authorize_portal_open(
             mensaje_error=None if allowed else reason[:255],
         )
     )
+    launch_url = None
+    if allowed:
+        launch_ticket = issue_launch_ticket(
+            session_id=int(session["session_id"]),
+            usuario_id=user_id,
+            portal_codigo=portal_code,
+            recurso=local_destination,
+        )
+        launch_url = append_launch_parameters(
+            local_destination,
+            launch_ticket,
+        )
     return {
         "allow": allowed,
         "reason": reason,
         "destination": local_destination if allowed else None,
+        "launch_url": launch_url,
+        "ticket_expires_in": LAUNCH_TICKET_TTL_SECONDS if allowed else None,
+        "return_to": "/portal-corporativo/",
         "portal_codigo": portal_code,
         "modo_seguridad": SETTINGS.security_mode,
         "shadow_result": shadow_result,
     }
+
+
+@app.post("/api/portal/launch/validate")
+def validate_launch_ticket(payload: LaunchTicketPayload) -> dict[str, Any]:
+    ticket_row = fetch_one(
+        """
+        SELECT id, sesion_id, usuario_id, portal_codigo, recurso,
+               return_to, issued_at, expires_at, consumed_at
+        FROM portal_launch_tickets
+        WHERE ticket_hash = ?
+        LIMIT 1
+        """,
+        (hash_launch_ticket(payload.ticket),),
+    )
+    if ticket_row is None or ticket_row.get("consumed_at"):
+        raise HTTPException(
+            status_code=401,
+            detail="Credenciales de lanzamiento invalidas o ya utilizadas.",
+        )
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if now >= parse_time_reference(str(ticket_row["expires_at"])):
+        raise HTTPException(
+            status_code=401,
+            detail="Las credenciales de lanzamiento expiraron.",
+        )
+    session_row = fetch_one(
+        """
+        SELECT s.id, s.usuario_id, s.inicio, s.fin, s.estado,
+               COALESCE(u.estado, 'INACTIVO') AS usuario_estado
+        FROM sesiones s
+        LEFT JOIN usuarios u ON u.id = s.usuario_id
+        WHERE s.id = ?
+        LIMIT 1
+        """,
+        (int(ticket_row["sesion_id"]),),
+    )
+    if (
+        session_row is None
+        or normalize_estado(session_row.get("estado"), "CERRADA") != "ACTIVA"
+        or is_session_expired(session_row)
+        or normalize_estado(session_row.get("usuario_estado"), "INACTIVO") != "ACTIVO"
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="La sesion asociada ya no es valida.",
+        )
+    consumed_at = now.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+    with database_connection() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE portal_launch_tickets
+            SET consumed_at = ?
+            WHERE id = ? AND consumed_at IS NULL
+            """,
+            (consumed_at, int(ticket_row["id"])),
+        )
+        conn.commit()
+        if cursor.rowcount != 1:
+            raise HTTPException(
+                status_code=401,
+                detail="Credenciales de lanzamiento ya utilizadas.",
+            )
+    usuario_id = int(ticket_row["usuario_id"])
+    portal_codigo = str(ticket_row["portal_codigo"]).upper()
+    ensure_access_dw_current()
+    context = module_access_context(
+        usuario_id,
+        portal_codigo,
+        ensure_current=False,
+    )
+    add_activity(
+        usuario_id,
+        "Ingreso a modulo",
+        f"Acceso validado para {portal_codigo}",
+    )
+    context["validated_at"] = consumed_at
+    context["credential_mode"] = "one_time_launch_ticket"
+    return context
+
+
+@app.get("/api/portal/modulo/{portal_codigo}")
+def module_context(
+    portal_codigo: str,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    ensure_access_dw_current()
+    context = module_access_context(
+        int(session["usuario_id"]),
+        portal_codigo,
+        ensure_current=False,
+    )
+    context["credential_mode"] = "portal_session"
+    return context
 
 
 @app.get("/api/usuarios/{usuario_id}/contexto")

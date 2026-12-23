@@ -6,6 +6,7 @@ import tempfile
 from dataclasses import replace
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from fastapi.testclient import TestClient
@@ -150,6 +151,7 @@ def test_master_admin_environment_provisions_super_admin(
         "/api/logs/actividad",
         "/api/log-accesos",
         "/api/portal/estado",
+        "/api/portal/modulo/COMPRAS",
         "/api/dw/access/status",
         "/api/usuarios/1/contexto",
         "/api/compras/resumen",
@@ -401,6 +403,79 @@ def test_access_dw_status_reports_materialized_cache(client: TestClient) -> None
     assert payload["dw_bytes"] > 0
     assert payload["cached_users"] >= 1
     assert payload["materialized_rows"] >= len(EXPECTED_PORTALS)
+
+
+def test_portal_launch_ticket_is_single_use_and_scoped_to_module(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    decision = client.post(
+        "/api/portal/autorizar",
+        json={"portal_codigo": "COMPRAS", "accion": "abrir"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert decision.status_code == 200
+    launch_url = decision.json()["launch_url"]
+    assert launch_url
+    query = parse_qs(urlparse(launch_url).query)
+    ticket = query["portal_ticket"][0]
+    assert query["return_to"] == ["/portal-corporativo/"]
+
+    module_client = TestClient(module.app)
+    validated = module_client.post(
+        "/api/portal/launch/validate",
+        json={"ticket": ticket},
+    )
+    assert validated.status_code == 200
+    payload = validated.json()
+    assert payload["portal"]["codigo"] == "COMPRAS"
+    assert payload["return_to"] == "/portal-corporativo/"
+    assert payload["credential_mode"] == "one_time_launch_ticket"
+    assert {access["codigo"] for access in payload["accesos"]} == {
+        "OP_COMPRAS_VER",
+        "OP_COMPRAS_GESTION",
+    }
+
+    replay = TestClient(module.app).post(
+        "/api/portal/launch/validate",
+        json={"ticket": ticket},
+    )
+    assert replay.status_code == 401
+
+
+def test_launch_ticket_is_revoked_when_portal_session_closes(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    decision = client.post(
+        "/api/portal/autorizar",
+        json={"portal_codigo": "COTIZADOR", "accion": "abrir"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    ticket = parse_qs(urlparse(decision.json()["launch_url"]).query)["portal_ticket"][0]
+    assert (
+        client.post(
+            "/api/auth/logout",
+            headers={"X-CSRF-Token": csrf(client)},
+        ).status_code
+        == 200
+    )
+    revoked = TestClient(module.app).post(
+        "/api/portal/launch/validate",
+        json={"ticket": ticket},
+    )
+    assert revoked.status_code == 401
+
+
+def test_module_context_endpoint_returns_only_that_module_accesses(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    response = client.get("/api/portal/modulo/COMPRAS")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["portal"]["codigo"] == "COMPRAS"
+    assert all(access["codigo"].startswith("OP_COMPRAS_") for access in payload["accesos"])
 
 
 def test_portal_authorization_denies_unauthorized_user(

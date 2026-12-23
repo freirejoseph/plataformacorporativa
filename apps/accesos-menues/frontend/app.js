@@ -14,6 +14,7 @@ const state = {
   options: [],
   permissions: [],
   activity: [],
+  moduleContext: null,
   clock: { time: '', date: '', day: '' },
   quickActions: [
     ['Crear usuario', 'Persona +', 'Alta de usuario'],
@@ -399,6 +400,27 @@ function populateAssignmentControls() {
   }
 }
 
+function applyModuleAccess(context) {
+  const accessMap = new Map(
+    (context?.accesos || []).map((access) => [access.codigo, access])
+  );
+  const canManage = (code) => accessMap.get(code)?.puede_gestionar === true;
+  const bindings = {
+    createUserBtn: 'OP_USERS',
+    assignRoleBtn: 'OP_USERS',
+    removeRoleBtn: 'OP_USERS',
+    assignGroupBtn: 'OP_USERS',
+    removeGroupBtn: 'OP_USERS',
+    createRoleBtn: 'OP_ROLES',
+    assignPermissionBtn: 'OP_ROLES',
+    removePermissionBtn: 'OP_ROLES'
+  };
+  Object.entries(bindings).forEach(([elementId, permission]) => {
+    const button = document.getElementById(elementId);
+    if (button) button.disabled = !canManage(permission);
+  });
+}
+
 async function submitJson(url, payload, method = 'POST') {
   await ensureSession();
   await fetchJson(url, {
@@ -424,6 +446,13 @@ function bindForms() {
   ].filter(Boolean).forEach(watchValidationFields);
 
   document.getElementById('securityBtn').onclick = () => openDialog('loginDialog');
+  document.getElementById('closeModuleBtn').onclick = () => {
+    if (window.PlatformModuleBridge?.closeModule) {
+      window.PlatformModuleBridge.closeModule();
+    } else {
+      window.location.assign('/portal-corporativo/');
+    }
+  };
   document.getElementById('openLoginBtn').onclick = async () => {
     try {
       await fetchJson('/api/auth/session');
@@ -703,6 +732,10 @@ function bindForms() {
 }
 
 async function main() {
+  if (window.PlatformModuleBridge?.loadModuleContext) {
+    state.moduleContext = await window.PlatformModuleBridge.loadModuleContext('ACCESOS');
+    applyModuleAccess(state.moduleContext);
+  }
   const session = await fetchJson('/api/auth/session');
   const [resumen, users, roles, groups, menus, options, permisos, activity] = await Promise.all([
     fetchJson('/api/dashboard/resumen'),

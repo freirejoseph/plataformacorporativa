@@ -54,6 +54,7 @@
           <input class="BuscadorGlobalAccesos" id="globalSearch" type="search" placeholder="Buscar usuarios, roles, portales, permisos..." autocomplete="off">
         </div>
         <div class="HeaderAccionesUsuario">
+          <button class="HeaderIconButton" id="closeModuleBtn" type="button" aria-label="Cerrar modulo y volver al portal" title="Cerrar modulo y volver al portal">×</button>
           <button class="HeaderIconButton" id="openLoginBtn" type="button" aria-label="Cerrar sesion" title="Cerrar sesion">⏻</button>
           <button class="HeaderIconButton" id="notificationsBtn" type="button" aria-label="Notificaciones">🔔<span class="BadgeNotificaciones">8</span></button>
           <button class="HeaderIconButton" id="securityBtn" type="button" aria-label="Seguridad">🛡</button>
@@ -380,6 +381,7 @@
   </dialog>
 
   <div id="formMessage" class="FormMessage" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+  <script src="/shared-ui/module-session.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

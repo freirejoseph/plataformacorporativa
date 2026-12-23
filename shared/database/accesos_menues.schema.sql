@@ -181,6 +181,21 @@ CREATE TABLE IF NOT EXISTS access_meta (
 INSERT OR IGNORE INTO access_meta (id, version, updated_at)
 VALUES (1, 1, datetime('now'));
 
+CREATE TABLE IF NOT EXISTS portal_launch_tickets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_hash TEXT NOT NULL UNIQUE,
+  sesion_id INTEGER NOT NULL,
+  usuario_id INTEGER NOT NULL,
+  portal_codigo TEXT NOT NULL,
+  recurso TEXT,
+  return_to TEXT NOT NULL DEFAULT '/portal-corporativo/',
+  issued_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  FOREIGN KEY (sesion_id) REFERENCES sesiones(id) ON DELETE CASCADE,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS compras_proveedores (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   codigo TEXT NOT NULL UNIQUE,
@@ -210,5 +225,7 @@ CREATE INDEX IF NOT EXISTS idx_usuarios_roles_rol_id ON usuarios_roles(rol_id);
 CREATE INDEX IF NOT EXISTS idx_usuarios_grupos_grupo_id ON usuarios_grupos(grupo_id);
 CREATE INDEX IF NOT EXISTS idx_sesiones_usuario_id ON sesiones(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_sesiones_token ON sesiones(token);
+CREATE INDEX IF NOT EXISTS idx_launch_tickets_expiry
+  ON portal_launch_tickets(expires_at, consumed_at);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_proveedor ON compras_ordenes(proveedor_id);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_estado ON compras_ordenes(estado);
