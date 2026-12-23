@@ -141,10 +141,11 @@ def provision_master_admin(conn: sqlite3.Connection) -> None:
         conn.execute(
             """
             UPDATE usuarios
-            SET password_hash = ?, estado = 'ACTIVO'
+            SET nombre = ?, cargo = 'Administrador Master',
+                password_hash = ?, estado = 'ACTIVO'
             WHERE id = ?
             """,
-            (password_hash, user_id),
+            (SETTINGS.master_admin_name, password_hash, user_id),
         )
     else:
         cursor = conn.execute(
