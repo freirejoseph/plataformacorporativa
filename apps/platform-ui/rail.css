@@ -33,9 +33,11 @@
 .platform-rail-picture {
   display: block;
   box-sizing: border-box;
-  width: 92px;
+  width: 100%;
   margin: 0;
-  padding: 7px 7px 0;
+  padding: 8px 8px 0;
+  overflow: hidden;
+  border-radius: 8px;
 }
 
 .platform-rail-picture img {
@@ -152,12 +154,12 @@
   flex: 0 0 auto;
   margin-top: auto;
   width: 100%;
-  padding: 8px 6px 6px;
+  padding: 8px 8px 6px;
 }
 
 .platform-rail-partner {
   display: block;
-  width: 82px;
+  width: 100%;
   height: auto;
   margin: 0;
   border-radius: 6px;
