@@ -203,6 +203,14 @@ def test_login_rate_limit_blocks_repeated_failures(client: TestClient) -> None:
     assert blocked.json()["error"]["code"] == "TOO_MANY_REQUESTS"
 
 
+def test_login_activity_does_not_invalidate_access_cache(client: TestClient) -> None:
+    before = module.fetch_one("SELECT version FROM access_meta WHERE id = 1")
+    admin_client(client)
+    after = module.fetch_one("SELECT version FROM access_meta WHERE id = 1")
+    assert before and after
+    assert int(before["version"]) == int(after["version"])
+
+
 def test_only_configured_email_domains_are_allowed(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
