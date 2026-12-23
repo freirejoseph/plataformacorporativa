@@ -217,10 +217,11 @@
 
   <dialog class="PortalDialog" id="userDialog">
     <form class="DialogCard" id="userForm" method="dialog">
+      <input name="usuario_id" type="hidden">
       <div class="DialogHeader">
         <div>
-          <div class="DialogTitle">Crear usuario</div>
-          <div class="DialogSubtitle">Alta directa del usuario para el portal madre.</div>
+          <div class="DialogTitle" id="userDialogTitle">Crear usuario</div>
+          <div class="DialogSubtitle" id="userDialogSubtitle">Alta directa del usuario para el portal madre.</div>
         </div>
         <button class="DialogClose" type="button" data-close-dialog>✕</button>
       </div>
@@ -246,7 +247,12 @@
           <option value="INACTIVO">INACTIVO</option>
         </select>
       </label>
-      <button class="BotonPrimario" type="submit">Guardar usuario</button>
+      <label class="DialogField">
+        <span>Contraseña</span>
+        <input name="password_plain" type="password" minlength="8" maxlength="256" autocomplete="new-password">
+        <small class="FieldHint" id="userPasswordHint">Obligatoria al crear. Al editar, déjala vacía para conservar la actual.</small>
+      </label>
+      <button class="BotonPrimario" id="userSubmitButton" type="submit">Guardar usuario</button>
     </form>
   </dialog>
 

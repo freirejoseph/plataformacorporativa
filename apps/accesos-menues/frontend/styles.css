@@ -544,6 +544,22 @@ button {
   filter: brightness(1.03);
 }
 
+.BotonEditarUsuario {
+  padding: 6px 10px;
+  border: 1px solid rgba(73, 151, 255, 0.55);
+  border-radius: 8px;
+  background: rgba(25, 94, 177, 0.35);
+  color: #b9dcff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.BotonEditarUsuario:hover {
+  background: rgba(43, 121, 255, 0.55);
+  color: #fff;
+}
+
 .BotonTextoInferior {
   width: 100%;
   margin-top: 12px;

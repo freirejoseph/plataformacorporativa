@@ -7,6 +7,7 @@ from dataclasses import replace
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -262,6 +263,53 @@ def test_admin_responses_do_not_leak_password_hash_or_session_token(
     assert all("password_hash" not in row for row in users.json())
     assert all("token" not in row for row in sessions.json())
     assert all("csrf_token" not in row for row in sessions.json())
+
+
+def test_user_can_be_edited_and_password_changed_afterward(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    email = f"editable.{uuid4().hex[:8]}@empresa.com"
+    created = client.post(
+        "/api/usuarios",
+        json={
+            "nombre": "Usuario Editable",
+            "correo": email,
+            "cargo": "Analista",
+            "estado": "ACTIVO",
+            "password_plain": "InitialPass123!",
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert created.status_code == 200
+    user_id = created.json()["id"]
+
+    edited = client.put(
+        f"/api/usuarios/{user_id}",
+        json={"nombre": "Usuario Actualizado", "cargo": "Supervisor"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert edited.status_code == 200
+    assert edited.json()["nombre"] == "Usuario Actualizado"
+    assert edited.json()["cargo"] == "Supervisor"
+
+    login_before_password_change = TestClient(module.app).post(
+        "/api/auth/login",
+        json={"correo": email, "password": "InitialPass123!"},
+    )
+    assert login_before_password_change.status_code == 200
+
+    changed_password = client.put(
+        f"/api/usuarios/{user_id}",
+        json={"password_plain": "UpdatedPass456!"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert changed_password.status_code == 200
+    login_after_password_change = TestClient(module.app).post(
+        "/api/auth/login",
+        json={"correo": email, "password": "UpdatedPass456!"},
+    )
+    assert login_after_password_change.status_code == 200
 
 
 def test_cookie_writes_require_csrf_header(client: TestClient) -> None:

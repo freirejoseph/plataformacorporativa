@@ -245,11 +245,46 @@ function renderUsers(list) {
       <td><span class="TagPortal">${escapeHtml(user.portal)}</span></td>
       <td>${user.estado === 'ACTIVO' ? '<span class="TagEstadoActivo">Activo</span>' : '<span class="TagEstadoInactivo">Inactivo</span>'}</td>
       <td>${escapeHtml(user.ultimo_acceso || '-')}</td>
-      <td>...</td>
+      <td>
+        <button class="BotonEditarUsuario" type="button" data-edit-user-id="${escapeHtml(user.id)}">Editar</button>
+      </td>
     </tr>
   `).join('');
+  target.querySelectorAll('[data-edit-user-id]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const user = state.users.find(
+        (item) => Number(item.id) === Number(button.dataset.editUserId)
+      );
+      if (user) openUserDialog(user);
+    });
+  });
   const footer = document.getElementById('usersCountFooter');
   if (footer) footer.textContent = `Mostrando ${list.length} usuario(s)`;
+}
+
+function openUserDialog(user = null) {
+  const form = document.getElementById('userForm');
+  if (!form) return;
+  form.reset();
+  clearValidationState(form);
+  const isEdit = Boolean(user);
+  form.elements.usuario_id.value = isEdit ? String(user.id) : '';
+  form.elements.nombre.value = isEdit ? user.nombre || '' : '';
+  form.elements.correo.value = isEdit ? user.correo || '' : '';
+  form.elements.cargo.value = isEdit ? user.cargo || '' : '';
+  form.elements.estado.value = isEdit ? user.estado || 'ACTIVO' : 'ACTIVO';
+  form.elements.password_plain.value = '';
+  form.elements.password_plain.required = !isEdit;
+  document.getElementById('userDialogTitle').textContent = isEdit
+    ? 'Editar usuario'
+    : 'Crear usuario';
+  document.getElementById('userDialogSubtitle').textContent = isEdit
+    ? 'Actualiza los datos del usuario y conserva su contraseña si no escribes una nueva.'
+    : 'Alta directa del usuario para el portal madre.';
+  document.getElementById('userSubmitButton').textContent = isEdit
+    ? 'Guardar cambios'
+    : 'Guardar usuario';
+  openDialog('userDialog');
 }
 
 function renderRoles(list) {
@@ -350,7 +385,7 @@ function renderActions() {
   target.querySelectorAll('.ActionTile').forEach((tile) => {
     tile.addEventListener('click', () => {
       const title = tile.querySelector('.ActionTileTitle')?.textContent || '';
-      if (title === 'Crear usuario') openDialog('userDialog');
+      if (title === 'Crear usuario') openUserDialog();
       else if (title === 'Crear rol') openDialog('roleDialog');
       else if (title === 'Grupos') openDialog('groupDialog');
       else if (title === 'Asignar permisos' || title === 'Asignar accesos a portal') openDialog('assignmentDialog');
@@ -464,7 +499,7 @@ function bindForms() {
       openDialog('loginDialog');
     }
   };
-  document.getElementById('createUserBtn').onclick = () => openDialog('userDialog');
+  document.getElementById('createUserBtn').onclick = () => openUserDialog();
   document.getElementById('createRoleBtn').onclick = () => openDialog('roleDialog');
   document.querySelectorAll('.MenuGruposSeguridad, .MenuPortalesModulos, .MenuAuditoria').forEach((item) => {
     item.addEventListener('click', () => openDialog('assignmentDialog'));
@@ -527,10 +562,12 @@ function bindForms() {
       const form = event.currentTarget;
       clearValidationState(form);
       const formData = new FormData(form);
+      const usuarioId = Number(formData.get('usuario_id') || 0);
       const nombre = String(formData.get('nombre') || '').trim();
       const correo = String(formData.get('correo') || '').trim().toLowerCase();
       const cargo = String(formData.get('cargo') || '').trim();
       const estado = String(formData.get('estado') || 'ACTIVO').trim();
+      const passwordPlain = String(formData.get('password_plain') || '');
       if (nombre.length < 2) {
         markInvalid(firstField(form, '[name="nombre"]'), 'Ingresa un nombre valido de al menos 2 caracteres.');
         showMessage('Ingresa un nombre valido de al menos 2 caracteres.', 'error');
@@ -541,7 +578,21 @@ function bindForms() {
         showMessage('Ingresa un correo valido.', 'error');
         return;
       }
-      await submitJson('/api/usuarios', { nombre, correo, cargo, estado });
+      if ((!usuarioId && passwordPlain.length < 8) || (passwordPlain && passwordPlain.length < 8)) {
+        markInvalid(
+          firstField(form, '[name="password_plain"]'),
+          'La contraseña debe tener al menos 8 caracteres.'
+        );
+        showMessage('La contraseña debe tener al menos 8 caracteres.', 'error');
+        return;
+      }
+      const payload = { nombre, correo, cargo, estado };
+      if (passwordPlain) payload.password_plain = passwordPlain;
+      await submitJson(
+        usuarioId ? `/api/usuarios/${usuarioId}` : '/api/usuarios',
+        payload,
+        usuarioId ? 'PUT' : 'POST'
+      );
       event.currentTarget.reset();
       closeDialogs();
     } catch (error) {
