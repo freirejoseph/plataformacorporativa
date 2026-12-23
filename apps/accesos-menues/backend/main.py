@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 from typing import Any, Literal, Optional
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
 from fastapi.exceptions import RequestValidationError
@@ -48,7 +49,9 @@ FRONTEND_DIR = PORTAL_DIR / "frontend"
 ASSETS_DIR = PORTAL_DIR / "assets"
 CORPORATE_DIR = ROOT_DIR / "apps" / "portal-corporativo"
 COMPRAS_FRONTEND_DIR = ROOT_DIR / "apps" / "compras" / "frontend"
+PLATFORM_UI_DIR = ROOT_DIR / "apps" / "platform-ui"
 SCHEMA_PATH = APP_DIR / "schema.sql"
+CATALOG_PATH = APP_DIR / "catalog.sql"
 SEED_PATH = APP_DIR / "seed.sql"
 SETTINGS = load_settings(ROOT_DIR)
 DB_PATH = Path(SETTINGS.database_path)
@@ -206,6 +209,8 @@ def bootstrap_database() -> None:
                     )
                   )
                 """)
+        if CATALOG_PATH.exists():
+            conn.executescript(CATALOG_PATH.read_text(encoding="utf-8"))
         provision_master_admin(conn)
         conn.commit()
 
@@ -664,10 +669,20 @@ def is_valid_code(value: str) -> bool:
 
 
 def is_safe_destination_url(value: str | None) -> bool:
-    candidate = (value or "").strip().lower()
+    candidate = (value or "").strip()
     if not candidate:
         return True
-    return candidate.startswith("/") or candidate.startswith("https://")
+    if candidate.startswith("//"):
+        return False
+    if candidate.startswith("/"):
+        return True
+    parsed = urlsplit(candidate)
+    return (
+        parsed.scheme in {"http", "https"}
+        and bool(parsed.hostname)
+        and parsed.username is None
+        and parsed.password is None
+    )
 
 
 def status_to_bool(value: str | None) -> bool:
@@ -1461,6 +1476,12 @@ def load_assets() -> None:
             "/apps/compras/frontend",
             StaticFiles(directory=str(COMPRAS_FRONTEND_DIR), html=True),
             name="compras-frontend",
+        )
+    if PLATFORM_UI_DIR.exists():
+        app.mount(
+            "/shared-ui",
+            StaticFiles(directory=str(PLATFORM_UI_DIR), html=True),
+            name="platform-ui",
         )
     if FRONTEND_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")
@@ -2730,6 +2751,7 @@ def portal_context(
         },
         "roles": roles,
         "grupos": groups,
+        "version": app.version,
         "portal_principal": "Plataforma Corporativa",
         "portales": portals,
         "menu_arbol": user_menu_tree(user_id),

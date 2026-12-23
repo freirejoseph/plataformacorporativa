@@ -30,6 +30,22 @@ assert spec and spec.loader
 module = module_from_spec(spec)
 spec.loader.exec_module(module)
 
+EXPECTED_PORTALS = {
+    "ACCESOS",
+    "COMPRAS",
+    "COMERCIALIA",
+    "COTIZADOR",
+    "RRHH_SIMULACION",
+    "MARCACION_7TIME",
+    "BG_PYG",
+    "RESPALDOS_SYSPRO",
+    "ASISTENTE_RESPALDOS",
+    "TUTORIALS",
+    "PORTAL_MONITOR",
+    "DOCUMENTOS_ELECTRONICOS",
+    "SYSPROMOM",
+}
+
 
 @pytest.fixture
 def client(tmp_path: Path) -> TestClient:
@@ -110,6 +126,9 @@ def test_master_admin_environment_provisions_super_admin(
     )
     assert user and user["estado"] == "ACTIVO"
     assert user["rol"] == "SUPER_ADMIN"
+    context = test_client.get("/api/portal/contexto")
+    assert context.status_code == 200
+    assert {portal["codigo"] for portal in context.json()["portales"]} == EXPECTED_PORTALS
 
 
 @pytest.mark.parametrize(
@@ -328,7 +347,7 @@ def test_portal_context_is_filtered_and_authorization_uses_catalog(
     assert context.status_code == 200
     body = context.json()
     portal_codes = {portal["codigo"] for portal in body["portales"]}
-    assert portal_codes == {"ACCESOS", "COMPRAS"}
+    assert portal_codes == EXPECTED_PORTALS
     assert all(
         option["codigo"] != "OP_DASH" or option["permiso"] in {"PERMITIDO", "SOLO_LECTURA"}
         for option in body["permisos"]["opciones"]
@@ -348,6 +367,15 @@ def test_portal_context_is_filtered_and_authorization_uses_catalog(
     assert payload["allow"] is True
     assert payload["destination"] == "/apps/accesos-menues/frontend/index.html"
     assert "atacante" not in payload["destination"]
+
+    cotizador = client.post(
+        "/api/portal/autorizar",
+        json={"portal_codigo": "COTIZADOR", "accion": "abrir"},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert cotizador.status_code == 200
+    assert cotizador.json()["allow"] is True
+    assert cotizador.json()["destination"] == "http://192.168.1.40:8100/"
 
 
 def test_portal_authorization_denies_unauthorized_user(
@@ -471,12 +499,14 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     assert root.headers["location"] == "/portal-corporativo/"
     assert client.get("/portal-corporativo/").status_code == 200
     assert client.get("/portal-corporativo/styles.css").status_code == 200
-    assert (
-        client.get("/portal-corporativo/assets/SKILLPortalCorporativo.css").status_code
-        == 200
-    )
+    assert client.get("/portal-corporativo/assets/SKILLPortalCorporativo.css").status_code == 200
+    assert client.get("/shared-ui/rail.css").status_code == 200
+    assert client.get("/shared-ui/assets/pesa.gif").status_code == 200
+    assert client.get("/shared-ui/assets/accesos-digitales.webp").status_code == 200
     assert client.get("/apps/accesos-menues/frontend/index.html").status_code == 200
     assert client.get("/apps/compras/frontend/index.html").status_code == 200
+    assert "/shared-ui/rail.css" in client.get("/apps/accesos-menues/frontend/index.html").text
+    assert "/shared-ui/rail.css" in client.get("/apps/compras/frontend/index.html").text
 
 
 def test_frontends_do_not_store_session_tokens_in_web_storage(

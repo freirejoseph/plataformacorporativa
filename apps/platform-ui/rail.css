@@ -1,0 +1,167 @@
+:root {
+  --platform-rail-width: 148px;
+}
+
+.platform-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--platform-rail-width) minmax(0, 1fr);
+}
+
+.platform-rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.86);
+  background: linear-gradient(180deg, #032957 0%, #051d43 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.platform-rail-brand {
+  width: 100%;
+  margin: 0 0 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.platform-rail-picture {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+.platform-rail-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+}
+
+.platform-rail-copy {
+  padding: 7px 8px 10px;
+}
+
+.platform-rail-copy strong,
+.platform-rail-copy span,
+.platform-rail-copy small,
+.platform-rail-copy b {
+  display: block;
+  text-align: left;
+}
+
+.platform-rail-copy strong {
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.platform-rail-copy span {
+  margin-top: 2px;
+  color: #93c5fd;
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.platform-rail-copy small {
+  margin-top: 7px;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.platform-rail-copy b {
+  width: fit-content;
+  margin-top: 3px;
+  padding: 3px 6px;
+  border: 1px solid #60a5fa;
+  border-radius: 999px;
+  background: #0b4b91;
+  color: #fff;
+  font-size: 0.55rem;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.platform-rail-nav {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+}
+
+.platform-rail-nav a,
+.platform-rail-nav button {
+  width: 100%;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.platform-rail-nav a:hover,
+.platform-rail-nav button:hover,
+.platform-rail-nav a.active,
+.platform-rail-nav button.active {
+  color: #fff;
+  background: linear-gradient(90deg, #2873d8 0%, #145eb8 100%);
+  box-shadow: none;
+}
+
+.platform-rail-nav .rail-icon {
+  flex: 0 0 14px;
+  width: 14px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.platform-rail-foot {
+  margin-top: auto;
+  width: 100%;
+  padding: 12px 6px 8px;
+}
+
+.platform-rail-partner {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border-radius: 6px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.platform-main {
+  min-width: 0;
+}
+
+@media (max-width: 980px) {
+  .platform-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .platform-rail {
+    display: none;
+  }
+}

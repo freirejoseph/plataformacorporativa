@@ -226,6 +226,7 @@ function renderDynamicContext(context) {
   setText("portalUserRole", user.cargo || roles[0]?.nombre || "Usuario");
   setText("portalHeroTitle", `Bienvenido, ${user.nombre || "usuario"}`);
   setText("portalHeroSubtitle", `${user.correo || ""} · contexto verificado`);
+  setText("portalVersion", `v${context.version || "0.3.0"} · Online`);
   setText("securityModeLabel", `Modo ${context.modo_seguridad || "local"}`);
   setText("portalCount", portals.length);
   setText("roleCount", roles.length);

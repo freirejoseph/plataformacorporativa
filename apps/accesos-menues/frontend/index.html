@@ -6,53 +6,45 @@
   <title>Accesos y Menues</title>
   <link rel="stylesheet" href="/assets/SKILL_ACCESOSMENUES.css">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/shared-ui/rail.css">
 </head>
 <body class="AccesosMenuesApp">
-  <div class="LayoutAccesosMenues">
-    <aside class="MenuLateralPrincipal">
-      <div class="BrandBlockSyspro">
-        <div class="BrandMarkSyspro">
-          <span class="BrandCube"></span>
-        </div>
-        <div class="BrandTextSyspro">
-          <div class="BrandTitleSyspro">SYSPRO<span>ERP</span></div>
-          <div class="BrandSubtitleSyspro">Simplifying your Success</div>
+  <div class="LayoutAccesosMenues platform-shell">
+    <aside class="platform-rail">
+      <div class="platform-rail-brand">
+        <picture class="platform-rail-picture">
+          <source srcset="/shared-ui/assets/pesa.webp" type="image/webp">
+          <img src="/shared-ui/assets/pesa.gif" alt="PESA">
+        </picture>
+        <div class="platform-rail-copy">
+          <strong>Accesos y Menús</strong>
+          <span>PLASTIEMPAQUES S.A.</span>
+          <small>Versión activa</small>
+          <b>v0.3.0 · Online</b>
         </div>
       </div>
 
-      <div class="MenuSeccionTitulo">INICIO</div>
-      <div class="MenuItem MenuDashboard activo"><span class="MenuItemIcon" aria-hidden="true">⌂</span>Dashboard</div>
+      <nav class="platform-rail-nav" aria-label="Administracion de accesos">
+        <a class="MenuItem MenuDashboard" href="/portal-corporativo/"><span class="rail-icon menu-item-icon" aria-hidden="true">⌂</span>Portal Corporativo</a>
+        <button class="MenuItem MenuUsuariosAccesos active" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">◫</span>Usuarios</button>
+        <button class="MenuItem MenuRolesPermisos" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">⚿</span>Roles y Permisos</button>
+        <button class="MenuItem MenuGruposSeguridad" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">⋔</span>Grupos</button>
+        <button class="MenuItem MenuPortalesModulos" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">▣</span>Portales y Modulos</button>
+        <button class="MenuItem MenuSeguridad" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">◈</span>Seguridad</button>
+        <button class="MenuItem MenuPoliticasAcceso" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">⌘</span>Politicas</button>
+        <button class="MenuItem MenuAuditoria" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">☰</span>Auditoria</button>
+        <button class="MenuItem MenuIntegraciones" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">⇄</span>Integraciones</button>
+        <button class="MenuItem MenuDocumentos" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">▤</span>Documentos</button>
+        <button class="MenuItem MenuParametrosGenerales" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">⚙</span>Parametros</button>
+        <button class="MenuItem MenuRespaldos" type="button"><span class="rail-icon menu-item-icon" aria-hidden="true">⟲</span>Respaldos</button>
+      </nav>
 
-      <div class="MenuSeccionTitulo">ADMINISTRACION</div>
-      <div class="MenuItem MenuUsuariosAccesos activo"><span class="MenuItemIcon" aria-hidden="true">◫</span>Usuarios y Accesos</div>
-      <div class="MenuItem MenuRolesPermisos"><span class="MenuItemIcon" aria-hidden="true">⚿</span>Roles y Permisos</div>
-      <div class="MenuItem MenuGruposSeguridad"><span class="MenuItemIcon" aria-hidden="true">⋔</span>Grupos</div>
-      <div class="MenuItem MenuPortalesModulos"><span class="MenuItemIcon" aria-hidden="true">▣</span>Portales y Modulos</div>
-      <div class="MenuItem MenuSeguridad"><span class="MenuItemIcon" aria-hidden="true">◈</span>Seguridad</div>
-      <div class="MenuItem MenuPoliticasAcceso"><span class="MenuItemIcon" aria-hidden="true">⌘</span>Politicas de Acceso</div>
-      <div class="MenuItem MenuAuditoria"><span class="MenuItemIcon" aria-hidden="true">☰</span>Auditoria</div>
-
-      <div class="MenuSeccionTitulo">MODULOS DEL SISTEMA</div>
-      <div class="MenuItem MenuModuloSysproERP"><span class="MenuItemIcon" aria-hidden="true">▣</span>SYSPRO ERP</div>
-      <div class="MenuItem MenuModuloOdooRRHH"><span class="MenuItemIcon" aria-hidden="true">odoo</span>Odoo RRHH</div>
-      <div class="MenuItem MenuTablerosInteractivos"><span class="MenuItemIcon" aria-hidden="true">◌</span>Tableros Interactivos</div>
-      <div class="MenuItem MenuIntegraciones"><span class="MenuItemIcon" aria-hidden="true">⇄</span>Integraciones</div>
-      <div class="MenuItem MenuDocumentos"><span class="MenuItemIcon" aria-hidden="true">▤</span>Documentos</div>
-
-      <div class="MenuSeccionTitulo">CONFIGURACION</div>
-      <div class="MenuItem MenuParametrosGenerales"><span class="MenuItemIcon" aria-hidden="true">⚙</span>Parametros Generales</div>
-      <div class="MenuItem MenuNotificaciones"><span class="MenuItemIcon" aria-hidden="true">⚐</span>Notificaciones</div>
-      <div class="MenuItem MenuRespaldos"><span class="MenuItemIcon" aria-hidden="true">⟲</span>Respaldo y Recuperacion</div>
-      <div class="MenuItem MenuLicencias"><span class="MenuItemIcon" aria-hidden="true">⌁</span>Licencias</div>
-
-      <div class="LogoPesaModulo">
-        <img class="PesaLogoImage" src="/assets/logo-pesa.svg" alt="PESA">
-        <div class="PesaBrand">PESA</div>
+      <div class="platform-rail-foot">
+        <img class="platform-rail-partner" src="/shared-ui/assets/accesos-digitales.webp" alt="Accesos Digitales">
       </div>
-      <button class="BotonCerrarSesion" type="button" id="openLoginBtn">Cerrar sesion</button>
     </aside>
 
-    <section class="PanelContenidoPrincipal">
+    <section class="PanelContenidoPrincipal platform-main">
       <header class="HeaderAdministracionAccesos">
         <div class="HeaderBranding">
           <div class="TituloAdministracionAccesos">Administracion de Usuarios y Accesos</div>
@@ -62,6 +54,7 @@
           <input class="BuscadorGlobalAccesos" id="globalSearch" type="search" placeholder="Buscar usuarios, roles, portales, permisos..." autocomplete="off">
         </div>
         <div class="HeaderAccionesUsuario">
+          <button class="HeaderIconButton" id="openLoginBtn" type="button" aria-label="Cerrar sesion" title="Cerrar sesion">⏻</button>
           <button class="HeaderIconButton" id="notificationsBtn" type="button" aria-label="Notificaciones">🔔<span class="BadgeNotificaciones">8</span></button>
           <button class="HeaderIconButton" id="securityBtn" type="button" aria-label="Seguridad">🛡</button>
           <button class="HeaderIconButton" type="button" aria-label="Ayuda">?</button>

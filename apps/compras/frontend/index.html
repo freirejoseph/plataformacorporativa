@@ -5,20 +5,46 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tablero de Compras</title>
     <link rel="stylesheet" href="/apps/compras/frontend/styles.css" />
+    <link rel="stylesheet" href="/shared-ui/rail.css" />
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <span class="eyebrow">Plataforma Corporativa</span>
-        <h1>Tablero de Compras</h1>
-      </div>
-      <nav>
-        <a href="/portal-corporativo/">Portal</a>
-        <button id="logoutButton" type="button">Cerrar sesion</button>
-      </nav>
-    </header>
+    <div class="platform-shell">
+      <aside class="platform-rail">
+        <div class="platform-rail-brand">
+          <picture class="platform-rail-picture">
+            <source srcset="/shared-ui/assets/pesa.webp" type="image/webp">
+            <img src="/shared-ui/assets/pesa.gif" alt="PESA">
+          </picture>
+          <div class="platform-rail-copy">
+            <strong>Compras</strong>
+            <span>PLASTIEMPAQUES S.A.</span>
+            <small>Versión activa</small>
+            <b>v0.3.0 · Online</b>
+          </div>
+        </div>
+        <nav class="platform-rail-nav" aria-label="Navegacion de compras">
+          <a href="/portal-corporativo/"><span class="rail-icon" aria-hidden="true">⌂</span>Portal Corporativo</a>
+          <a class="active" href="/apps/compras/frontend/index.html" aria-current="page"><span class="rail-icon" aria-hidden="true">▣</span>Compras</a>
+          <a href="/apps/accesos-menues/frontend/index.html"><span class="rail-icon" aria-hidden="true">◫</span>Usuarios y Accesos</a>
+        </nav>
+        <div class="platform-rail-foot">
+          <img class="platform-rail-partner" src="/shared-ui/assets/accesos-digitales.webp" alt="Accesos Digitales">
+        </div>
+      </aside>
 
-    <main>
+      <div class="platform-main">
+        <header class="topbar">
+          <div>
+            <span class="eyebrow">Plataforma Corporativa</span>
+            <h1>Tablero de Compras</h1>
+          </div>
+          <nav>
+            <a href="/portal-corporativo/">Portal</a>
+            <button id="logoutButton" type="button">Cerrar sesion</button>
+          </nav>
+        </header>
+
+        <main>
       <section class="summary" aria-label="Resumen de compras">
         <article><span>Proveedores activos</span><strong id="supplierCount">-</strong></article>
         <article><span>Ordenes totales</span><strong id="orderCount">-</strong></article>
@@ -72,7 +98,9 @@
           </div>
         </article>
       </section>
-    </main>
+        </main>
+      </div>
+    </div>
 
     <script src="/apps/compras/frontend/app.js"></script>
   </body>
