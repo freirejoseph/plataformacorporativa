@@ -635,21 +635,21 @@ for _model in (
 
 
 ROLE_PORTAL_PRIORITY = {
-    "SUPER_ADMIN": "SYSPRO ERP",
+    "SUPER_ADMIN": "Plataforma Corporativa",
     "ADMIN": "Plataforma Corporativa",
     "GERENTE": "Plataforma Corporativa",
-    "CONTADOR": "Odoo RRHH",
+    "CONTADOR": "Plataforma Corporativa",
     "BASICO": "Plataforma Corporativa",
-    "INVITADO": "Portal Reportes",
+    "INVITADO": "Plataforma Corporativa",
 }
 
 ROLE_NAME_PRIORITY = {
-    "Super Administrador": "SYSPRO ERP",
+    "Super Administrador": "Plataforma Corporativa",
     "Administrador": "Plataforma Corporativa",
     "Gerente": "Plataforma Corporativa",
-    "Contador": "Odoo RRHH",
+    "Contador": "Plataforma Corporativa",
     "Usuario Basico": "Plataforma Corporativa",
-    "Invitado": "Portal Reportes",
+    "Invitado": "Plataforma Corporativa",
 }
 
 
