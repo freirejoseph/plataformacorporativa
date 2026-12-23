@@ -117,18 +117,24 @@ def is_allowed_email_domain(email: str) -> bool:
 
 
 def provision_master_admin(conn: sqlite3.Connection) -> None:
+    username = SETTINGS.master_user.strip().lower()
     email = SETTINGS.master_admin_email.strip().lower()
-    password = SETTINGS.master_admin_password
-    if not email and not password:
+    password = SETTINGS.master_password or SETTINGS.master_admin_password
+    if not username and not email and not password:
         return
-    if not email or not password:
-        raise RuntimeError("MASTER_ADMIN_EMAIL y MASTER_ADMIN_PASSWORD deben configurarse juntos.")
-    if "@" not in email or "." not in email or len(password) < 8:
+    if not password or (not username and not email):
+        raise RuntimeError("Configura master_user/master_password o el correo de administrador.")
+    if len(password) < 8:
+        raise RuntimeError("La contrasena master debe tener al menos 8 caracteres.")
+    if username and (
+        len(username) < 3 or not all(char.isalnum() or char in "._-" for char in username)
+    ):
         raise RuntimeError(
-            "Las credenciales MASTER_ADMIN no son validas; usa un correo valido y "
-            "una contrasena de al menos 8 caracteres."
+            "master_user debe tener al menos 3 caracteres alfanumericos, punto, guion o guion bajo."
         )
-    if not is_allowed_email_domain(email):
+    if email and ("@" not in email or "." not in email):
+        raise RuntimeError("MASTER_ADMIN_EMAIL no es un correo valido.")
+    if email and not is_allowed_email_domain(email):
         raise RuntimeError("MASTER_ADMIN_EMAIL no pertenece a AUTH_ALLOWED_EMAIL_DOMAINS.")
 
     now = now_iso()
@@ -146,34 +152,48 @@ def provision_master_admin(conn: sqlite3.Connection) -> None:
             """)
         role_id = int(cursor.lastrowid)
 
-    user_row = conn.execute(
-        "SELECT id FROM usuarios WHERE lower(correo) = lower(?) LIMIT 1",
-        (email,),
-    ).fetchone()
+    user_row = None
+    if username:
+        user_row = conn.execute(
+            "SELECT id, correo FROM usuarios WHERE lower(usuario_login) = lower(?) LIMIT 1",
+            (username,),
+        ).fetchone()
+    if user_row is None and email:
+        user_row = conn.execute(
+            "SELECT id, correo FROM usuarios WHERE lower(correo) = lower(?) LIMIT 1",
+            (email,),
+        ).fetchone()
     password_hash = hash_password(password)
     if user_row:
         user_id = int(user_row["id"])
         conn.execute(
             """
             UPDATE usuarios
-            SET nombre = ?, cargo = 'Administrador Master',
+            SET usuario_login = ?, nombre = ?, cargo = 'Administrador Master',
                 password_hash = ?, estado = 'ACTIVO'
             WHERE id = ?
             """,
-            (SETTINGS.master_admin_name, password_hash, user_id),
+            (
+                username or None,
+                SETTINGS.master_admin_name,
+                password_hash,
+                user_id,
+            ),
         )
     else:
+        account_email = email or f"{username}@master.local"
         cursor = conn.execute(
             """
             INSERT INTO usuarios (
-              nombre, correo, password_hash, cargo, estado, avatar_url,
+              usuario_login, nombre, correo, password_hash, cargo, estado, avatar_url,
               fecha_creacion, ultimo_acceso
             )
-            VALUES (?, ?, ?, 'Administrador Master', 'ACTIVO', NULL, ?, NULL)
+            VALUES (?, ?, ?, ?, 'Administrador Master', 'ACTIVO', NULL, ?, NULL)
             """,
             (
+                username or None,
                 SETTINGS.master_admin_name,
-                email,
+                account_email,
                 password_hash,
                 now,
             ),
@@ -238,7 +258,21 @@ def bootstrap_database() -> None:
     if not SCHEMA_PATH.exists():
         return
     with database_connection() as conn:
+        existing_tables = {
+            str(row["name"])
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        if "usuarios" in existing_tables and "usuario_login" not in table_columns(conn, "usuarios"):
+            conn.execute("ALTER TABLE usuarios ADD COLUMN usuario_login TEXT")
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        ensure_column(conn, "usuarios", "usuario_login", "TEXT")
+        conn.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_login
+            ON usuarios(usuario_login)
+            WHERE usuario_login IS NOT NULL
+            """)
         ensure_column(conn, "usuarios", "password_hash", "TEXT")
         ensure_column(conn, "sesiones", "token", "TEXT")
         ensure_column(conn, "sesiones", "csrf_token", "TEXT")
@@ -481,7 +515,8 @@ def get_session_by_token(token: str) -> dict[str, Any] | None:
 
 
 class LoginPayload(BaseModel):
-    correo: str = Field(min_length=5, max_length=120)
+    usuario: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    correo: Optional[str] = Field(default=None, min_length=5, max_length=120)
     password: str = Field(min_length=6, max_length=128)
 
 
@@ -1298,6 +1333,7 @@ def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
     role_name = roles[0]["nombre"] if roles else "Sin rol"
     return {
         "id": row["id"],
+        "usuario_login": row.get("usuario_login"),
         "nombre": row["nombre"],
         "correo": row["correo"],
         "cargo": row.get("cargo") or "",
@@ -1314,7 +1350,8 @@ def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
 
 def list_users() -> list[dict[str, Any]]:
     rows = fetch_all("""
-        SELECT id, nombre, correo, cargo, estado, avatar_url, fecha_creacion, ultimo_acceso
+        SELECT id, usuario_login, nombre, correo, cargo, estado, avatar_url,
+               fecha_creacion, ultimo_acceso
         FROM usuarios
         ORDER BY id
         """)
@@ -1749,7 +1786,8 @@ def unique_email_exists(correo: str, usuario_id: int | None = None) -> bool:
 def get_user_by_id(usuario_id: int) -> dict[str, Any] | None:
     return fetch_one(
         """
-        SELECT id, nombre, correo, cargo, estado, avatar_url, fecha_creacion, ultimo_acceso, password_hash
+        SELECT id, usuario_login, nombre, correo, cargo, estado, avatar_url,
+               fecha_creacion, ultimo_acceso, password_hash
         FROM usuarios
         WHERE id = ?
         """,
@@ -1884,14 +1922,28 @@ def login(
     request: Request,
     response: Response,
 ) -> dict[str, Any]:
-    rate_key = login_attempt_key(payload.correo, request)
+    identifier = (payload.usuario or payload.correo or "").strip()
+    rate_key = login_attempt_key(identifier, request)
     enforce_login_rate_limit(rate_key)
-    if not is_allowed_email_domain(payload.correo):
+    if not identifier:
+        register_login_failure(rate_key)
+        raise HTTPException(status_code=401, detail="Credenciales invalidas.")
+    if "@" in identifier and not is_allowed_email_domain(identifier):
         register_login_failure(rate_key)
         raise HTTPException(status_code=401, detail="Credenciales invalidas.")
     user_row = fetch_one(
-        "SELECT id FROM usuarios WHERE lower(correo) = lower(?) LIMIT 1",
-        (payload.correo.strip(),),
+        """
+        SELECT id
+        FROM usuarios
+        WHERE lower(COALESCE(usuario_login, '')) = lower(?)
+           OR lower(correo) = lower(?)
+        ORDER BY CASE
+          WHEN lower(COALESCE(usuario_login, '')) = lower(?) THEN 0
+          ELSE 1
+        END
+        LIMIT 1
+        """,
+        (identifier, identifier, identifier),
     )
     user = get_user_by_id(int(user_row["id"])) if user_row else None
     if user is None or normalize_estado(user["estado"]) != "ACTIVO":
@@ -1961,6 +2013,7 @@ def login(
     set_session_cookies(response, token, csrf_token)
     return {
         "usuario_id": user["id"],
+        "usuario_login": user.get("usuario_login"),
         "nombre": user["nombre"],
         "correo": user["correo"],
         "roles": [role["nombre"] for role in roles],
@@ -1998,6 +2051,7 @@ def current_session(
     roles = get_user_roles(int(session["usuario_id"]))
     return {
         "usuario_id": session["usuario_id"],
+        "usuario_login": user.get("usuario_login"),
         "nombre": session["nombre"],
         "correo": session["correo"],
         "cargo": user.get("cargo") or "",

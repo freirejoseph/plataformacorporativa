@@ -101,33 +101,37 @@ def test_master_admin_environment_provisions_super_admin(
             module.SETTINGS,
             seed_demo_data=False,
             master_admin_name="Master QA",
-            master_admin_email="master.qa@empresa.com",
-            master_admin_password="MasterPassword123!",
+            master_user="adminqa",
+            master_password="MasterPassword123!",
+            master_admin_email="",
+            master_admin_password="",
         ),
     )
     module.DB_PATH = tmp_path / "master.sqlite"
+    module.ACCESS_DW_PATH = tmp_path / "master_access_dw.sqlite"
     module.bootstrap_database()
     test_client = TestClient(module.app)
 
     login_response = test_client.post(
         "/api/auth/login",
         json={
-            "correo": "master.qa@empresa.com",
+            "usuario": "adminqa",
             "password": "MasterPassword123!",
         },
     )
     assert login_response.status_code == 200
     user = module.fetch_one(
         """
-        SELECT u.id, u.estado, r.codigo AS rol
+        SELECT u.id, u.usuario_login, u.estado, r.codigo AS rol
         FROM usuarios u
         JOIN usuarios_roles ur ON ur.usuario_id = u.id
         JOIN roles r ON r.id = ur.rol_id
-        WHERE u.correo = ?
+        WHERE u.usuario_login = ?
         """,
-        ("master.qa@empresa.com",),
+        ("adminqa",),
     )
     assert user and user["estado"] == "ACTIVO"
+    assert user["usuario_login"] == "adminqa"
     assert user["rol"] == "SUPER_ADMIN"
     context = test_client.get("/api/portal/contexto")
     assert context.status_code == 200
@@ -599,7 +603,22 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     assert root.headers["location"] == "/portal-corporativo/"
     assert client.get("/portal-corporativo/").status_code == 200
     assert client.get("/portal-corporativo/styles.css").status_code == 200
-    assert client.get("/portal-corporativo/assets/SKILLPortalCorporativo.css").status_code == 200
+    assert "/shared-ui/rail.css" in client.get("/portal-corporativo/index.html").text
+    for image in (
+        "ventas.svg",
+        "compras.svg",
+        "rrhh.svg",
+        "finanzas.svg",
+        "produccion.svg",
+    ):
+        assert client.get(f"/portal-corporativo/assets/modules/{image}").status_code == 200
+    portal_script = client.get("/portal-corporativo/app.js").text
+    assert 'title: "Ventas"' in portal_script
+    assert 'title: "Compras"' in portal_script
+    assert 'title: "RRHH"' in portal_script
+    assert 'title: "Finanzas"' in portal_script
+    assert 'title: "Manufactura"' in portal_script
+    assert "SysproMOM · Management of Manufacturing" in portal_script
     assert client.get("/shared-ui/rail.css").status_code == 200
     assert client.get("/shared-ui/assets/pesa.gif").status_code == 200
     assert client.get("/shared-ui/assets/accesos-digitales.webp").status_code == 200

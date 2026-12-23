@@ -2,6 +2,7 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS usuarios (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  usuario_login TEXT,
   nombre TEXT NOT NULL,
   correo TEXT NOT NULL UNIQUE,
   password_hash TEXT,
@@ -225,6 +226,9 @@ CREATE INDEX IF NOT EXISTS idx_usuarios_roles_rol_id ON usuarios_roles(rol_id);
 CREATE INDEX IF NOT EXISTS idx_usuarios_grupos_grupo_id ON usuarios_grupos(grupo_id);
 CREATE INDEX IF NOT EXISTS idx_sesiones_usuario_id ON sesiones(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_sesiones_token ON sesiones(token);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_login
+  ON usuarios(usuario_login)
+  WHERE usuario_login IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_launch_tickets_expiry
   ON portal_launch_tickets(expires_at, consumed_at);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_proveedor ON compras_ordenes(proveedor_id);

@@ -8,56 +8,42 @@
     <link rel="stylesheet" href="/shared-ui/rail.css" />
   </head>
   <body>
-    <div class="portal-corporativo-preview platform-shell">
-      <aside class="portal-sidebar preview-sidebar platform-rail">
-        <div class="preview-sidebar-brand platform-rail-brand">
-          <picture class="preview-brand-pesa platform-rail-picture">
+    <div class="portal-corporativo-page platform-shell">
+      <aside class="portal-sidebar platform-rail">
+        <div class="platform-rail-brand">
+          <picture class="platform-rail-picture">
             <img src="/shared-ui/assets/pesa.gif" alt="PESA">
           </picture>
-          <div class="preview-sidebar-copy platform-rail-copy">
+          <div class="platform-rail-copy">
             <strong>Portal Corporativo</strong>
             <span>PLASTIEMPAQUES S.A.</span>
-            <small>Versión activa</small>
+            <small>Version activa</small>
             <b id="portalVersion">v0.3.0 · Online</b>
           </div>
         </div>
 
-        <nav class="preview-nav platform-rail-nav" id="portalNav" aria-label="Navegacion principal">
+        <nav class="platform-rail-nav" id="portalNav" aria-label="Modulos corporativos">
           <a class="active" href="/portal-corporativo/">Inicio</a>
         </nav>
 
-        <div class="preview-sidebar-foot platform-rail-foot">
-          <img class="preview-launch-logo platform-rail-partner" src="/shared-ui/assets/accesos-digitales.webp" alt="Accesos Digitales">
+        <div class="platform-rail-foot">
+          <img class="platform-rail-partner" src="/shared-ui/assets/accesos-digitales.webp" alt="Accesos Digitales">
         </div>
       </aside>
 
-      <section class="preview-content">
+      <section class="platform-main portal-content">
         <header class="portal-header">
-          <div class="portal-header-left">
-            <button class="portal-menu-toggle" type="button" aria-label="Abrir menu">
-              <span></span>
-              <span></span>
-              <span></span>
-            </button>
-            <div class="portal-brand">
-              <img class="portal-brand-mark" src="assets/brand-portal-corporativo.svg" alt="Plataforma Corporativa">
-              <div class="portal-brand-title">
-                <strong>Plataforma Corporativa</strong>
-                <span id="portalWelcome">Integrando acceso, operacion y analitica</span>
-              </div>
+          <div class="portal-brand">
+            <img class="portal-brand-mark" src="assets/brand-portal-corporativo.svg" alt="Plataforma Corporativa">
+            <div>
+              <strong>Plataforma Corporativa</strong>
+              <span id="portalWelcome">Validando sesion...</span>
             </div>
           </div>
-
-          <div class="portal-search">
-            <input id="search" type="search" placeholder="Buscar modulos, reportes, documentos, usuarios..." />
-          </div>
-
-          <div class="portal-toolbar">
-            <button class="portal-toolbar-icon" type="button" aria-label="Notificaciones">0</button>
-            <button class="portal-toolbar-icon" type="button" aria-label="Ayuda">?</button>
-            <button class="portal-toolbar-icon" type="button" aria-label="Tema">☼</button>
-            <div class="preview-user">
-              <img src="assets/avatar-joseph.svg" alt="Usuario" />
+          <div class="portal-user-tools">
+            <button id="adminAccessButton" class="admin-access-button" type="button" title="Accesos y Menues" hidden>Administracion</button>
+            <div class="portal-user">
+              <img src="assets/avatar-joseph.svg" alt="Usuario">
               <div>
                 <strong id="portalUserName">Sin sesion</strong>
                 <span id="portalUserRole">Acceso restringido</span>
@@ -66,221 +52,38 @@
           </div>
         </header>
 
-        <main class="portal-dashboard">
+        <main class="portal-main">
           <section class="portal-hero">
-            <div class="portal-hero-copy">
-              <h1 id="portalHeroTitle">Portal Corporativo</h1>
-              <p>Entrada autenticada de la plataforma</p>
-              <span id="portalHeroSubtitle">Los accesos se muestran segun tus permisos.</span>
+            <div>
+              <span class="portal-eyebrow">ENTRADA AUTENTICADA</span>
+              <h1 id="portalHeroTitle">Dashboards corporativos</h1>
+              <p id="portalHeroSubtitle">Accesos resueltos desde tu perfil y permisos vigentes.</p>
             </div>
-
-            <div class="portal-hero-badges" id="portalHeroBadges">
-              <article class="portal-hero-badge">
-                <img src="assets/brand-portal-corporativo.svg" alt="" />
-                <div>
-                  <strong>SECURITY-AI</strong>
-                  <span id="securityModeLabel">Modo local</span>
-                </div>
-              </article>
-            </div>
-          </section>
-
-          <section class="portal-kpi-grid">
-            <article class="portal-kpi-card">
-              <h4>Portales autorizados</h4>
-              <div class="value" id="portalCount">0</div>
-              <div class="meta">Segun tu contexto actual</div>
-              <div class="trend" id="securityModeTrend">Contexto pendiente</div>
-            </article>
-            <article class="portal-kpi-card">
-              <h4>Roles activos</h4>
-              <div class="value" id="roleCount">0</div>
-              <div class="meta">Asignados a la sesion</div>
-              <div class="trend">Control de acceso</div>
-            </article>
-            <article class="portal-kpi-card">
-              <h4>Grupos</h4>
-              <div class="value" id="groupCount">0</div>
-              <div class="meta">Pertenencia actual</div>
-              <div class="trend">Contexto verificado</div>
-            </article>
-            <article class="portal-kpi-card">
-              <h4>Estado de sesion</h4>
-              <div class="value" id="sessionStateValue">Sin sesion</div>
-              <div class="meta">Cookie HttpOnly</div>
-              <div class="trend" id="sessionStateTrend">Pendiente de autenticar</div>
-            </article>
-            <article class="portal-kpi-card">
-              <h4>Integraciones activas</h4>
-              <div class="value">0</div>
-              <div class="meta">Sin fuentes productivas configuradas</div>
-              <div class="trend">Estado honesto del sistema</div>
-            </article>
-            <article class="portal-kpi-card">
-              <h4>Fecha y Hora</h4>
-              <div class="value" id="clock" aria-live="polite">--:--</div>
-              <div class="meta" id="date">--</div>
-              <div class="trend" id="sessionStatus">Hora local</div>
-            </article>
-          </section>
-
-          <section class="portal-layout">
-            <div class="portal-layout-main">
-              <article class="portal-panel portal-table-panel">
-                <div class="portal-panel-header">
-                  <div>
-                    <h2 class="portal-panel-title">Accesos rapidos a modulos</h2>
-                    <div class="portal-panel-subtitle">Portales y tableros principales autorizados</div>
-                  </div>
-                  <span class="portal-pill">Disponible</span>
-                </div>
-                <div class="preview-module-grid" id="portalModules">
-                  <div class="portal-alert neutral">
-                    <strong>Cargando accesos</strong>
-                    <span>Verificando la sesion y los permisos vigentes.</span>
-                  </div>
-                </div>
-              </article>
-
-              <article class="portal-panel portal-table-panel">
-                <div class="portal-panel-header">
-                  <div>
-                    <h2 class="portal-panel-title">Fuentes productivas</h2>
-                    <div class="portal-panel-subtitle">Disponibilidad declarada por el backend</div>
-                  </div>
-                  <span class="portal-pill">Hoy</span>
-                </div>
-                <div class="portal-charts-grid" id="portalSourcesGrid">
-                  <div class="portal-chart-card">
-                    <strong>SYSPRO ERP</strong>
-                    <span>No configurado</span>
-                  </div>
-                  <div class="portal-chart-card">
-                    <strong>Odoo RRHH</strong>
-                    <span>No configurado</span>
-                  </div>
-                  <div class="portal-chart-card portal-donut-card">
-                    <strong>Tableros interactivos</strong>
-                    <div class="portal-donut">
-                      <span>0</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article class="portal-panel portal-table-panel">
-                <div class="portal-panel-header">
-                  <div>
-                    <h2 class="portal-panel-title">Usuarios y accesos</h2>
-                    <div class="portal-panel-subtitle">Resumen de permisos y sesiones visibles</div>
-                  </div>
-                  <a href="#" class="portal-link">Gestionar</a>
-                </div>
-                <div class="portal-access-summary">
-                  <div class="portal-mini-card">
-                    <span>Usuarios activos</span>
-                    <strong id="activeUsersStat">-</strong>
-                  </div>
-                  <div class="portal-mini-card">
-                    <span>Conexiones hoy</span>
-                    <strong id="sessionsStat">-</strong>
-                  </div>
-                  <div class="portal-mini-card portal-mini-card-chart">
-                    <span>Accesos</span>
-                    <strong id="optionsStat">-</strong>
-                  </div>
-                </div>
-              </article>
-            </div>
-
-            <aside class="portal-layout-aside">
-              <article class="portal-panel portal-side-panel">
-                <div class="portal-panel-header">
-                  <div>
-                    <h2 class="portal-panel-title">Alertas importantes</h2>
-                    <div class="portal-panel-subtitle">Visibilidad ejecutiva del dia</div>
-                  </div>
-                  <a href="#" class="portal-link">Ver todas</a>
-                </div>
-                <div class="portal-alert-list" id="portalNotifications">
-                  <div class="portal-alert neutral">
-                    <strong>Sin sesion validada</strong>
-                    <span>Inicia sesion para consultar tus accesos.</span>
-                  </div>
-                </div>
-              </article>
-
-              <article class="portal-panel portal-side-panel">
-                <div class="portal-panel-header">
-                  <div>
-                    <h2 class="portal-panel-title">Estado del sistema</h2>
-                    <div class="portal-panel-subtitle">Portales y servicios conectados</div>
-                  </div>
-                </div>
-                <div class="preview-status-stack" id="portalStatusStack">
-                  <div><strong>Plataforma</strong><span>Consultando</span></div>
-                </div>
-                <div class="portal-integration-list" id="portalSecurityList">
-                  <div><strong>Autenticacion local</strong><span>PENDIENTE</span></div>
-                </div>
-              </article>
-
-              <article class="portal-panel portal-side-panel">
-                <div class="portal-panel-header">
-                  <div>
-                    <h2 class="portal-panel-title">Usuarios y accesos</h2>
-                    <div class="portal-panel-subtitle">Visibilidad por perfil</div>
-                  </div>
-                </div>
-                <div class="portal-user-kpis">
-                  <div class="portal-mini-card">
-                    <span>Usuarios activos</span>
-                    <strong id="contextOptionsCount">-</strong>
-                  </div>
-                  <div class="portal-mini-card">
-                    <span>Conexiones hoy</span>
-                    <strong id="contextRolesCount">-</strong>
-                  </div>
-                </div>
-                <div class="portal-role-list" id="portalRoles">
-                  <span class="portal-tag">Sin sesion</span>
-                </div>
-                <div class="portal-access-donut">
-                  <span id="portalDonutCount">0</span>
-                  <small>Permisos</small>
-                </div>
-                <div class="portal-actions preview-actions" id="portalQuickActions">
-                <button class="portal-action" type="button" id="portalLoginAction">Iniciar sesion</button>
-                </div>
-              </article>
-            </aside>
-          </section>
-
-          <section class="portal-bottom-grid preview-bottom-grid">
-            <article class="portal-footer-card">
-              <h3>Accesos rapidos</h3>
-              <div class="portal-actions preview-actions" id="portalBottomActions">
-                <button class="portal-action" type="button" id="portalBottomLogin">Iniciar sesion</button>
+            <div class="portal-session-badge">
+              <span id="securityModeDot"></span>
+              <div>
+                <small>Contexto de acceso</small>
+                <strong id="securityModeLabel">Validando</strong>
               </div>
-            </article>
+            </div>
+          </section>
 
-            <article class="portal-footer-card">
-              <h3>Estructura de carpetas</h3>
-              <div class="preview-tree" id="portalTree">
-                <div class="tree-node root">plataformacorporativa</div>
-                <div class="tree-node">docs</div>
-                <div class="tree-node indent">SKILLS_INDEX.md</div>
-                <div class="tree-node indent">SKILLPortalCorporativo.md</div>
-                <div class="tree-node indent">SKILL_accesos-menues.md</div>
-                <div class="tree-node">apps</div>
-                <div class="tree-node indent">portal-corporativo</div>
-                <div class="tree-node indent">accesos-menues</div>
+          <section class="module-board" aria-labelledby="moduleBoardTitle">
+            <div class="module-board-header">
+              <div>
+                <h2 id="moduleBoardTitle">Dashboards de modulos</h2>
+                <p>Ventas, Compras, RRHH, Finanzas y Manufactura.</p>
               </div>
-            </article>
+              <span class="module-board-count" id="moduleCount">0 modulos</span>
+            </div>
+            <div class="module-board-grid" id="portalModules">
+              <div class="module-loading">Cargando accesos autorizados...</div>
+            </div>
           </section>
         </main>
       </section>
     </div>
+
     <script src="app.js"></script>
   </body>
 </html>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-label="RRHH">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#143456"/><stop offset="1" stop-color="#071529"/></linearGradient>
+    <linearGradient id="person" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#55b9ff"/><stop offset="1" stop-color="#2d66c8"/></linearGradient>
+  </defs>
+  <rect width="640" height="320" rx="28" fill="url(#bg)"/>
+  <g opacity=".14" fill="#52d9c5"><circle cx="90" cy="60" r="70"/><circle cx="570" cy="270" r="95"/></g>
+  <g fill="url(#person)"><circle cx="220" cy="108" r="42"/><path d="M145 250C145 194 170 164 220 164C270 164 295 194 295 250Z"/></g>
+  <g fill="#44cdbb"><circle cx="420" cy="122" r="34"/><path d="M358 250C358 202 379 178 420 178C461 178 482 202 482 250Z"/></g>
+  <g fill="#ffbd59"><circle cx="320" cy="84" r="30"/><path d="M269 250C269 210 286 190 320 190C354 190 371 210 371 250Z"/></g>
+  <rect x="92" y="48" width="456" height="224" rx="26" fill="none" stroke="#8bc7ff" stroke-opacity=".32" stroke-width="3"/>
+</svg>

@@ -22,6 +22,8 @@ class PlatformSettings:
     cookie_secure: bool = False
     seed_demo_data: bool = True
     master_admin_name: str = "Administrador Master"
+    master_user: str = ""
+    master_password: str = field(default="", repr=False)
     master_admin_email: str = ""
     master_admin_password: str = field(default="", repr=False)
     allowed_email_domains: str = ""
@@ -69,6 +71,8 @@ def load_settings(root_dir: Path | None = None) -> PlatformSettings:
         seed_demo_data=str(values.get("SEED_DEMO_DATA", default_seed)).lower() == "true",
         master_admin_name=str(values.get("MASTER_ADMIN_NAME", "Administrador Master")).strip()
         or "Administrador Master",
+        master_user=str(values.get("master_user", values.get("MASTER_USER", ""))).strip().lower(),
+        master_password=str(values.get("master_password", values.get("MASTER_PASSWORD", ""))),
         master_admin_email=str(values.get("MASTER_ADMIN_EMAIL", "")).strip().lower(),
         master_admin_password=str(values.get("MASTER_ADMIN_PASSWORD", "")),
         allowed_email_domains=str(values.get("AUTH_ALLOWED_EMAIL_DOMAINS", "")).strip().lower(),

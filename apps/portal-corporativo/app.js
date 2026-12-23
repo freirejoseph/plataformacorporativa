@@ -1,17 +1,43 @@
 const LOGIN_URL =
   "/apps/accesos-menues/frontend/index.html?return_to=%2Fportal-corporativo%2F";
+const ACCESS_ADMIN_URL = "/apps/accesos-menues/frontend/index.html";
 
-const clock = document.getElementById("clock");
-const date = document.getElementById("date");
+const FUNCTIONAL_MODULES = [
+  {
+    code: "COMERCIALIA",
+    title: "Ventas",
+    description: "Gestion comercial, clientes, presupuesto y desempeno de ventas.",
+    image: "assets/modules/ventas.svg",
+  },
+  {
+    code: "COMPRAS",
+    title: "Compras",
+    description: "Proveedores, ordenes, aprobaciones y recepciones.",
+    image: "assets/modules/compras.svg",
+  },
+  {
+    code: "RRHH_SIMULACION",
+    title: "RRHH",
+    description: "Empleados, nomina, marcacion y planificacion de personal.",
+    image: "assets/modules/rrhh.svg",
+  },
+  {
+    code: "BG_PYG",
+    title: "Finanzas",
+    description: "Balance, resultados, costos y desempeno financiero.",
+    image: "assets/modules/finanzas.svg",
+  },
+  {
+    code: "SYSPROMOM",
+    title: "Manufactura",
+    description: "SysproMOM · Management of Manufacturing.",
+    image: "assets/modules/produccion.svg",
+  },
+];
+
 const modulesGrid = document.getElementById("portalModules");
-const notificationsList = document.getElementById("portalNotifications");
-const quickActions = document.getElementById("portalQuickActions");
-const bottomActions = document.getElementById("portalBottomActions");
-const statusStack = document.getElementById("portalStatusStack");
-const securityList = document.getElementById("portalSecurityList");
 const nav = document.getElementById("portalNav");
-const launchStatus = document.getElementById("portalLaunchStatus");
-const primaryLaunch = document.querySelector('[data-target="accesos-menues"]');
+const adminButton = document.getElementById("adminAccessButton");
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -61,97 +87,7 @@ async function fetchJson(url, options = {}) {
   return response.json();
 }
 
-function renderClock() {
-  const now = new Date();
-  setText("clock", now.toLocaleTimeString("es-EC", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }));
-  setText("date", now.toLocaleDateString("es-EC", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }));
-}
-
-function showLoginAction() {
-  window.location.assign(LOGIN_URL);
-}
-
-function renderUnauthenticated() {
-  setText("portalWelcome", "Tu centro de acceso a portales corporativos");
-  setText("portalUserName", "Sin sesion");
-  setText("portalUserRole", "Acceso restringido");
-  setText("portalHeroTitle", "Portal Corporativo");
-  setText("portalHeroSubtitle", "Inicia sesion para consultar los accesos que tienes autorizados.");
-  setText("securityModeLabel", "Sesion requerida");
-  setText("portalCount", "0");
-  setText("roleCount", "0");
-  setText("groupCount", "0");
-  setText("sessionStateValue", "Sin sesion");
-  setText("sessionStateTrend", "Pendiente de autenticar");
-  setText("securityModeTrend", "Contexto sin cargar");
-  setText("activeUsersStat", "-");
-  setText("sessionsStat", "-");
-  setText("optionsStat", "-");
-  setText("contextOptionsCount", "-");
-  setText("contextRolesCount", "-");
-  setText("portalDonutCount", "0");
-  setText("launchStatus", "Inicia sesion para abrir los portales autorizados.");
-
-  if (modulesGrid) {
-    modulesGrid.innerHTML = `
-      <button class="preview-module primary" type="button" data-login-url="${LOGIN_URL}">
-        <strong>Iniciar sesion</strong>
-        <span>La autorizacion se valida en el servidor antes de abrir cada portal.</span>
-      </button>
-    `;
-    modulesGrid.querySelector("[data-login-url]")?.addEventListener("click", showLoginAction);
-  }
-  if (notificationsList) {
-    notificationsList.innerHTML = `
-      <div class="portal-alert neutral">
-        <strong>Sin sesion validada</strong>
-        <span>No se muestran accesos ni datos protegidos.</span>
-      </div>
-    `;
-  }
-  if (quickActions) quickActions.innerHTML = "";
-  if (bottomActions) {
-    bottomActions.innerHTML =
-      '<button class="portal-action" type="button" data-login-url>Iniciar sesion</button>';
-    bottomActions.querySelector("[data-login-url]")?.addEventListener("click", showLoginAction);
-  }
-  if (statusStack) {
-    statusStack.innerHTML = `
-      <div><strong>Plataforma Corporativa</strong><span>Disponible</span></div>
-      <div><strong>Sesion</strong><span>No autenticada</span></div>
-    `;
-  }
-  if (securityList) {
-    securityList.innerHTML = `
-      <div><strong>Autenticacion</strong><span>REQUERIDA</span></div>
-      <div><strong>SECURITY-AI</strong><span>PENDIENTE DE CONTEXTO</span></div>
-    `;
-  }
-  if (nav) {
-    nav.innerHTML = `
-      <a class="active" href="/portal-corporativo/">Inicio</a>
-      <a href="${LOGIN_URL}">Iniciar sesion</a>
-    `;
-  }
-  if (primaryLaunch) {
-    primaryLaunch.textContent = "Iniciar sesion";
-    primaryLaunch.dataset.action = "login";
-  }
-  const loginAction = document.getElementById("portalLoginAction");
-  if (loginAction) {
-    loginAction.innerHTML = "<strong>Iniciar sesion</strong><span>Autenticacion local</span>";
-    loginAction.onclick = showLoginAction;
-  }
-}
-
-async function authorizeAndOpen(portal) {
+async function openPortal(portal) {
   const moduleWindow = window.open("about:blank", "_blank");
   try {
     const decision = await fetchJson("/api/portal/autorizar", {
@@ -164,7 +100,7 @@ async function authorizeAndOpen(portal) {
     });
     if (!decision.allow || !decision.destination) {
       moduleWindow?.close();
-      setText("portalLaunchStatus", `Acceso denegado: ${decision.reason || "sin autorizacion"}`);
+      setText("portalWelcome", `Acceso denegado: ${decision.reason || "sin autorizacion"}`);
       return;
     }
     const target = new URL(
@@ -177,207 +113,90 @@ async function authorizeAndOpen(portal) {
     } else {
       window.location.assign(target);
     }
-    setText(
-      "portalLaunchStatus",
-      "Módulo abierto en una pestaña independiente. Al cerrarlo regresarás al Portal Corporativo.",
-    );
   } catch (error) {
     moduleWindow?.close();
-    setText("portalLaunchStatus", `No se pudo autorizar el acceso: ${error.message}`);
+    setText("portalWelcome", `No se pudo abrir el modulo: ${error.message}`);
   }
 }
 
-function renderPortalCards(portals) {
-  if (!modulesGrid) return;
-  if (!portals.length) {
+function renderAuthorizedModules(context) {
+  const authorized = new Map(
+    (context.portales || []).map((portal) => [portal.codigo, portal]),
+  );
+  const modules = FUNCTIONAL_MODULES
+    .map((module) => ({
+      ...module,
+      portal: authorized.get(module.code),
+    }))
+    .filter((module) => module.portal);
+
+  setText("moduleCount", `${modules.length} modulo${modules.length === 1 ? "" : "s"}`);
+  if (!modules.length) {
     modulesGrid.innerHTML = `
-      <div class="portal-alert neutral">
-        <strong>Sin portales autorizados</strong>
-        <span>Tu usuario no tiene accesos habilitados en este momento.</span>
-      </div>
+      <div class="module-empty">No tienes dashboards funcionales autorizados.</div>
     `;
-    return;
+  } else {
+    modulesGrid.innerHTML = modules.map((module) => `
+      <button class="module-dashboard-card" type="button" data-portal-code="${escapeHtml(module.code)}">
+        <img class="module-card-image" src="${escapeHtml(module.image)}" alt="${escapeHtml(module.title)}">
+        <div class="module-card-copy">
+          <strong>${escapeHtml(module.title)}</strong>
+          <span>${escapeHtml(module.description)}</span>
+          <div class="module-card-meta"><span>Entrar al dashboard</span><span>→</span></div>
+        </div>
+      </button>
+    `).join("");
+    modulesGrid.querySelectorAll("[data-portal-code]").forEach((button) => {
+      const module = modules.find((item) => item.code === button.dataset.portalCode);
+      button.addEventListener("click", () => openPortal(module.portal));
+    });
   }
-  modulesGrid.innerHTML = portals.map((portal, index) => `
-    <button class="preview-module ${index === 0 ? "primary" : ""}" type="button" data-portal-code="${escapeHtml(portal.codigo)}">
-      <strong>${escapeHtml(portal.nombre)}</strong>
-      <span>${escapeHtml(portal.descripcion || `${portal.opciones?.length || 0} opcion(es) autorizada(s)`)}</span>
-    </button>
-  `).join("");
-  modulesGrid.querySelectorAll("[data-portal-code]").forEach((button) => {
-    const selected = portals.find((portal) => portal.codigo === button.dataset.portalCode);
-    if (selected) button.addEventListener("click", () => authorizeAndOpen(selected));
-  });
-}
 
-function renderPortalNav(portals) {
-  if (!nav) return;
   nav.innerHTML = [
     '<a class="active" href="/portal-corporativo/">Inicio</a>',
-    ...portals.map(
-      (portal) =>
-        `<a href="#" data-portal-code="${escapeHtml(portal.codigo)}" title="${escapeHtml(portal.nombre)}">${escapeHtml(portal.nombre)}</a>`,
+    ...modules.map(
+      (module) =>
+        `<a href="#" data-portal-code="${escapeHtml(module.code)}" title="${escapeHtml(module.title)}">${escapeHtml(module.title)}</a>`,
     ),
   ].join("");
   nav.querySelectorAll("[data-portal-code]").forEach((link) => {
-    const selected = portals.find((portal) => portal.codigo === link.dataset.portalCode);
+    const module = modules.find((item) => item.code === link.dataset.portalCode);
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      if (selected) authorizeAndOpen(selected);
+      openPortal(module.portal);
     });
   });
-}
 
-function renderDynamicContext(context) {
-  const user = context.usuario || {};
-  const roles = Array.isArray(context.roles) ? context.roles : [];
-  const groups = Array.isArray(context.grupos) ? context.grupos : [];
-  const portals = Array.isArray(context.portales) ? context.portales : [];
-  const options = Array.isArray(context.permisos?.opciones) ? context.permisos.opciones : [];
-  const notifications = Array.isArray(context.notificaciones) ? context.notificaciones : [];
-  const actions = Array.isArray(context.acciones_rapidas) ? context.acciones_rapidas : [];
-
-  setText("portalWelcome", `Bienvenido, ${user.nombre || "usuario"}`);
-  setText("portalUserName", user.nombre || "Usuario");
-  setText("portalUserRole", user.cargo || roles[0]?.nombre || "Usuario");
-  setText("portalHeroTitle", `Bienvenido, ${user.nombre || "usuario"}`);
-  setText("portalHeroSubtitle", `${user.correo || ""} · contexto verificado`);
-  setText("portalVersion", `v${context.version || "0.3.0"} · Online`);
-  setText("securityModeLabel", `Modo ${context.modo_seguridad || "local"}`);
-  setText("portalCount", portals.length);
-  setText("roleCount", roles.length);
-  setText("groupCount", groups.length);
-  setText("sessionStateValue", "Activa");
-  setText("sessionStateTrend", "Cookie HttpOnly");
-  setText("securityModeTrend", `Seguridad: ${context.modo_seguridad || "local"}`);
-  setText("activeUsersStat", options.filter((option) => option.permiso === "PERMITIDO").length);
-  setText("sessionsStat", options.filter((option) => option.permiso === "SOLO_LECTURA").length);
-  setText("optionsStat", options.length);
-  setText("contextOptionsCount", `${portals.length} portal(es)`);
-  setText("contextRolesCount", `${roles.length} rol(es)`);
-  setText("portalDonutCount", options.length);
-  setText("launchStatus", portals.length
-    ? "Selecciona un portal; la autorizacion se valida antes de abrirlo."
-    : "No hay portales autorizados para tu usuario.");
-
-  renderPortalCards(portals);
-  renderPortalNav(portals);
-
-  if (notificationsList) {
-    notificationsList.innerHTML = notifications.length
-      ? notifications.map((note) => `
-          <div class="portal-alert ${escapeHtml(note.nivel || "info")}">
-            <strong>${escapeHtml(note.titulo)}</strong>
-            <span>${escapeHtml(note.detalle)}</span>
-          </div>
-        `).join("")
-      : `
-        <div class="portal-alert neutral">
-          <strong>Sin novedades</strong>
-          <span>No hay notificaciones disponibles.</span>
-        </div>
-      `;
-  }
-
-  const actionMarkup = actions.length
-    ? actions.map((item) => `
-        <button class="portal-action" type="button">
-          <strong>${escapeHtml(item.titulo)}</strong>
-          <span>${escapeHtml(item.descripcion)}</span>
-        </button>
-      `).join("")
-    : '<span class="portal-tag">Sin acciones autorizadas</span>';
-  if (quickActions) quickActions.innerHTML = actionMarkup;
-  if (bottomActions) bottomActions.innerHTML = actionMarkup;
-
-  const roleNode = document.getElementById("portalRoles");
-  if (roleNode) {
-    roleNode.innerHTML = roles.length
-      ? roles.map((role) => `<span class="portal-tag">${escapeHtml(role.nombre || role)}</span>`).join("")
-      : '<span class="portal-tag">Sin roles</span>';
-  }
-
-  if (statusStack) {
-    statusStack.innerHTML = `
-      <div><strong>Plataforma Corporativa</strong><span>Disponible</span></div>
-      <div><strong>Sesion</strong><span>Validada</span></div>
-      <div><strong>Portales autorizados</strong><span>${portals.length}</span></div>
-    `;
-  }
-  if (securityList) {
-    securityList.innerHTML = `
-      <div><strong>Control local</strong><span>PERMISOS ACTIVOS</span></div>
-      <div><strong>SECURITY-AI</strong><span>${escapeHtml(String(context.modo_seguridad || "disabled").toUpperCase())}</span></div>
-      <div><strong>Cookie de sesion</strong><span>HTTPONLY</span></div>
-    `;
-  }
-
-  const loginAction = document.getElementById("portalLoginAction");
-  if (loginAction) {
-    loginAction.innerHTML = "<strong>Cerrar sesion</strong><span>Finalizar la sesion actual</span>";
-    loginAction.onclick = async () => {
-      try {
-        await fetchJson("/api/auth/logout", { method: "POST" });
-      } finally {
-        window.location.reload();
-      }
-    };
-  }
-  if (bottomActions) {
-    const logoutButton = document.createElement("button");
-    logoutButton.className = "portal-action";
-    logoutButton.type = "button";
-    logoutButton.textContent = "Cerrar sesion";
-    logoutButton.addEventListener("click", async () => {
-      try {
-        await fetchJson("/api/auth/logout", { method: "POST" });
-      } finally {
-        window.location.reload();
-      }
-    });
-    bottomActions.appendChild(logoutButton);
-  }
-
-  const firstPortal = portals[0];
-  if (primaryLaunch && firstPortal) {
-    primaryLaunch.textContent = `Abrir ${firstPortal.nombre}`;
-    primaryLaunch.dataset.action = "portal";
-    primaryLaunch.dataset.portalCode = firstPortal.codigo;
+  if (authorized.has("ACCESOS") && adminButton) {
+    adminButton.hidden = false;
+    adminButton.addEventListener("click", () => openPortal(authorized.get("ACCESOS")));
   }
 }
 
-async function loadSession() {
-  renderClock();
-  setInterval(renderClock, 1000);
+async function loadPortal() {
   try {
     await fetchJson("/api/auth/session");
     const context = await fetchJson("/api/portal/contexto");
-    renderDynamicContext(context);
+    const user = context.usuario || {};
+    const roles = Array.isArray(context.roles) ? context.roles : [];
+    setText("portalWelcome", `Bienvenido, ${user.nombre || "usuario"}`);
+    setText("portalUserName", user.nombre || "Usuario");
+    setText("portalUserRole", user.cargo || roles[0]?.nombre || "Usuario");
+    setText("portalHeroTitle", `Bienvenido, ${user.nombre || "usuario"}`);
+    setText("portalHeroSubtitle", `${user.correo || ""} · contexto verificado`);
+    setText("portalVersion", `v${context.version || "0.3.0"} · Online`);
+    setText("securityModeLabel", `Modo ${context.modo_seguridad || "local"}`);
+    renderAuthorizedModules(context);
   } catch (error) {
     if (error.status === 401) {
       window.location.assign(LOGIN_URL);
       return;
     }
-    renderUnauthenticated();
-    setText("portalLaunchStatus", `No se pudo cargar el contexto: ${error.message}`);
+    setText("portalWelcome", `No se pudo cargar el portal: ${error.message}`);
+    modulesGrid.innerHTML = `
+      <div class="module-empty">No fue posible cargar los dashboards autorizados.</div>
+    `;
   }
 }
 
-if (primaryLaunch) {
-  primaryLaunch.addEventListener("click", async () => {
-    if (primaryLaunch.dataset.action === "login") {
-      showLoginAction();
-      return;
-    }
-    try {
-      const context = await fetchJson("/api/portal/contexto");
-      const code = primaryLaunch.dataset.portalCode;
-      const selected = (context.portales || []).find((portal) => portal.codigo === code);
-      if (selected) await authorizeAndOpen(selected);
-    } catch (error) {
-      setText("portalLaunchStatus", error.message);
-    }
-  });
-}
-
-loadSession();
+loadPortal();

@@ -476,11 +476,14 @@ function bindForms() {
       const form = event.currentTarget;
       clearValidationState(form);
       const formData = new FormData(form);
-      const correo = String(formData.get('correo') || '').trim().toLowerCase();
+      const usuario = String(formData.get('usuario') || '').trim().toLowerCase();
       const password = String(formData.get('password') || '');
-      if (!isValidEmail(correo)) {
-        markInvalid(firstField(form, '[name="correo"]'), 'Ingresa un correo valido.');
-        showMessage('Ingresa un correo valido.', 'error');
+      if (
+        usuario.length < 2 ||
+        (usuario.includes('@') && !isValidEmail(usuario))
+      ) {
+        markInvalid(firstField(form, '[name="usuario"]'), 'Ingresa un usuario o correo valido.');
+        showMessage('Ingresa un usuario o correo valido.', 'error');
         return;
       }
       if (password.length < 6) {
@@ -491,7 +494,7 @@ function bindForms() {
       const login = await fetchJson('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ correo, password })
+        body: JSON.stringify({ usuario, password })
       });
       showMessage(`Sesion iniciada como ${login.nombre}`, 'success');
       closeDialogs();
