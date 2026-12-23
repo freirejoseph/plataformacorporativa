@@ -37,6 +37,7 @@
   width: 100%;
   margin: 0;
   padding: 0;
+  overflow: hidden;
 }
 
 .platform-rail-picture img {
@@ -45,6 +46,8 @@
   height: auto;
   object-fit: contain;
   object-position: center;
+  transform: scale(1.12);
+  transform-origin: center;
 }
 
 .platform-rail-copy {
@@ -156,6 +159,7 @@
   margin-top: auto;
   width: 100%;
   padding: 0;
+  overflow: hidden;
 }
 
 .platform-rail-partner {
@@ -165,6 +169,8 @@
   margin: 0;
   object-fit: contain;
   object-position: center;
+  transform: scale(1.12);
+  transform-origin: center;
 }
 
 .platform-main {
