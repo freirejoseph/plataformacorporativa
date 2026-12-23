@@ -168,7 +168,7 @@ async function authorizeAndOpen(portal) {
       return;
     }
     const target = decision.launch_url || decision.destination;
-    if (moduleWindow) {
+    if (moduleWindow && !moduleWindow.closed) {
       moduleWindow.opener = null;
       moduleWindow.location.assign(target);
     } else {
