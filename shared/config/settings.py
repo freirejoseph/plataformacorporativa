@@ -38,6 +38,17 @@ class PlatformSettings:
     security_service_identity: str = ""
     security_service_token: str = field(default="", repr=False)
     security_timeout_seconds: float = 3.0
+    smtp_host: str = ""
+    smtp_port: int = 25
+    smtp_username: str = ""
+    smtp_password: str = field(default="", repr=False)
+    smtp_from_email: str = ""
+    smtp_from_name: str = "Plataforma Corporativa"
+    smtp_reply_to: str = ""
+    smtp_auth_mode: str = "anonymous"
+    smtp_use_ssl: bool = False
+    smtp_use_tls: bool = False
+    smtp_timeout_seconds: float = 10.0
 
 
 def load_settings(root_dir: Path | None = None) -> PlatformSettings:
@@ -95,4 +106,19 @@ def load_settings(root_dir: Path | None = None) -> PlatformSettings:
         security_service_identity=str(values.get("PORTAL_SECURITY_SERVICE_IDENTITY", "")),
         security_service_token=str(values.get("PORTAL_SECURITY_SERVICE_TOKEN", "")),
         security_timeout_seconds=float(values.get("PORTAL_SECURITY_TIMEOUT_SECONDS", 3)),
+        smtp_host=str(values.get("SMTP_HOST", "")).strip(),
+        smtp_port=int(str(values.get("SMTP_PORT", "25")).strip() or "25"),
+        smtp_username=str(values.get("SMTP_USERNAME", "")).strip(),
+        smtp_password=str(values.get("SMTP_PASSWORD", "")),
+        smtp_from_email=str(values.get("SMTP_FROM_EMAIL", "")).strip(),
+        smtp_from_name=str(
+            values.get("SMTP_FROM_NAME", "Plataforma Corporativa")
+        ).strip()
+        or "Plataforma Corporativa",
+        smtp_reply_to=str(values.get("SMTP_REPLY_TO", "")).strip(),
+        smtp_auth_mode=str(values.get("SMTP_AUTH_MODE", "anonymous")).strip().lower()
+        or "anonymous",
+        smtp_use_ssl=str(values.get("SMTP_USE_SSL", "false")).lower() == "true",
+        smtp_use_tls=str(values.get("SMTP_USE_TLS", "false")).lower() == "true",
+        smtp_timeout_seconds=float(str(values.get("SMTP_TIMEOUT_SECONDS", "10")).strip() or "10"),
     )

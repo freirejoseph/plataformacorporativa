@@ -176,7 +176,13 @@ function renderAuthorizedModules(context) {
 
 async function loadPortal() {
   try {
-    await fetchJson("/api/auth/session");
+    const session = await fetchJson("/api/auth/session");
+    if (session.must_change_password) {
+      window.location.assign(
+        "/apps/accesos-menues/frontend/index.html?return_to=%2Fportal-corporativo%2F&change_password=1",
+      );
+      return;
+    }
     const context = await fetchJson("/api/portal/contexto");
     const user = context.usuario || {};
     const roles = Array.isArray(context.roles) ? context.roles : [];

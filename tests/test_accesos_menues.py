@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import atexit
 import os
+import re
 import tempfile
 from dataclasses import replace
 from importlib.util import module_from_spec, spec_from_file_location
@@ -310,6 +311,231 @@ def test_user_can_be_edited_and_password_changed_afterward(
         json={"correo": email, "password": "UpdatedPass456!"},
     )
     assert login_after_password_change.status_code == 200
+
+
+def test_user_login_module_checks_and_forced_password_change(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    suffix = uuid4().hex[:8]
+    username = f"usuario.{suffix}"
+    email = f"usuario.{suffix}@empresa.com"
+    created = client.post(
+        "/api/usuarios",
+        json={
+            "usuario_login": username,
+            "nombre": "Usuario con Accesos",
+            "correo": email,
+            "estado": "ACTIVO",
+            "password_plain": "InitialPass123!",
+            "must_change_password": True,
+            "modulos_permitidos": ["COMPRAS"],
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert created.status_code == 200
+    created_body = created.json()
+    assert created_body["usuario_login"] == username
+    assert created_body["must_change_password"] is True
+    module_access = {
+        item["codigo"]: item["acceso"]
+        for item in created_body["accesos_modulos"]
+    }
+    assert module_access["COMPRAS"] is True
+    assert module_access["COMERCIALIA"] is False
+    user_id = created_body["id"]
+
+    user_client = TestClient(module.app)
+    login_response = user_client.post(
+        "/api/auth/login",
+        json={"usuario": username, "password": "InitialPass123!"},
+    )
+    assert login_response.status_code == 200
+    assert login_response.json()["must_change_password"] is True
+    blocked_context = user_client.get("/api/portal/contexto")
+    assert blocked_context.status_code == 403
+
+    changed = user_client.post(
+        "/api/auth/change-password",
+        json={"password_nueva": "ForcedNewPass456!"},
+        headers={"X-CSRF-Token": csrf(user_client)},
+    )
+    assert changed.status_code == 200
+    assert changed.json()["must_change_password"] is False
+    allowed_context = user_client.get("/api/portal/contexto")
+    assert allowed_context.status_code == 200
+
+    old_login = TestClient(module.app).post(
+        "/api/auth/login",
+        json={"usuario": username, "password": "InitialPass123!"},
+    )
+    assert old_login.status_code == 401
+    new_login = TestClient(module.app).post(
+        "/api/auth/login",
+        json={"usuario": username, "password": "ForcedNewPass456!"},
+    )
+    assert new_login.status_code == 200
+    assert new_login.json()["must_change_password"] is False
+    context = new_login.json()
+    assert context["usuario_login"] == username
+
+    updated = client.put(
+        f"/api/usuarios/{user_id}",
+        json={
+            "usuario_login": username,
+            "modulos_permitidos": ["COMPRAS", "COMERCIALIA"],
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert updated.status_code == 200
+    updated_access = {
+        item["codigo"]: item["acceso"]
+        for item in updated.json()["accesos_modulos"]
+    }
+    assert updated_access["COMPRAS"] is True
+    assert updated_access["COMERCIALIA"] is True
+    catalog = client.get("/api/modulos-acceso")
+    assert catalog.status_code == 200
+    assert any(item["codigo"] == "COMPRAS" for item in catalog.json())
+
+
+def test_credential_code_is_emailed_hashed_and_redeemed(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin_client(client)
+    suffix = uuid4().hex[:8]
+    email = f"codigo.{suffix}@empresa.com"
+    created = client.post(
+        "/api/usuarios",
+        json={
+            "usuario_login": f"codigo.{suffix}",
+            "nombre": "Usuario Codigo",
+            "correo": email,
+            "estado": "ACTIVO",
+            "password_plain": "InitialPass123!",
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert created.status_code == 200
+    user_id = created.json()["id"]
+
+    sent: list[dict[str, str]] = []
+    monkeypatch.setattr(
+        module,
+        "send_email",
+        lambda settings, **kwargs: sent.append(kwargs),
+    )
+    response = client.post(
+        f"/api/usuarios/{user_id}/credencial/codigo",
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["enviado"] is True
+    assert body["correo"] == email
+    assert body["expira_minutos"] == 15
+    assert len(sent) == 1
+    assert sent[0]["to"] == email
+    match = re.search(r"\b(\d{6})\b", sent[0]["body"])
+    assert match
+    code = match.group(1)
+
+    stored = module.fetch_one(
+        """
+        SELECT codigo_hash
+        FROM usuario_codigos_credencial
+        WHERE usuario_id = ?
+        ORDER BY id DESC
+        LIMIT 1
+        """,
+        (user_id,),
+    )
+    assert stored
+    assert code not in stored["codigo_hash"]
+
+    wrong = TestClient(module.app).post(
+        "/api/auth/credential-code",
+        json={
+            "correo": email,
+            "codigo": "000000" if code != "000000" else "111111",
+            "password_nueva": "CodeNewPass789!",
+        },
+    )
+    assert wrong.status_code == 401
+
+    redeem = TestClient(module.app).post(
+        "/api/auth/credential-code",
+        json={
+            "correo": email,
+            "codigo": code,
+            "password_nueva": "CodeNewPass789!",
+        },
+    )
+    assert redeem.status_code == 200
+    reused = TestClient(module.app).post(
+        "/api/auth/credential-code",
+        json={
+            "correo": email,
+            "codigo": code,
+            "password_nueva": "AnotherPass999!",
+        },
+    )
+    assert reused.status_code == 401
+    new_login = TestClient(module.app).post(
+        "/api/auth/login",
+        json={"correo": email, "password": "CodeNewPass789!"},
+    )
+    assert new_login.status_code == 200
+
+
+def test_new_user_without_selected_modules_is_not_blocked_from_role_access(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    suffix = uuid4().hex[:8]
+    email = f"rol.{suffix}@empresa.com"
+    created = client.post(
+        "/api/usuarios",
+        json={
+            "usuario_login": f"rol.{suffix}",
+            "nombre": "Usuario Rol",
+            "correo": email,
+            "estado": "ACTIVO",
+            "password_plain": "RolePass123!",
+            "modulos_permitidos": [],
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert created.status_code == 200
+    user_id = created.json()["id"]
+    role_id = next(
+        role["id"]
+        for role in client.get("/api/roles").json()
+        if role["codigo"] == "SUPER_ADMIN"
+    )
+    assigned = client.post(
+        f"/api/usuarios/{user_id}/roles",
+        json={"rol_id": role_id},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert assigned.status_code == 200
+    users = client.get("/api/usuarios").json()
+    updated = next(user for user in users if user["id"] == user_id)
+    access = {item["codigo"]: item["acceso"] for item in updated["accesos_modulos"]}
+    assert access["COMERCIALIA"] is True
+    assert access["COMPRAS"] is True
+    revoked = client.put(
+        f"/api/usuarios/{user_id}",
+        json={"modulos_permitidos": []},
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert revoked.status_code == 200
+    revoked_access = {
+        item["codigo"]: item["acceso"] for item in revoked.json()["accesos_modulos"]
+    }
+    assert revoked_access["COMERCIALIA"] is False
+    assert revoked_access["COMPRAS"] is False
 
 
 def test_external_portal_access_is_encrypted_and_revealable(

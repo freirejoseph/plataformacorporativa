@@ -101,13 +101,12 @@
                 <thead>
                   <tr>
                     <th scope="col">Usuario</th>
-                    <th scope="col">Correo electronico</th>
+                    <th scope="col">Correo</th>
                     <th scope="col">Rol</th>
-                    <th scope="col">Portal asignado</th>
+                    <th scope="col">Accesos a módulos</th>
                     <th scope="col">Accesos externos</th>
                     <th scope="col">Estado</th>
                     <th scope="col">Ultimo acceso</th>
-                    <th scope="col">Acciones</th>
                   </tr>
                 </thead>
                 <tbody id="usersTable"></tbody>
@@ -208,13 +207,14 @@
         <p class="LoginModuleSubtitle">Acceso seguro a los modulos corporativos</p>
         <label class="LoginField">
           <span>Usuario</span>
-          <input name="usuario" type="text" maxlength="120" autocomplete="username" required>
+          <input name="usuario" type="text" maxlength="120" autocomplete="username" placeholder="Usuario o correo corporativo" required>
         </label>
         <label class="LoginField">
           <span>Contraseña</span>
           <input name="password" type="password" maxlength="128" autocomplete="current-password" required>
         </label>
         <button class="LoginSubmit" type="submit">Ingresar al portal</button>
+        <button class="LoginSecondaryLink" id="openCredentialCodeBtn" type="button">Cambiar credencial con código</button>
         <p class="LoginError" id="loginError" role="alert"></p>
         <div class="LoginDivider"></div>
         <div class="LoginPartner">
@@ -225,8 +225,75 @@
     </form>
   </dialog>
 
+  <dialog class="PortalDialog LoginDialog" id="changePasswordDialog" aria-labelledby="changePasswordTitle">
+    <form class="LoginDialogCard" id="changePasswordForm" method="dialog">
+      <div class="LoginPesa">
+        <picture>
+          <source srcset="/shared-ui/assets/pesa.webp" type="image/webp">
+          <img src="/shared-ui/assets/pesa.gif" alt="PESA">
+        </picture>
+      </div>
+      <div class="LoginBody">
+        <div class="LoginCompany">PLASTIEMPAQUES S.A.</div>
+        <h1 class="LoginModuleTitle" id="changePasswordTitle">Cambiar contraseña</h1>
+        <p class="LoginModuleSubtitle">Por seguridad, define una contraseña nueva antes de continuar.</p>
+        <label class="LoginField">
+          <span>Nueva contraseña</span>
+          <input name="password_nueva" type="password" minlength="8" maxlength="256" autocomplete="new-password" required>
+        </label>
+        <label class="LoginField">
+          <span>Confirmar contraseña</span>
+          <input name="password_confirm" type="password" minlength="8" maxlength="256" autocomplete="new-password" required>
+        </label>
+        <button class="LoginSubmit" type="submit">Guardar nueva contraseña</button>
+        <p class="LoginError" id="changePasswordError" role="alert"></p>
+        <div class="LoginDivider"></div>
+        <div class="LoginPartner">
+          <img src="/shared-ui/assets/accesos-digitales.webp" alt="Accesos Digitales">
+          <span>La nueva contraseña se aplicará a todos los portales corporativos.</span>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="PortalDialog LoginDialog" id="credentialCodeDialog" aria-labelledby="credentialCodeTitle">
+    <form class="LoginDialogCard" id="credentialCodeForm" method="dialog">
+      <div class="LoginPesa">
+        <picture>
+          <source srcset="/shared-ui/assets/pesa.webp" type="image/webp">
+          <img src="/shared-ui/assets/pesa.gif" alt="PESA">
+        </picture>
+      </div>
+      <div class="LoginBody">
+        <div class="LoginCompany">PLASTIEMPAQUES S.A.</div>
+        <h1 class="LoginModuleTitle" id="credentialCodeTitle">Cambiar credencial</h1>
+        <p class="LoginModuleSubtitle">Ingresa el código de 6 dígitos enviado a tu correo corporativo y crea una contraseña nueva.</p>
+        <label class="LoginField">
+          <span>Correo corporativo</span>
+          <input name="correo" type="email" maxlength="120" autocomplete="email" required>
+        </label>
+        <label class="LoginField">
+          <span>Código de verificación</span>
+          <input name="codigo" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
+        </label>
+        <label class="LoginField">
+          <span>Nueva contraseña</span>
+          <input name="password_nueva" type="password" minlength="8" maxlength="256" autocomplete="new-password" required>
+        </label>
+        <button class="LoginSubmit" type="submit">Cambiar contraseña</button>
+        <p class="LoginError" id="credentialCodeError" role="alert"></p>
+        <button class="LoginSecondaryLink" id="closeCredentialCodeBtn" type="button">Volver al inicio de sesión</button>
+        <div class="LoginDivider"></div>
+        <div class="LoginPartner">
+          <img src="/shared-ui/assets/accesos-digitales.webp" alt="Accesos Digitales">
+          <span>El código confirma que el correo pertenece a una cuenta de Plastiempaques.</span>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="PortalDialog" id="userDialog">
-    <form class="DialogCard" id="userForm" method="dialog">
+    <form class="DialogCard UserDialogCard" id="userForm" method="dialog">
       <input name="usuario_id" type="hidden">
       <div class="DialogHeader">
         <div>
@@ -236,6 +303,11 @@
         <button class="DialogClose" type="button" data-close-dialog>✕</button>
       </div>
       <label class="DialogField">
+        <span>Usuario</span>
+        <input name="usuario_login" type="text" minlength="3" maxlength="60" pattern="[a-zA-Z0-9._-]+" autocomplete="off" required>
+        <small class="FieldHint">Nombre de usuario para iniciar sesión. Ejemplo: joseph.freire</small>
+      </label>
+      <label class="DialogField">
         <span>Nombre</span>
         <input name="nombre" type="text" minlength="2" maxlength="120" required>
         <small class="FieldHint">Nombre visible del usuario.</small>
@@ -243,7 +315,7 @@
       <label class="DialogField">
         <span>Correo</span>
         <input name="correo" type="email" maxlength="120" required>
-        <small class="FieldHint">Debe ser unico.</small>
+        <small class="FieldHint">Debe ser único y pertenecer al dominio corporativo.</small>
       </label>
       <label class="DialogField">
         <span>Cargo</span>
@@ -262,6 +334,28 @@
         <input name="password_plain" type="password" minlength="8" maxlength="256" autocomplete="new-password">
         <small class="FieldHint" id="userPasswordHint">Obligatoria al crear. Al editar, déjala vacía para conservar la actual.</small>
       </label>
+      <label class="DialogCheck">
+        <input name="must_change_password" type="checkbox">
+        <span>
+          <strong>Solicitar cambio de contraseña en el próximo inicio de sesión</strong>
+          <small class="FieldHint">El usuario deberá crear una contraseña nueva antes de continuar.</small>
+        </span>
+      </label>
+      <section class="UserDialogSection">
+        <div class="UserDialogSectionHeader">
+          <strong>Accesos a módulos</strong>
+          <span class="FieldHint">Marca con ✓ los módulos a los que tendrá acceso.</span>
+        </div>
+        <div class="ModuleAccessGrid" id="userModuleAccess"></div>
+      </section>
+      <section class="UserDialogSection CredentialActionSection" id="credentialActionSection" hidden>
+        <div>
+          <strong>Cambiar credencial</strong>
+          <span class="FieldHint">Envía un código aleatorio al correo del usuario para confirmar que la cuenta le pertenece.</span>
+        </div>
+        <button class="BotonSecundario" id="sendCredentialCodeBtn" type="button">Cambiar credencial</button>
+        <p class="CredentialCodeStatus" id="credentialCodeStatus" role="status"></p>
+      </section>
       <details class="ExternalAccessSection">
         <summary>Accesos a portales externos</summary>
         <p class="FieldHint">Credenciales independientes para SYSPRO ERP, Odoo 8 y Odoo 19.</p>
@@ -389,9 +483,9 @@
       <label class="DialogField">
         <span>Permiso</span>
         <select id="permissionValueSelect">
-          <option value="PERMITIDO">PERMITIDO</option>
-          <option value="SOLO_LECTURA">SOLO_LECTURA</option>
-          <option value="DENEGADO">DENEGADO</option>
+          <option value="PERMITIDO">✓ Con acceso</option>
+          <option value="SOLO_LECTURA">◐ Solo lectura</option>
+          <option value="DENEGADO">✕ Sin acceso</option>
         </select>
       </label>
       <div class="DialogActionsInline">

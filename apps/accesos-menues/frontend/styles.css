@@ -462,12 +462,16 @@ button {
 
 .GridDashboardAccesos {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.7fr) minmax(0, 1.25fr);
+  grid-template-columns: minmax(260px, 0.55fr) minmax(0, 1.45fr);
   gap: 14px;
 }
 
 .GridDashboardPrincipal {
   align-items: stretch;
+}
+
+.GridDashboardPrincipal > .PanelUsuariosSistema {
+  grid-column: 1 / -1;
 }
 
 .PanelUsuariosSistema,
@@ -560,6 +564,12 @@ button {
   color: #fff;
 }
 
+.BotonEditarInline {
+  margin-left: auto;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
 .BotonTextoInferior {
   width: 100%;
   margin-top: 12px;
@@ -614,6 +624,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 185px;
 }
 
 .UserAvatarMini {
@@ -655,6 +666,41 @@ button {
 .TagPortal { background: rgba(13, 110, 253, 0.18); color: #d6e5ff; }
 .TagEstadoActivo { background: rgba(34, 197, 94, 0.18); color: #c7ffda; }
 .TagEstadoInactivo { background: rgba(239, 68, 68, 0.18); color: #ffd1d1; }
+
+.ModuleAccessTags,
+.ExternalAccessTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ModuleAccessChip,
+.ExternalAccessChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid rgba(34, 197, 94, 0.34);
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  color: #c7ffda;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ModuleAccessChip::before,
+.ExternalAccessChip::before {
+  content: "✓";
+  color: #4be38a;
+  font-weight: 900;
+}
+
+.ModuleAccessEmpty,
+.ExternalAccessEmpty {
+  color: #6f8aa3;
+  font-size: 11px;
+}
 
 .ListaRolesSistema {
   display: flex;
@@ -827,9 +873,25 @@ button {
 
 .DialogCard {
   min-width: min(520px, 92vw);
+  max-height: 90vh;
   padding: 18px;
   display: grid;
   gap: 12px;
+  overflow-y: auto;
+}
+
+.UserDialogCard {
+  min-width: min(720px, 94vw);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+}
+
+.UserDialogCard > .DialogHeader,
+.UserDialogCard > .DialogCheck,
+.UserDialogCard > .UserDialogSection,
+.UserDialogCard > .ExternalAccessSection,
+.UserDialogCard > #userSubmitButton {
+  grid-column: 1 / -1;
 }
 
 .DialogHeader {
@@ -898,6 +960,121 @@ button {
   color: #8fa5be;
 }
 
+.DialogCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(75, 156, 255, 0.24);
+  border-radius: 12px;
+  background: rgba(8, 25, 43, 0.72);
+  cursor: pointer;
+}
+
+.DialogCheck input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: #2d8cff;
+  cursor: pointer;
+}
+
+.DialogCheck strong,
+.DialogCheck small {
+  display: block;
+}
+
+.DialogCheck strong {
+  color: #e7f2ff;
+  font-size: 12px;
+}
+
+.DialogCheck small {
+  margin-top: 3px;
+}
+
+.UserDialogSection {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid rgba(75, 156, 255, 0.24);
+  border-radius: 12px;
+  background: rgba(6, 20, 36, 0.65);
+}
+
+.UserDialogSection[hidden] {
+  display: none !important;
+}
+
+.UserDialogSectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.UserDialogSectionHeader strong,
+.CredentialActionSection strong {
+  color: #e7f2ff;
+  font-size: 12px;
+}
+
+.ModuleAccessGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  max-height: 190px;
+  padding-right: 3px;
+  overflow-y: auto;
+}
+
+.ModuleAccessOption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #a9bfd7;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ModuleAccessOption:has(input:checked) {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.12);
+  color: #dcffe8;
+}
+
+.ModuleAccessOption input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #22c55e;
+}
+
+.CredentialActionSection {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.CredentialActionSection .CredentialCodeStatus {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #9de5be;
+  font-size: 11px;
+}
+
+.CredentialActionSection .CredentialCodeStatus:empty {
+  display: none;
+}
+
+.CredentialActionSection .CredentialCodeStatus.is-error {
+  color: #ffb1b1;
+}
+
 .DialogActionsInline {
   display: flex;
   flex-wrap: wrap;
@@ -960,6 +1137,15 @@ button {
   }
   .DialogCard {
     min-width: 92vw;
+  }
+  .UserDialogCard {
+    grid-template-columns: 1fr;
+  }
+  .ModuleAccessGrid {
+    grid-template-columns: 1fr;
+  }
+  .CredentialActionSection {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1065,22 +1251,6 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-}
-
-.ExternalAccessTags > span {
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: rgba(39, 112, 185, 0.28);
-  color: #b9dcff;
-  font-size: 9px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.ExternalAccessTags .ExternalAccessEmpty {
-  background: transparent;
-  color: #6f8aa3;
-  font-weight: 400;
 }
 
 @media (max-width: 640px) {

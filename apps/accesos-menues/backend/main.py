@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
+import secrets
 import sqlite3
 import sys
 from collections.abc import Iterable
@@ -35,6 +37,7 @@ from shared.auth.security import (  # noqa: E402
 from shared.config.settings import load_settings  # noqa: E402
 from shared.database.connection import get_sqlite_connection  # noqa: E402
 from shared.menu_router.router import MenuItem, build_menu_tree  # noqa: E402
+from shared.mail import send_email  # noqa: E402
 from shared.permissions.resolver import (
     ALLOWED,
     DENIED,
@@ -95,6 +98,41 @@ EXTERNAL_PORTAL_DEFAULTS = {
         "nombre": "Odoo 19",
         "url": SETTINGS.odoo19_url,
     },
+}
+PORTAL_DISPLAY_LABELS = {
+    "ACCESOS": "Administracion",
+    "COMERCIALIA": "Ventas",
+    "COMPRAS": "Compras",
+    "RRHH_SIMULACION": "RRHH",
+    "BG_PYG": "Finanzas",
+    "SYSPROMOM": "Manufactura",
+    "COTIZADOR": "Cotizador IA",
+    "MARCACION_7TIME": "Marcacion 7 Time",
+    "RESPALDOS_SYSPRO": "Respaldos SYSPRO",
+    "ASISTENTE_RESPALDOS": "Asistente Respaldos",
+    "TUTORIALS": "Tutoriales SYSPRO",
+    "PORTAL_MONITOR": "Portal Monitor",
+    "DOCUMENTOS_ELECTRONICOS": "Documentos Electronicos",
+}
+PORTAL_DISPLAY_ORDER = [
+    "COMERCIALIA",
+    "COMPRAS",
+    "RRHH_SIMULACION",
+    "BG_PYG",
+    "SYSPROMOM",
+    "ACCESOS",
+]
+USER_MODULE_CODES = set(PORTAL_DISPLAY_ORDER)
+MODULE_OPTION_DEFAULT_GRANTS = {
+    "ACCESOS": [
+        "OP_DASH",
+        "OP_USERS",
+        "OP_ROLES",
+        "OP_GROUPS",
+        "OP_PORTALS",
+        "OP_AUDIT",
+    ],
+    "COMPRAS": ["OP_COMPRAS_VER"],
 }
 SESSION_COOKIE_SECURITY = APIKeyCookie(name=SESSION_COOKIE, auto_error=False)
 SESSION_HEADER_SECURITY = APIKeyHeader(
@@ -290,6 +328,12 @@ def bootstrap_database() -> None:
             WHERE usuario_login IS NOT NULL
             """)
         ensure_column(conn, "usuarios", "password_hash", "TEXT")
+        ensure_column(
+            conn,
+            "usuarios",
+            "must_change_password",
+            "INTEGER NOT NULL DEFAULT 0",
+        )
         ensure_column(conn, "sesiones", "token", "TEXT")
         ensure_column(conn, "sesiones", "csrf_token", "TEXT")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_sesiones_token ON sesiones(token)")
@@ -524,7 +568,8 @@ def get_session_by_token(token: str) -> dict[str, Any] | None:
                s.ip, s.equipo, s.navegador,
                COALESCE(u.nombre, 'Sistema') AS usuario_nombre,
                COALESCE(u.correo, '') AS usuario_correo,
-               COALESCE(u.estado, 'INACTIVO') AS usuario_estado
+               COALESCE(u.estado, 'INACTIVO') AS usuario_estado,
+               COALESCE(u.must_change_password, 0) AS must_change_password
         FROM sesiones s
         LEFT JOIN usuarios u ON u.id = s.usuario_id
         WHERE s.token = ?
@@ -541,19 +586,36 @@ class LoginPayload(BaseModel):
 
 
 class UsuarioCreate(BaseModel):
+    usuario_login: Optional[str] = Field(default=None, min_length=3, max_length=60)
     nombre: str = Field(min_length=2, max_length=120)
     correo: str = Field(min_length=5, max_length=120)
     cargo: Optional[str] = Field(default=None, max_length=120)
     estado: str = Field(default="ACTIVO", min_length=2, max_length=20)
     password_plain: Optional[str] = Field(default=None, min_length=8, max_length=256)
+    must_change_password: bool = False
+    modulos_permitidos: Optional[list[str]] = None
 
 
 class UsuarioUpdate(BaseModel):
+    usuario_login: Optional[str] = Field(default=None, min_length=3, max_length=60)
     nombre: Optional[str] = Field(default=None, min_length=2, max_length=120)
     correo: Optional[str] = Field(default=None, min_length=5, max_length=120)
     cargo: Optional[str] = Field(default=None, max_length=120)
     estado: Optional[str] = Field(default=None, min_length=2, max_length=20)
     password_plain: Optional[str] = Field(default=None, min_length=8, max_length=256)
+    must_change_password: Optional[bool] = None
+    modulos_permitidos: Optional[list[str]] = None
+
+
+class ChangePasswordPayload(BaseModel):
+    password_actual: Optional[str] = Field(default=None, max_length=256)
+    password_nueva: str = Field(min_length=8, max_length=256)
+
+
+class CredentialCodeRedeemPayload(BaseModel):
+    correo: str = Field(min_length=5, max_length=120)
+    codigo: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+    password_nueva: str = Field(min_length=8, max_length=256)
 
 
 class RolePayload(BaseModel):
@@ -731,6 +793,8 @@ for _model in (
     LoginPayload,
     UsuarioCreate,
     UsuarioUpdate,
+    ChangePasswordPayload,
+    CredentialCodeRedeemPayload,
     RolePayload,
     RoleUpdatePayload,
     GroupPayload,
@@ -1321,6 +1385,14 @@ def module_access_context(
     }
 
 
+def ensure_password_current(session: dict[str, Any]) -> None:
+    if session.get("must_change_password"):
+        raise HTTPException(
+            status_code=403,
+            detail="Debes cambiar tu contrasena antes de continuar.",
+        )
+
+
 def require_permission(
     option_code: str,
     *,
@@ -1329,6 +1401,7 @@ def require_permission(
     def dependency(
         session: dict[str, Any] = Depends(session_from_request),
     ) -> dict[str, Any]:
+        ensure_password_current(session)
         permission, source = effective_permission(
             int(session["usuario_id"]),
             option_code,
@@ -1358,6 +1431,7 @@ def pick_portal(roles: list[dict[str, Any]]) -> str:
 
 
 def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
+    ensure_access_dw_current()
     roles = get_user_roles(int(row["id"]))
     groups = get_user_groups(int(row["id"]))
     role_name = roles[0]["nombre"] if roles else "Sin rol"
@@ -1366,6 +1440,7 @@ def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
         "usuario_login": row.get("usuario_login"),
         "nombre": row["nombre"],
         "correo": row["correo"],
+        "must_change_password": bool(row.get("must_change_password")),
         "cargo": row.get("cargo") or "",
         "estado": row.get("estado") or "ACTIVO",
         "avatar_url": row.get("avatar_url"),
@@ -1375,6 +1450,7 @@ def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
         "portal": pick_portal(roles),
         "roles": [role["nombre"] for role in roles],
         "grupos": [group["nombre"] for group in groups],
+        "accesos_modulos": user_module_access(int(row["id"])),
         "accesos_externos": [
             {
                 "sistema": access["sistema"],
@@ -1389,8 +1465,9 @@ def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_users() -> list[dict[str, Any]]:
+    ensure_access_dw_current()
     rows = fetch_all("""
-        SELECT id, usuario_login, nombre, correo, cargo, estado, avatar_url,
+        SELECT id, usuario_login, nombre, correo, must_change_password, cargo, estado, avatar_url,
                fecha_creacion, ultimo_acceso
         FROM usuarios
         ORDER BY id
@@ -1790,6 +1867,7 @@ def session_from_request(
         "equipo": session_row.get("equipo"),
         "navegador": session_row.get("navegador"),
         "auth_transport": "cookie" if cookie_token and not header_token else "header",
+        "must_change_password": bool(session_row.get("must_change_password")),
     }
 
 
@@ -1823,10 +1901,259 @@ def unique_email_exists(correo: str, usuario_id: int | None = None) -> bool:
     return fetch_one(sql, params) is not None
 
 
+USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,59}$")
+
+
+def normalize_username(value: str | None) -> str:
+    return str(value or "").strip().lower()
+
+
+def is_valid_username(value: str) -> bool:
+    return bool(USERNAME_PATTERN.fullmatch(value))
+
+
+def unique_username_exists(usuario_login: str, usuario_id: int | None = None) -> bool:
+    if usuario_id is None:
+        return (
+            fetch_one(
+                "SELECT 1 FROM usuarios WHERE lower(usuario_login) = lower(?) LIMIT 1",
+                (usuario_login,),
+            )
+            is not None
+        )
+    return (
+        fetch_one(
+            """
+            SELECT 1 FROM usuarios
+            WHERE lower(usuario_login) = lower(?) AND id <> ?
+            LIMIT 1
+            """,
+            (usuario_login, usuario_id),
+        )
+        is not None
+    )
+
+
+def derive_username(correo: str, usuario_id: int | None = None) -> str:
+    local = correo.split("@", 1)[0].lower()
+    base = re.sub(r"[^a-z0-9._-]+", ".", local).strip("._-") or "usuario"
+    if len(base) < 3:
+        base = f"user.{base}"
+    base = base[:52]
+    if not unique_username_exists(base, usuario_id):
+        return base
+    for suffix in range(2, 1000):
+        candidate = f"{base[:47]}.{suffix}"
+        if not unique_username_exists(candidate, usuario_id):
+            return candidate
+    return f"{base[:45]}.{secrets.token_hex(3)}"
+
+
+def module_access_catalog() -> list[dict[str, Any]]:
+    rows = fetch_all(
+        """
+        SELECT p.codigo AS portal_codigo, p.nombre AS portal_nombre,
+               o.codigo AS option_codigo
+        FROM portales p
+        JOIN menus me ON me.portal_id = p.id
+        JOIN opciones_programa o ON o.menu_id = me.id
+        WHERE p.estado = 'ACTIVO'
+          AND me.estado = 'ACTIVO'
+          AND o.estado = 'ACTIVO'
+        ORDER BY p.id, me.orden, o.id
+        """
+    )
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        code = str(row["portal_codigo"]).upper()
+        if code not in USER_MODULE_CODES:
+            continue
+        item = grouped.setdefault(
+            code,
+            {
+                "codigo": code,
+                "nombre": PORTAL_DISPLAY_LABELS.get(
+                    code,
+                    str(row["portal_nombre"]),
+                ),
+                "portal_nombre": str(row["portal_nombre"]),
+                "opciones": [],
+            },
+        )
+        option_code = str(row["option_codigo"]).upper()
+        if option_code not in item["opciones"]:
+            item["opciones"].append(option_code)
+    order = {code: index for index, code in enumerate(PORTAL_DISPLAY_ORDER)}
+    return sorted(
+        grouped.values(),
+        key=lambda item: (
+            order.get(str(item["codigo"]), 999),
+            str(item["portal_nombre"]),
+        ),
+    )
+
+
+def user_module_access(usuario_id: int) -> list[dict[str, Any]]:
+    ensure_access_dw_current()
+    accessible_codes = {
+        str(portal["codigo"]).upper()
+        for portal in user_portals(usuario_id, ensure_current=False)
+    }
+    return [
+        {
+            "codigo": item["codigo"],
+            "nombre": item["nombre"],
+            "acceso": str(item["codigo"]).upper() in accessible_codes,
+        }
+        for item in module_access_catalog()
+    ]
+
+
+def user_inherits_option_access(usuario_id: int, option_id: int) -> bool:
+    return (
+        fetch_one(
+            """
+            SELECT 1
+            FROM (
+              SELECT pg.permiso
+              FROM usuarios_grupos ug
+              JOIN grupos g ON g.id = ug.grupo_id AND g.estado = 'ACTIVO'
+              JOIN permisos_grupo pg ON pg.grupo_id = g.id
+              WHERE ug.usuario_id = ? AND pg.opcion_id = ?
+              UNION ALL
+              SELECT pr.permiso
+              FROM usuarios_roles ur
+              JOIN roles r ON r.id = ur.rol_id AND r.estado = 'ACTIVO'
+              JOIN permisos_rol pr ON pr.rol_id = r.id
+              WHERE ur.usuario_id = ? AND pr.opcion_id = ?
+            )
+            WHERE permiso IN ('PERMITIDO', 'SOLO_LECTURA')
+            LIMIT 1
+            """,
+            (usuario_id, option_id, usuario_id, option_id),
+        )
+        is not None
+    )
+
+
+def apply_user_module_access(usuario_id: int, allowed_codes: Iterable[str]) -> None:
+    allowed = {normalize_username(code).upper() for code in allowed_codes if code}
+    statements: list[tuple[str, tuple[Any, ...]]] = []
+    for module in module_access_catalog():
+        portal_code = str(module["codigo"]).upper()
+        option_codes = [str(code).upper() for code in module["opciones"]]
+        option_rows = fetch_all(
+            """
+            SELECT o.id, o.codigo
+            FROM opciones_programa o
+            JOIN menus me ON me.id = o.menu_id
+            JOIN portales p ON p.id = me.portal_id
+            WHERE p.codigo = ?
+              AND o.estado = 'ACTIVO'
+              AND me.estado = 'ACTIVO'
+              AND p.estado = 'ACTIVO'
+            """,
+            (portal_code,),
+        )
+        option_ids = [int(row["id"]) for row in option_rows]
+        if not option_ids:
+            continue
+        if portal_code not in allowed:
+            for option_id in option_ids:
+                current_user_permission = fetch_one(
+                    """
+                    SELECT permiso
+                    FROM permisos_usuario
+                    WHERE usuario_id = ? AND opcion_id = ?
+                    """,
+                    (usuario_id, option_id),
+                )
+                current_permission = (
+                    str(current_user_permission["permiso"])
+                    if current_user_permission
+                    else None
+                )
+                if current_permission == DENIED:
+                    continue
+                if (
+                    current_permission in {ALLOWED, READ_ONLY}
+                    or user_inherits_option_access(usuario_id, option_id)
+                ):
+                    statements.append(
+                        (
+                            """
+                            INSERT INTO permisos_usuario (usuario_id, opcion_id, permiso)
+                            VALUES (?, ?, 'DENEGADO')
+                            ON CONFLICT(usuario_id, opcion_id)
+                            DO UPDATE SET permiso = 'DENEGADO'
+                            """,
+                            (usuario_id, option_id),
+                        )
+                    )
+            continue
+        grant_codes = MODULE_OPTION_DEFAULT_GRANTS.get(portal_code, option_codes)
+        grant_code_set = {str(code).upper() for code in grant_codes}
+        option_id_by_code = {
+            str(row["codigo"]).upper(): int(row["id"]) for row in option_rows
+        }
+        for option_code, option_id in option_id_by_code.items():
+            if option_code not in grant_code_set:
+                continue
+            statements.append(
+                (
+                    """
+                    DELETE FROM permisos_usuario
+                    WHERE usuario_id = ? AND opcion_id = ? AND permiso = 'DENEGADO'
+                    """,
+                    (usuario_id, option_id),
+                )
+            )
+        for grant_code in grant_code_set:
+            option_id = option_id_by_code.get(grant_code)
+            if option_id is None:
+                continue
+            if user_inherits_option_access(usuario_id, option_id):
+                continue
+            statements.append(
+                (
+                    """
+                    INSERT INTO permisos_usuario (usuario_id, opcion_id, permiso)
+                    VALUES (?, ?, 'PERMITIDO')
+                    ON CONFLICT(usuario_id, opcion_id)
+                    DO UPDATE SET permiso = 'PERMITIDO'
+                    """,
+                    (usuario_id, option_id),
+                )
+            )
+    execute_many(statements)
+
+
+def credential_code_hash(usuario_id: int, codigo: str) -> str:
+    return hashlib.sha256(f"credential:{usuario_id}:{codigo}".encode("utf-8")).hexdigest()
+
+
+def send_credential_code_email(user: dict[str, Any], codigo: str) -> None:
+    send_email(
+        SETTINGS,
+        to=str(user["correo"]),
+        subject="Codigo de verificacion - Plataforma Corporativa",
+        body=(
+            f"Hola {user['nombre']},\n\n"
+            "Se genero un codigo para cambiar la credencial de tu cuenta en "
+            "Plastiempaques S.A.\n\n"
+            f"Codigo: {codigo}\n"
+            "Vigencia: 15 minutos\n\n"
+            "Si no solicitaste este cambio, ignora este mensaje.\n\n"
+            "Plataforma Corporativa\n"
+            "Plastiempaques S.A."
+        ),
+    )
+
+
 def get_user_by_id(usuario_id: int) -> dict[str, Any] | None:
     return fetch_one(
         """
-        SELECT id, usuario_login, nombre, correo, cargo, estado, avatar_url,
+        SELECT id, usuario_login, nombre, correo, must_change_password, cargo, estado, avatar_url,
                fecha_creacion, ultimo_acceso, password_hash
         FROM usuarios
         WHERE id = ?
@@ -2056,6 +2383,7 @@ def login(
         "usuario_login": user.get("usuario_login"),
         "nombre": user["nombre"],
         "correo": user["correo"],
+        "must_change_password": bool(user.get("must_change_password")),
         "roles": [role["nombre"] for role in roles],
         "grupos": [group["nombre"] for group in groups],
     }
@@ -2094,11 +2422,139 @@ def current_session(
         "usuario_login": user.get("usuario_login"),
         "nombre": session["nombre"],
         "correo": session["correo"],
+        "must_change_password": bool(user.get("must_change_password")),
         "cargo": user.get("cargo") or "",
         "roles": [role["nombre"] for role in roles],
         "inicio": session["inicio"],
         "auth_transport": session["auth_transport"],
     }
+
+
+@app.post("/api/auth/change-password")
+def change_own_password(
+    payload: ChangePasswordPayload,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> dict[str, Any]:
+    user = validate_active_row(
+        get_user_by_id(int(session["usuario_id"])),
+        "Usuario",
+    )
+    current_hash = str(user.get("password_hash") or "")
+    forced_change = bool(user.get("must_change_password"))
+    if not forced_change:
+        current_password = payload.password_actual or ""
+        if not current_password or not verify_password(current_password, current_hash):
+            raise HTTPException(
+                status_code=400,
+                detail="La contrasena actual no es correcta.",
+            )
+    if verify_password(payload.password_nueva, current_hash):
+        raise HTTPException(
+            status_code=422,
+            detail="La nueva contrasena debe ser diferente a la actual.",
+        )
+    execute(
+        """
+        UPDATE usuarios
+        SET password_hash = ?, must_change_password = 0
+        WHERE id = ?
+        """,
+        (hash_password(payload.password_nueva), int(user["id"])),
+    )
+    add_activity(
+        int(user["id"]),
+        "Cambio de contrasena",
+        "Contrasena actualizada por el usuario",
+    )
+    return {
+        "status": "actualizada",
+        "must_change_password": False,
+    }
+
+
+@app.post("/api/auth/credential-code")
+def redeem_credential_code(
+    payload: CredentialCodeRedeemPayload,
+    request: Request,
+) -> dict[str, Any]:
+    correo = payload.correo.strip().lower()
+    rate_key = f"credential-code:{correo}:{request_client_ip(request)}"
+    enforce_login_rate_limit(rate_key)
+    if not is_valid_email(correo):
+        register_login_failure(rate_key)
+        raise HTTPException(status_code=401, detail="Codigo invalido o expirado.")
+    user_row = fetch_one(
+        """
+        SELECT id
+        FROM usuarios
+        WHERE lower(correo) = lower(?)
+        LIMIT 1
+        """,
+        (correo,),
+    )
+    if user_row is None:
+        register_login_failure(rate_key)
+        raise HTTPException(status_code=401, detail="Codigo invalido o expirado.")
+    usuario_id = int(user_row["id"])
+    user = get_user_by_id(usuario_id)
+    if user is None or normalize_estado(user.get("estado")) != "ACTIVO":
+        register_login_failure(rate_key)
+        raise HTTPException(status_code=401, detail="Codigo invalido o expirado.")
+    code_hash = credential_code_hash(usuario_id, payload.codigo)
+    code_row = fetch_one(
+        """
+        SELECT id, expira_en, usado_en
+        FROM usuario_codigos_credencial
+        WHERE usuario_id = ? AND codigo_hash = ?
+        ORDER BY id DESC
+        LIMIT 1
+        """,
+        (usuario_id, code_hash),
+    )
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if (
+        code_row is None
+        or code_row.get("usado_en")
+        or now >= parse_time_reference(str(code_row["expira_en"]))
+    ):
+        register_login_failure(rate_key)
+        raise HTTPException(status_code=401, detail="Codigo invalido o expirado.")
+    if verify_password(payload.password_nueva, str(user.get("password_hash") or "")):
+        raise HTTPException(
+            status_code=422,
+            detail="La nueva contrasena debe ser diferente a la actual.",
+        )
+    clear_login_failures(rate_key)
+    used_at = now.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+    execute_many(
+        [
+            (
+                """
+                UPDATE usuario_codigos_credencial
+                SET usado_en = ?
+                WHERE usuario_id = ? AND usado_en IS NULL
+                """,
+                (used_at, usuario_id),
+            ),
+            (
+                """
+                UPDATE usuarios
+                SET password_hash = ?, must_change_password = 0
+                WHERE id = ?
+                """,
+                (hash_password(payload.password_nueva), usuario_id),
+            ),
+        ]
+    )
+    close_existing_sessions(usuario_id)
+    add_activity(
+        usuario_id,
+        "Cambio de credencial por codigo",
+        "Contrasena actualizada con codigo enviado al correo",
+        request_client_ip(request),
+        "equipo-local",
+    )
+    return {"status": "actualizada"}
 
 
 dashboard_read = require_permission("OP_DASH")
@@ -2130,6 +2586,13 @@ def get_users(
     return list_users()
 
 
+@app.get("/api/modulos-acceso")
+def get_module_access_catalog(
+    session: dict[str, Any] = Depends(users_read),
+) -> list[dict[str, Any]]:
+    return module_access_catalog()
+
+
 @app.post("/api/usuarios")
 def create_user(
     payload: UsuarioCreate,
@@ -2137,6 +2600,7 @@ def create_user(
 ) -> dict[str, Any]:
     nombre = payload.nombre.strip()
     correo = payload.correo.strip().lower()
+    usuario_login = normalize_username(payload.usuario_login)
     cargo = (payload.cargo or "").strip() or None
     estado = normalize_estado(payload.estado)
     if not is_valid_email(correo):
@@ -2148,16 +2612,44 @@ def create_user(
         )
     if unique_email_exists(correo):
         raise HTTPException(status_code=409, detail="El correo ya existe.")
+    if usuario_login:
+        if not is_valid_username(usuario_login):
+            raise HTTPException(
+                status_code=422,
+                detail="El usuario debe tener entre 3 y 60 caracteres validos.",
+            )
+        if unique_username_exists(usuario_login):
+            raise HTTPException(status_code=409, detail="El usuario ya existe.")
+    else:
+        usuario_login = derive_username(correo)
     password_hash = hash_password(payload.password_plain) if payload.password_plain else None
     usuario_id = execute(
         """
-        INSERT INTO usuarios (nombre, correo, password_hash, cargo, estado, avatar_url, fecha_creacion, ultimo_acceso)
-        VALUES (?, ?, ?, ?, ?, NULL, ?, NULL)
+        INSERT INTO usuarios (
+          usuario_login, nombre, correo, password_hash, must_change_password,
+          cargo, estado, avatar_url, fecha_creacion, ultimo_acceso
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL)
         """,
-        (nombre, correo, password_hash, cargo, estado, now_iso()),
+        (
+            usuario_login,
+            nombre,
+            correo,
+            password_hash,
+            1 if payload.must_change_password else 0,
+            cargo,
+            estado,
+            now_iso(),
+        ),
     )
-    add_activity(session["usuario_id"], "Creacion de usuario", f"Se creo el usuario {correo}")
-    return public_user(validate_active_row(get_user_by_id(usuario_id), "Usuario"))
+    if payload.modulos_permitidos is not None:
+        apply_user_module_access(usuario_id, payload.modulos_permitidos)
+    add_activity(
+        session["usuario_id"],
+        "Creacion de usuario",
+        f"Se creo el usuario {usuario_login} ({correo})",
+    )
+    return build_user_row(validate_active_row(get_user_by_id(usuario_id), "Usuario"))
 
 
 @app.put("/api/usuarios/{usuario_id}")
@@ -2169,6 +2661,11 @@ def update_user(
     current = validate_active_row(get_user_by_id(usuario_id), "Usuario")
     nombre = payload.nombre.strip() if payload.nombre is not None else current["nombre"]
     correo = payload.correo.strip().lower() if payload.correo is not None else current["correo"]
+    usuario_login = (
+        normalize_username(payload.usuario_login)
+        if payload.usuario_login is not None
+        else normalize_username(current.get("usuario_login"))
+    )
     cargo = payload.cargo.strip() if payload.cargo is not None else current.get("cargo")
     estado = (
         normalize_estado(payload.estado, current["estado"])
@@ -2184,21 +2681,48 @@ def update_user(
         )
     if unique_email_exists(correo, usuario_id):
         raise HTTPException(status_code=409, detail="El correo ya existe.")
+    if usuario_login:
+        if not is_valid_username(usuario_login):
+            raise HTTPException(
+                status_code=422,
+                detail="El usuario debe tener entre 3 y 60 caracteres validos.",
+            )
+        if unique_username_exists(usuario_login, usuario_id):
+            raise HTTPException(status_code=409, detail="El usuario ya existe.")
+    else:
+        usuario_login = derive_username(correo, usuario_id)
     password_hash = current.get("password_hash")
+    must_change_password = int(current.get("must_change_password") or 0)
+    if payload.must_change_password is not None:
+        must_change_password = 1 if payload.must_change_password else 0
     if payload.password_plain:
         password_hash = hash_password(payload.password_plain)
+        if payload.must_change_password is None:
+            must_change_password = 0
     execute(
         """
         UPDATE usuarios
-        SET nombre = ?, correo = ?, password_hash = ?, cargo = ?, estado = ?
+        SET usuario_login = ?, nombre = ?, correo = ?, password_hash = ?,
+            must_change_password = ?, cargo = ?, estado = ?
         WHERE id = ?
         """,
-        (nombre, correo, password_hash, cargo, estado, usuario_id),
+        (
+            usuario_login,
+            nombre,
+            correo,
+            password_hash,
+            must_change_password,
+            cargo,
+            estado,
+            usuario_id,
+        ),
     )
+    if payload.modulos_permitidos is not None:
+        apply_user_module_access(usuario_id, payload.modulos_permitidos)
     add_activity(
         session["usuario_id"], "Actualizacion de usuario", f"Usuario {usuario_id} actualizado"
     )
-    return public_user(validate_active_row(get_user_by_id(usuario_id), "Usuario"))
+    return build_user_row(validate_active_row(get_user_by_id(usuario_id), "Usuario"))
 
 
 @app.delete("/api/usuarios/{usuario_id}")
@@ -2210,6 +2734,71 @@ def delete_user(
     execute("DELETE FROM usuarios WHERE id = ?", (usuario_id,))
     add_activity(session["usuario_id"], "Eliminacion de usuario", f"Usuario {usuario_id} eliminado")
     return {"status": "eliminado"}
+
+
+@app.post("/api/usuarios/{usuario_id}/credencial/codigo")
+def send_user_credential_code(
+    usuario_id: int,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, Any]:
+    user = validate_active_row(get_user_by_id(usuario_id), "Usuario")
+    if normalize_estado(user.get("estado")) != "ACTIVO":
+        raise HTTPException(
+            status_code=409,
+            detail="No se puede enviar codigo a un usuario inactivo.",
+        )
+    correo = str(user.get("correo") or "").strip().lower()
+    if not is_valid_email(correo):
+        raise HTTPException(status_code=422, detail="El correo del usuario no es valido.")
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    expires = now + timedelta(minutes=15)
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    code_hash = credential_code_hash(usuario_id, code)
+    now_text = now.isoformat().replace("+00:00", "Z")
+    expires_text = expires.isoformat().replace("+00:00", "Z")
+    execute(
+        """
+        UPDATE usuario_codigos_credencial
+        SET usado_en = ?
+        WHERE usuario_id = ? AND usado_en IS NULL
+        """,
+        (now_text, usuario_id),
+    )
+    execute(
+        """
+        INSERT INTO usuario_codigos_credencial (
+          usuario_id, codigo_hash, expira_en, usado_en, creado_en
+        )
+        VALUES (?, ?, ?, NULL, ?)
+        """,
+        (usuario_id, code_hash, expires_text, now_text),
+    )
+    try:
+        send_credential_code_email(user, code)
+    except Exception as exc:
+        execute(
+            "DELETE FROM usuario_codigos_credencial WHERE codigo_hash = ?",
+            (code_hash,),
+        )
+        add_activity(
+            int(session["usuario_id"]),
+            "Error al enviar codigo de credencial",
+            f"No se pudo enviar el correo al usuario {usuario_id}",
+        )
+        raise HTTPException(
+            status_code=502,
+            detail="No se pudo enviar el correo con el codigo de verificacion.",
+        ) from exc
+    add_activity(
+        int(session["usuario_id"]),
+        "Codigo de credencial enviado",
+        f"Se envio un codigo de verificacion a {correo}",
+    )
+    return {
+        "enviado": True,
+        "correo": correo,
+        "expira_minutos": 15,
+    }
 
 
 @app.get("/api/usuarios/{usuario_id}/asignaciones")
@@ -3376,6 +3965,7 @@ def portal_context(
     response: Response,
     session: dict[str, Any] = Depends(session_from_request),
 ) -> dict[str, Any]:
+    ensure_password_current(session)
     access_started = perf_counter()
     ensure_access_dw_current()
     user_id = int(session["usuario_id"])
@@ -3476,6 +4066,7 @@ def authorize_portal_open(
     request: Request,
     session: dict[str, Any] = Depends(session_from_request),
 ) -> dict[str, Any]:
+    ensure_password_current(session)
     user_id = int(session["usuario_id"])
     user = validate_active_row(get_user_by_id(user_id), "Usuario")
     portal_code = payload.portal_codigo.strip().upper()
@@ -3618,7 +4209,8 @@ def validate_launch_ticket(payload: LaunchTicketPayload) -> dict[str, Any]:
     session_row = fetch_one(
         """
         SELECT s.id, s.usuario_id, s.inicio, s.fin, s.estado,
-               COALESCE(u.estado, 'INACTIVO') AS usuario_estado
+               COALESCE(u.estado, 'INACTIVO') AS usuario_estado,
+               COALESCE(u.must_change_password, 0) AS must_change_password
         FROM sesiones s
         LEFT JOIN usuarios u ON u.id = s.usuario_id
         WHERE s.id = ?
@@ -3635,6 +4227,11 @@ def validate_launch_ticket(payload: LaunchTicketPayload) -> dict[str, Any]:
         raise HTTPException(
             status_code=401,
             detail="La sesion asociada ya no es valida.",
+        )
+    if session_row.get("must_change_password"):
+        raise HTTPException(
+            status_code=403,
+            detail="Debes cambiar tu contrasena antes de continuar.",
         )
     consumed_at = now.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
     with database_connection() as conn:
@@ -3675,6 +4272,7 @@ def module_context(
     portal_codigo: str,
     session: dict[str, Any] = Depends(session_from_request),
 ) -> dict[str, Any]:
+    ensure_password_current(session)
     ensure_access_dw_current()
     context = module_access_context(
         int(session["usuario_id"]),
@@ -3690,6 +4288,7 @@ def user_context(
     usuario_id: int,
     session: dict[str, Any] = Depends(session_from_request),
 ) -> dict[str, Any]:
+    ensure_password_current(session)
     if int(session["usuario_id"]) != usuario_id:
         permission, _ = effective_permission(
             int(session["usuario_id"]),

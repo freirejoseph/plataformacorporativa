@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   nombre TEXT NOT NULL,
   correo TEXT NOT NULL UNIQUE,
   password_hash TEXT,
+  must_change_password INTEGER NOT NULL DEFAULT 0,
   cargo TEXT,
   estado TEXT NOT NULL DEFAULT 'ACTIVO',
   avatar_url TEXT,
@@ -212,6 +213,16 @@ CREATE TABLE IF NOT EXISTS usuario_accesos_externos (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS usuario_codigos_credencial (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  usuario_id INTEGER NOT NULL,
+  codigo_hash TEXT NOT NULL,
+  expira_en TEXT NOT NULL,
+  usado_en TEXT,
+  creado_en TEXT NOT NULL,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS compras_proveedores (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   codigo TEXT NOT NULL UNIQUE,
@@ -248,5 +259,7 @@ CREATE INDEX IF NOT EXISTS idx_launch_tickets_expiry
   ON portal_launch_tickets(expires_at, consumed_at);
 CREATE INDEX IF NOT EXISTS idx_external_access_user
   ON usuario_accesos_externos(usuario_id);
+CREATE INDEX IF NOT EXISTS idx_credential_codes_user
+  ON usuario_codigos_credencial(usuario_id, usado_en, expira_en);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_proveedor ON compras_ordenes(proveedor_id);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_estado ON compras_ordenes(estado);

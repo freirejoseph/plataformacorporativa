@@ -14,6 +14,7 @@ const state = {
   options: [],
   permissions: [],
   activity: [],
+  moduleCatalog: [],
   moduleContext: null,
   clock: { time: '', date: '', day: '' },
   quickActions: [
@@ -182,6 +183,55 @@ function setLoginError(message = '') {
 
 function clearLoginError() {
   setLoginError('');
+}
+
+function setDialogError(elementId, message = '') {
+  const node = document.getElementById(elementId);
+  if (node) {
+    node.textContent = message;
+  }
+}
+
+function safeReturnTarget() {
+  const returnTo = new URLSearchParams(window.location.search).get('return_to');
+  if (!returnTo || !returnTo.startsWith('/') || returnTo.startsWith('//')) {
+    return '';
+  }
+  const target = new URL(returnTo, window.location.origin);
+  return target.origin === window.location.origin ? target.toString() : '';
+}
+
+function finishAuthentication() {
+  const target = safeReturnTarget();
+  if (target) {
+    window.location.assign(target);
+    return true;
+  }
+  return false;
+}
+
+function openChangePasswordDialog() {
+  const form = document.getElementById('changePasswordForm');
+  if (!form) return;
+  form.reset();
+  clearValidationState(form);
+  setDialogError('changePasswordError', '');
+  openDialog('changePasswordDialog');
+}
+
+function openCredentialCodeDialog() {
+  const form = document.getElementById('credentialCodeForm');
+  if (!form) return;
+  const loginForm = document.getElementById('loginForm');
+  const loginEmail = loginForm?.querySelector('[name="usuario"]')?.value || '';
+  form.reset();
+  clearValidationState(form);
+  if (loginEmail.includes('@')) {
+    form.elements.correo.value = loginEmail.trim();
+  }
+  setDialogError('credentialCodeError', '');
+  closeDialogs();
+  openDialog('credentialCodeDialog');
 }
 
 function clearValidationState(form) {
@@ -357,13 +407,28 @@ function renderUsers(list) {
           <div class="UserAvatarMini">${initialsFromName(user.nombre)}</div>
           <div>
             <div class="UserName">${escapeHtml(user.nombre)}</div>
-            <div class="UserSlug">${escapeHtml(String(user.nombre || '').trim().toLowerCase().replace(/\s+/g, '.'))}</div>
+            <div class="UserSlug">@${escapeHtml(user.usuario_login || String(user.correo || '').split('@')[0])}</div>
           </div>
+          <button class="BotonEditarUsuario BotonEditarInline" type="button" data-edit-user-id="${escapeHtml(user.id)}">Editar</button>
         </div>
       </td>
       <td>${escapeHtml(user.correo)}</td>
       <td><span class="TagRol">${escapeHtml(user.rol)}</span></td>
-      <td><span class="TagPortal">${escapeHtml(user.portal)}</span></td>
+      <td>
+        <div class="ModuleAccessTags">
+          ${
+            (user.accesos_modulos || []).some((access) => access.acceso)
+              ? user.accesos_modulos
+                  .filter((access) => access.acceso)
+                  .map(
+                    (access) =>
+                      `<span class="ModuleAccessChip" title="${escapeHtml(access.nombre)}">${escapeHtml(access.nombre)}</span>`
+                  )
+                  .join('')
+              : '<span class="ModuleAccessEmpty">Sin módulos</span>'
+          }
+        </div>
+      </td>
       <td>
         <div class="ExternalAccessTags">
           ${
@@ -371,7 +436,7 @@ function renderUsers(list) {
               ? user.accesos_externos
                   .map(
                     (access) =>
-                      `<span title="${escapeHtml(access.usuario_externo || access.nombre)}">${escapeHtml(access.nombre)}</span>`
+                      `<span class="ExternalAccessChip" title="${escapeHtml(access.usuario_externo || access.nombre)}">${escapeHtml(access.nombre)}</span>`
                   )
                   .join('')
               : '<span class="ExternalAccessEmpty">Sin accesos</span>'
@@ -380,9 +445,6 @@ function renderUsers(list) {
       </td>
       <td>${user.estado === 'ACTIVO' ? '<span class="TagEstadoActivo">Activo</span>' : '<span class="TagEstadoInactivo">Inactivo</span>'}</td>
       <td>${escapeHtml(user.ultimo_acceso || '-')}</td>
-      <td>
-        <button class="BotonEditarUsuario" type="button" data-edit-user-id="${escapeHtml(user.id)}">Editar</button>
-      </td>
     </tr>
   `).join('');
   target.querySelectorAll('[data-edit-user-id]').forEach((button) => {
@@ -397,24 +459,72 @@ function renderUsers(list) {
   if (footer) footer.textContent = `Mostrando ${list.length} usuario(s)`;
 }
 
+function renderUserModuleAccess(selectedCodes = []) {
+  const target = document.getElementById('userModuleAccess');
+  if (!target) return;
+  const selected = new Set((selectedCodes || []).map((code) => String(code).toUpperCase()));
+  const catalog = Array.isArray(state.moduleCatalog) ? state.moduleCatalog : [];
+  target.innerHTML = catalog.length
+    ? catalog
+        .map(
+          (module) => `
+            <label class="ModuleAccessOption" title="${escapeHtml(module.portal_nombre || module.nombre)}">
+              <input
+                type="checkbox"
+                name="modulos_permitidos"
+                value="${escapeHtml(module.codigo)}"
+                ${selected.has(String(module.codigo).toUpperCase()) ? 'checked' : ''}
+              >
+              <span>${escapeHtml(module.nombre)}</span>
+            </label>
+          `
+        )
+        .join('')
+    : '<span class="FieldHint">No hay módulos configurados.</span>';
+}
+
 async function openUserDialog(user = null) {
   const form = document.getElementById('userForm');
   if (!form) return;
+  if (!state.moduleCatalog.length) {
+    try {
+      state.moduleCatalog = await fetchJson('/api/modulos-acceso');
+    } catch (error) {
+      console.error(error);
+    }
+  }
   form.reset();
   clearValidationState(form);
   const isEdit = Boolean(user);
   form.elements.usuario_id.value = isEdit ? String(user.id) : '';
+  form.elements.usuario_login.value = isEdit ? user.usuario_login || '' : '';
   form.elements.nombre.value = isEdit ? user.nombre || '' : '';
   form.elements.correo.value = isEdit ? user.correo || '' : '';
   form.elements.cargo.value = isEdit ? user.cargo || '' : '';
   form.elements.estado.value = isEdit ? user.estado || 'ACTIVO' : 'ACTIVO';
+  form.elements.must_change_password.checked = isEdit
+    ? Boolean(user.must_change_password)
+    : false;
   form.elements.password_plain.value = '';
   form.elements.password_plain.required = !isEdit;
+  const accessibleCodes = isEdit
+    ? (user.accesos_modulos || [])
+        .filter((access) => access.acceso)
+        .map((access) => access.codigo)
+    : [];
+  renderUserModuleAccess(accessibleCodes);
+  const credentialSection = document.getElementById('credentialActionSection');
+  if (credentialSection) credentialSection.hidden = !isEdit;
+  const credentialStatus = document.getElementById('credentialCodeStatus');
+  if (credentialStatus) {
+    credentialStatus.textContent = '';
+    credentialStatus.classList.remove('is-error');
+  }
   document.getElementById('userDialogTitle').textContent = isEdit
     ? 'Editar usuario'
     : 'Crear usuario';
   document.getElementById('userDialogSubtitle').textContent = isEdit
-    ? 'Actualiza los datos del usuario y conserva su contraseña si no escribes una nueva.'
+    ? 'Edita usuario, correo, contraseña, vistos de acceso y credenciales externas.'
     : 'Alta directa del usuario para el portal madre.';
   document.getElementById('userSubmitButton').textContent = isEdit
     ? 'Guardar cambios'
@@ -496,8 +606,8 @@ function renderPermissions(data) {
               : permiso === 'SOLO_LECTURA'
                 ? 'lectura'
                 : 'denegado'
-          }">
-            ${permiso === 'PERMITIDO' ? '◉' : permiso === 'SOLO_LECTURA' ? '◐' : '⊘'}
+          }" title="${escapeHtml(permiso === 'PERMITIDO' ? 'Con acceso' : permiso === 'SOLO_LECTURA' ? 'Solo lectura' : 'Sin acceso')}">
+            ${permiso === 'PERMITIDO' ? '✓' : permiso === 'SOLO_LECTURA' ? '◐' : '✕'}
           </span>
         </td>
       `).join('')}
@@ -587,6 +697,7 @@ function applyModuleAccess(context) {
   const canManage = (code) => accessMap.get(code)?.puede_gestionar === true;
   const bindings = {
     createUserBtn: 'OP_USERS',
+    sendCredentialCodeBtn: 'OP_USERS',
     assignRoleBtn: 'OP_USERS',
     removeRoleBtn: 'OP_USERS',
     assignGroupBtn: 'OP_USERS',
@@ -619,6 +730,8 @@ function bindForms() {
 
   [
     document.getElementById('loginForm'),
+    document.getElementById('changePasswordForm'),
+    document.getElementById('credentialCodeForm'),
     document.getElementById('userForm'),
     document.getElementById('roleForm'),
     document.getElementById('groupForm'),
@@ -626,6 +739,30 @@ function bindForms() {
   ].filter(Boolean).forEach(watchValidationFields);
 
   document.getElementById('securityBtn').onclick = () => openDialog('loginDialog');
+  document.getElementById('openCredentialCodeBtn').onclick = openCredentialCodeDialog;
+  document.getElementById('closeCredentialCodeBtn').onclick = () => {
+    closeDialogs();
+    openDialog('loginDialog');
+  };
+  document.getElementById('sendCredentialCodeBtn').onclick = async () => {
+    const form = document.getElementById('userForm');
+    const usuarioId = Number(form?.elements.usuario_id.value || 0);
+    const status = document.getElementById('credentialCodeStatus');
+    if (!usuarioId || !status) return;
+    status.textContent = 'Enviando código al correo...';
+    status.classList.remove('is-error');
+    try {
+      await ensureSession();
+      const result = await fetchJson(`/api/usuarios/${usuarioId}/credencial/codigo`, {
+        method: 'POST'
+      });
+      status.textContent = `Código enviado a ${result.correo}. Vence en ${result.expira_minutos} minutos.`;
+    } catch (error) {
+      console.error(error);
+      status.textContent = error.message;
+      status.classList.add('is-error');
+    }
+  };
   document.getElementById('closeModuleBtn').onclick = () => {
     if (window.PlatformModuleBridge?.closeModule) {
       window.PlatformModuleBridge.closeModule();
@@ -683,16 +820,13 @@ function bindForms() {
         body: JSON.stringify({ usuario, password })
       });
       clearLoginError();
-      showMessage(`Sesion iniciada como ${login.nombre}`, 'success');
       closeDialogs();
-      const returnTo = new URLSearchParams(window.location.search).get('return_to');
-      if (returnTo && returnTo.startsWith('/')) {
-        const target = new URL(returnTo, window.location.origin);
-        if (target.origin === window.location.origin) {
-          window.location.assign(target.toString());
-          return;
-        }
+      if (login.must_change_password) {
+        openChangePasswordDialog();
+        return;
       }
+      showMessage(`Sesion iniciada como ${login.nombre}`, 'success');
+      if (finishAuthentication()) return;
       const context = await fetchJson('/api/portal/contexto');
       const canManageAccess = (context.portales || []).some(
         (portal) => portal.codigo === 'ACCESOS'
@@ -713,6 +847,105 @@ function bindForms() {
     }
   };
 
+  document.getElementById('changePasswordForm').onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitButton = form.querySelector('[type="submit"]');
+    setDialogError('changePasswordError', '');
+    clearValidationState(form);
+    const formData = new FormData(form);
+    const passwordNueva = String(formData.get('password_nueva') || '');
+    const passwordConfirm = String(formData.get('password_confirm') || '');
+    if (passwordNueva.length < 8) {
+      markInvalid(firstField(form, '[name="password_nueva"]'), 'La contraseña debe tener al menos 8 caracteres.');
+      setDialogError('changePasswordError', 'La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (passwordNueva !== passwordConfirm) {
+      markInvalid(firstField(form, '[name="password_confirm"]'), 'Las contraseñas no coinciden.');
+      setDialogError('changePasswordError', 'Las contraseñas no coinciden.');
+      return;
+    }
+    try {
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Guardando...';
+      }
+      await fetchJson('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password_nueva: passwordNueva })
+      });
+      closeDialogs();
+      showMessage('Contraseña actualizada', 'success');
+      if (!finishAuthentication()) {
+        window.location.assign('/portal-corporativo/');
+      }
+    } catch (error) {
+      console.error(error);
+      setDialogError('changePasswordError', error.message || 'No se pudo cambiar la contraseña.');
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Guardar nueva contraseña';
+      }
+    }
+  };
+
+  document.getElementById('credentialCodeForm').onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitButton = form.querySelector('[type="submit"]');
+    setDialogError('credentialCodeError', '');
+    clearValidationState(form);
+    const formData = new FormData(form);
+    const correo = String(formData.get('correo') || '').trim().toLowerCase();
+    const codigo = String(formData.get('codigo') || '').trim();
+    const passwordNueva = String(formData.get('password_nueva') || '');
+    if (!isValidEmail(correo)) {
+      markInvalid(firstField(form, '[name="correo"]'), 'Ingresa un correo válido.');
+      setDialogError('credentialCodeError', 'Ingresa un correo válido.');
+      return;
+    }
+    if (!/^\d{6}$/.test(codigo)) {
+      markInvalid(firstField(form, '[name="codigo"]'), 'El código debe tener 6 dígitos.');
+      setDialogError('credentialCodeError', 'El código debe tener 6 dígitos.');
+      return;
+    }
+    if (passwordNueva.length < 8) {
+      markInvalid(firstField(form, '[name="password_nueva"]'), 'La contraseña debe tener al menos 8 caracteres.');
+      setDialogError('credentialCodeError', 'La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    try {
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Validando...';
+      }
+      await fetchJson('/api/auth/credential-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo, codigo, password_nueva: passwordNueva })
+      });
+      closeDialogs();
+      showMessage('Credencial actualizada. Ya puedes iniciar sesión.', 'success');
+      const loginForm = document.getElementById('loginForm');
+      if (loginForm) {
+        loginForm.elements.usuario.value = correo;
+        loginForm.elements.password.value = '';
+      }
+      openDialog('loginDialog');
+    } catch (error) {
+      console.error(error);
+      setDialogError('credentialCodeError', error.message || 'No se pudo validar el código.');
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Cambiar contraseña';
+      }
+    }
+  };
+
   document.getElementById('userForm').onsubmit = async (event) => {
     event.preventDefault();
     try {
@@ -720,11 +953,24 @@ function bindForms() {
       clearValidationState(form);
       const formData = new FormData(form);
       const usuarioId = Number(formData.get('usuario_id') || 0);
+      const usuarioLogin = String(formData.get('usuario_login') || '').trim().toLowerCase();
       const nombre = String(formData.get('nombre') || '').trim();
       const correo = String(formData.get('correo') || '').trim().toLowerCase();
       const cargo = String(formData.get('cargo') || '').trim();
       const estado = String(formData.get('estado') || 'ACTIVO').trim();
       const passwordPlain = String(formData.get('password_plain') || '');
+      const mustChangePassword = Boolean(form.elements.must_change_password?.checked);
+      const modulosPermitidos = Array.from(
+        form.querySelectorAll('input[name="modulos_permitidos"]:checked')
+      ).map((input) => input.value);
+      if (!/^[a-z0-9][a-z0-9._-]{2,59}$/.test(usuarioLogin)) {
+        markInvalid(
+          firstField(form, '[name="usuario_login"]'),
+          'El usuario debe tener entre 3 y 60 caracteres validos.'
+        );
+        showMessage('Ingresa un usuario valido para iniciar sesion.', 'error');
+        return;
+      }
       if (nombre.length < 2) {
         markInvalid(firstField(form, '[name="nombre"]'), 'Ingresa un nombre valido de al menos 2 caracteres.');
         showMessage('Ingresa un nombre valido de al menos 2 caracteres.', 'error');
@@ -743,7 +989,15 @@ function bindForms() {
         showMessage('La contraseña debe tener al menos 8 caracteres.', 'error');
         return;
       }
-      const payload = { nombre, correo, cargo, estado };
+      const payload = {
+        usuario_login: usuarioLogin,
+        nombre,
+        correo,
+        cargo,
+        estado,
+        must_change_password: mustChangePassword,
+        modulos_permitidos: modulosPermitidos
+      };
       if (passwordPlain) payload.password_plain = passwordPlain;
       const externalAccesses = collectExternalAccesses(form);
       await ensureSession();
@@ -969,7 +1223,12 @@ async function main() {
     applyModuleAccess(state.moduleContext);
   }
   const session = await fetchJson('/api/auth/session');
-  const [resumen, users, roles, groups, menus, options, permisos, activity] = await Promise.all([
+  const requestedPasswordChange = new URLSearchParams(window.location.search).get('change_password') === '1';
+  if (session.must_change_password || requestedPasswordChange) {
+    openChangePasswordDialog();
+    return;
+  }
+  const [resumen, users, roles, groups, menus, options, permisos, activity, moduleCatalog] = await Promise.all([
     fetchJson('/api/dashboard/resumen'),
     fetchJson('/api/usuarios'),
     fetchJson('/api/roles'),
@@ -977,7 +1236,8 @@ async function main() {
     fetchJson('/api/menus'),
     fetchJson('/api/opciones'),
     fetchJson('/api/permisos/matriz'),
-    fetchJson('/api/logs/actividad')
+    fetchJson('/api/logs/actividad'),
+    fetchJson('/api/modulos-acceso')
   ]);
 
   state.users = users;
@@ -987,6 +1247,7 @@ async function main() {
   state.options = options;
   state.permissions = permisos;
   state.activity = activity;
+  state.moduleCatalog = moduleCatalog;
 
   const roleLabel = Array.isArray(session.roles) && session.roles.length
     ? session.roles.join(', ')
