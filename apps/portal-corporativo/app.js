@@ -38,6 +38,7 @@ const FUNCTIONAL_MODULES = [
 const modulesGrid = document.getElementById("portalModules");
 const nav = document.getElementById("portalNav");
 const adminButton = document.getElementById("adminAccessButton");
+const logoutButton = document.getElementById("logoutButton");
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -197,6 +198,16 @@ async function loadPortal() {
       <div class="module-empty">No fue posible cargar los dashboards autorizados.</div>
     `;
   }
+}
+
+if (logoutButton) {
+  logoutButton.addEventListener("click", async () => {
+    try {
+      await fetchJson("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.location.assign(LOGIN_URL);
+    }
+  });
 }
 
 loadPortal();
