@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-curl -fsS http://127.0.0.1:8000/health >/dev/null
+PORT="${PLATAFORMA_PORT:-8011}"
+curl -fsS "http://127.0.0.1:${PORT}/health" >/dev/null
 echo "ok"

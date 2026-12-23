@@ -24,7 +24,8 @@ if [ -w /etc/nginx ] || [ "${EUID:-$(id -u)}" -eq 0 ]; then
   systemctl enable --now plataforma-accesos-menues.service
   systemctl reload nginx
   systemctl restart plataforma-accesos-menues.service
-  echo "Portal publicado en http://192.168.1.40/"
+  echo "Portal publicado en http://192.168.1.40:8010/"
+  echo "Hostnames: http://plataforma.interno.local/ y http://portal.plastiempaques.com.ec/"
 else
   echo "Ejecuta este script con sudo en el Ubuntu para publicar Nginx y el servicio."
 fi

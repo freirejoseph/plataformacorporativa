@@ -31,8 +31,14 @@ class PlatformSettings:
 
 def load_settings(root_dir: Path | None = None) -> PlatformSettings:
     root = root_dir or Path(__file__).resolve().parents[3]
+    try:
+        file_values = {
+            key: value for key, value in dotenv_values(root / ".env").items() if value is not None
+        }
+    except OSError:
+        file_values = {}
     values = {
-        **{key: value for key, value in dotenv_values(root / ".env").items() if value is not None},
+        **file_values,
         **os.environ,
     }
     app_env = str(values.get("APP_ENV", "dev"))
