@@ -470,6 +470,11 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     assert root.status_code == 307
     assert root.headers["location"] == "/portal-corporativo/"
     assert client.get("/portal-corporativo/").status_code == 200
+    assert client.get("/portal-corporativo/styles.css").status_code == 200
+    assert (
+        client.get("/portal-corporativo/assets/SKILLPortalCorporativo.css").status_code
+        == 200
+    )
     assert client.get("/apps/accesos-menues/frontend/index.html").status_code == 200
     assert client.get("/apps/compras/frontend/index.html").status_code == 200
 
