@@ -110,6 +110,7 @@
   gap: 1px;
   padding: 3px 4px;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .platform-rail-nav a,
