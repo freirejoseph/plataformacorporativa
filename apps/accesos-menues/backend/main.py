@@ -403,7 +403,11 @@ async def add_security_headers(request, call_next):  # type: ignore[no-untyped-d
         "Content-Security-Policy",
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
     )
-    if request.url.path.startswith("/api/") or request.url.path.endswith((".html", ".js", ".css")):
+    if (
+        request.url.path.startswith("/api/")
+        or request.url.path.endswith("/")
+        or request.url.path.endswith((".html", ".js", ".css"))
+    ):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
