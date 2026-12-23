@@ -12,7 +12,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow-y: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -24,6 +24,7 @@
 }
 
 .platform-rail-brand {
+  flex: 0 0 auto;
   width: 100%;
   margin: 0 0 6px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -31,8 +32,10 @@
 
 .platform-rail-picture {
   display: block;
-  width: 100%;
+  box-sizing: border-box;
+  width: 92px;
   margin: 0;
+  padding: 7px 7px 0;
 }
 
 .platform-rail-picture img {
@@ -95,9 +98,13 @@
 }
 
 .platform-rail-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
   display: grid;
   gap: 1px;
   padding: 3px 4px;
+  overflow-y: auto;
 }
 
 .platform-rail-nav a,
@@ -142,14 +149,15 @@
 }
 
 .platform-rail-foot {
+  flex: 0 0 auto;
   margin-top: auto;
   width: 100%;
-  padding: 12px 6px 8px;
+  padding: 8px 6px 6px;
 }
 
 .platform-rail-partner {
   display: block;
-  width: 100%;
+  width: 82px;
   height: auto;
   margin: 0;
   border-radius: 6px;
