@@ -736,11 +736,13 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     assert 'title: "Manufactura"' in portal_script
     assert "SysproMOM · Management of Manufacturing" in portal_script
     assert client.get("/shared-ui/rail.css").status_code == 200
+    assert client.get("/shared-ui/credentials.css").status_code == 200
     assert client.get("/shared-ui/assets/pesa.gif").status_code == 200
     assert client.get("/shared-ui/assets/accesos-digitales.webp").status_code == 200
     assert client.get("/apps/accesos-menues/frontend/index.html").status_code == 200
     assert client.get("/apps/compras/frontend/index.html").status_code == 200
     assert "/shared-ui/rail.css" in client.get("/apps/accesos-menues/frontend/index.html").text
+    assert "/shared-ui/credentials.css" in client.get("/apps/accesos-menues/frontend/index.html").text
     assert "/shared-ui/rail.css" in client.get("/apps/compras/frontend/index.html").text
 
 

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/assets/SKILL_ACCESOSMENUES.css">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/shared-ui/rail.css">
+  <link rel="stylesheet" href="/shared-ui/credentials.css">
 </head>
 <body class="AccesosMenuesApp">
   <div class="LayoutAccesosMenues platform-shell">
@@ -193,26 +194,34 @@
     </section>
   </div>
 
-  <dialog class="PortalDialog" id="loginDialog">
-    <form class="DialogCard" id="loginForm" method="dialog">
-      <div class="DialogHeader">
-        <div>
-          <div class="DialogTitle">Inicio de sesion</div>
-          <div class="DialogSubtitle">Accede al portal madre para guardar cambios.</div>
-        </div>
-        <button class="DialogClose" type="button" data-close-dialog>✕</button>
+  <dialog class="PortalDialog LoginDialog" id="loginDialog" aria-labelledby="loginDialogTitle">
+    <form class="LoginDialogCard" id="loginForm" method="dialog">
+      <div class="LoginPesa">
+        <picture>
+          <source srcset="/shared-ui/assets/pesa.webp" type="image/webp">
+          <img src="/shared-ui/assets/pesa.gif" alt="PESA">
+        </picture>
       </div>
-      <label class="DialogField">
-        <span>Usuario o correo</span>
-        <input name="usuario" type="text" maxlength="120" autocomplete="username" placeholder="admin o usuario@plastiempaques.com.ec" required aria-describedby="loginUserHint">
-        <small id="loginUserHint" class="FieldHint">Usa tu usuario o correo @plastiempaques.com.ec.</small>
-      </label>
-      <label class="DialogField">
-        <span>Password</span>
-        <input name="password" type="password" maxlength="128" required aria-describedby="loginPasswordHint">
-        <small id="loginPasswordHint" class="FieldHint">Minimo 6 caracteres.</small>
-      </label>
-      <button class="BotonPrimario" type="submit">Iniciar sesion</button>
+      <div class="LoginBody">
+        <div class="LoginCompany">PLASTIEMPAQUES S.A.</div>
+        <h1 class="LoginModuleTitle" id="loginDialogTitle">Plataforma Corporativa</h1>
+        <p class="LoginModuleSubtitle">Acceso seguro a los modulos corporativos</p>
+        <label class="LoginField">
+          <span>Usuario</span>
+          <input name="usuario" type="text" maxlength="120" autocomplete="username" required>
+        </label>
+        <label class="LoginField">
+          <span>Contraseña</span>
+          <input name="password" type="password" maxlength="128" autocomplete="current-password" required>
+        </label>
+        <button class="LoginSubmit" type="submit">Ingresar al portal</button>
+        <p class="LoginError" id="loginError" role="alert"></p>
+        <div class="LoginDivider"></div>
+        <div class="LoginPartner">
+          <img src="/shared-ui/assets/accesos-digitales.webp" alt="Accesos Digitales">
+          <span>El acceso y las consultas quedan sujetos al rol y alcance del usuario.</span>
+        </div>
+      </div>
     </form>
   </dialog>
 

@@ -173,6 +173,17 @@ function showMessage(message, tone = 'info') {
   }, 3200);
 }
 
+function setLoginError(message = '') {
+  const node = document.getElementById('loginError');
+  if (node) {
+    node.textContent = message;
+  }
+}
+
+function clearLoginError() {
+  setLoginError('');
+}
+
 function clearValidationState(form) {
   form.querySelectorAll('.is-invalid').forEach((field) => {
     field.classList.remove('is-invalid');
@@ -215,7 +226,20 @@ function watchValidationFields(form) {
 function openDialog(id) {
   const dialog = document.getElementById(id);
   if (dialog && typeof dialog.showModal === 'function') {
-    dialog.showModal();
+    if (id === 'loginDialog') {
+      clearLoginError();
+    }
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    if (id === 'loginDialog') {
+      window.setTimeout(() => {
+        const form = document.getElementById('loginForm');
+        const target = form?.querySelector('[name="usuario"]');
+        target?.focus();
+        target?.select?.();
+      }, 0);
+    }
   }
 }
 
@@ -628,8 +652,10 @@ function bindForms() {
 
   document.getElementById('loginForm').onsubmit = async (event) => {
     event.preventDefault();
+    const form = event.currentTarget;
+    const submitButton = form.querySelector('[type="submit"]');
+    clearLoginError();
     try {
-      const form = event.currentTarget;
       clearValidationState(form);
       const formData = new FormData(form);
       const usuario = String(formData.get('usuario') || '').trim().toLowerCase();
@@ -639,19 +665,24 @@ function bindForms() {
         (usuario.includes('@') && !isValidEmail(usuario))
       ) {
         markInvalid(firstField(form, '[name="usuario"]'), 'Ingresa un usuario o correo valido.');
-        showMessage('Ingresa un usuario o correo valido.', 'error');
+        setLoginError('Ingresa un usuario o correo valido.');
         return;
       }
       if (password.length < 6) {
         markInvalid(firstField(form, '[name="password"]'), 'Ingresa una password valida.');
-        showMessage('Ingresa una password valida.', 'error');
+        setLoginError('Ingresa una password valida.');
         return;
+      }
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Ingresando...';
       }
       const login = await fetchJson('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ usuario, password })
       });
+      clearLoginError();
       showMessage(`Sesion iniciada como ${login.nombre}`, 'success');
       closeDialogs();
       const returnTo = new URLSearchParams(window.location.search).get('return_to');
@@ -673,7 +704,12 @@ function bindForms() {
       await main();
     } catch (error) {
       console.error(error);
-      showMessage(error.message, 'error');
+      setLoginError(error.message || 'No se pudo iniciar sesion.');
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Ingresar al portal';
+      }
     }
   };
 

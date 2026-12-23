@@ -225,7 +225,9 @@ async function initialize() {
     }
   } catch (error) {
     if (error.status === 401) {
-      window.location.assign("/apps/accesos-menues/frontend/index.html");
+      window.location.assign(
+        "/apps/accesos-menues/frontend/index.html?return_to=%2Fapps%2Fcompras%2Ffrontend%2Findex.html",
+      );
       return;
     }
     setMessage(error.message, true);
