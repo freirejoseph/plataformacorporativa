@@ -167,7 +167,10 @@ async function authorizeAndOpen(portal) {
       setText("portalLaunchStatus", `Acceso denegado: ${decision.reason || "sin autorizacion"}`);
       return;
     }
-    const target = decision.launch_url || decision.destination;
+    const target = new URL(
+      decision.launch_url || decision.destination,
+      window.location.href,
+    ).toString();
     if (moduleWindow && !moduleWindow.closed) {
       moduleWindow.opener = null;
       moduleWindow.location.assign(target);
