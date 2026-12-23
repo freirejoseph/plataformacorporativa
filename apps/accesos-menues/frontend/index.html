@@ -103,6 +103,7 @@
                     <th scope="col">Correo electronico</th>
                     <th scope="col">Rol</th>
                     <th scope="col">Portal asignado</th>
+                    <th scope="col">Accesos externos</th>
                     <th scope="col">Estado</th>
                     <th scope="col">Ultimo acceso</th>
                     <th scope="col">Acciones</th>
@@ -252,6 +253,11 @@
         <input name="password_plain" type="password" minlength="8" maxlength="256" autocomplete="new-password">
         <small class="FieldHint" id="userPasswordHint">Obligatoria al crear. Al editar, déjala vacía para conservar la actual.</small>
       </label>
+      <details class="ExternalAccessSection">
+        <summary>Accesos a portales externos</summary>
+        <p class="FieldHint">Credenciales independientes para SYSPRO ERP, Odoo 8 y Odoo 19.</p>
+        <div id="externalAccessFields"></div>
+      </details>
       <button class="BotonPrimario" id="userSubmitButton" type="submit">Guardar usuario</button>
     </form>
   </dialog>

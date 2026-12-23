@@ -312,6 +312,74 @@ def test_user_can_be_edited_and_password_changed_afterward(
     assert login_after_password_change.status_code == 200
 
 
+def test_external_portal_access_is_encrypted_and_revealable(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    email = f"externo.{uuid4().hex[:8]}@empresa.com"
+    created = client.post(
+        "/api/usuarios",
+        json={
+            "nombre": "Usuario Externo",
+            "correo": email,
+            "estado": "ACTIVO",
+            "password_plain": "PortalPass123!",
+        },
+        headers={"X-CSRF-Token": csrf(client)},
+    )
+    assert created.status_code == 200
+    user_id = created.json()["id"]
+    headers = {"X-CSRF-Token": csrf(client)}
+
+    saved = client.put(
+        f"/api/usuarios/{user_id}/accesos-externos/SYSPRO",
+        json={
+            "usuario_externo": "operador.syspro",
+            "clave_externa": "SysproSecret789!",
+            "perfil": "Supervisor",
+            "url_acceso": "http://192.168.1.40/",
+            "notas": "Ambiente de produccion",
+            "estado": "ACTIVO",
+        },
+        headers=headers,
+    )
+    assert saved.status_code == 200
+    saved_payload = saved.json()
+    assert saved_payload["configurado"] is True
+    assert saved_payload["clave_configurada"] is True
+    assert "clave_externa" not in saved_payload
+    assert "clave_cifrada" not in saved_payload
+
+    stored = module.fetch_one(
+        """
+        SELECT clave_cifrada
+        FROM usuario_accesos_externos
+        WHERE usuario_id = ? AND sistema = 'SYSPRO'
+        """,
+        (user_id,),
+    )
+    assert stored and stored["clave_cifrada"]
+    assert stored["clave_cifrada"] != "SysproSecret789!"
+    assert "SysproSecret789!" not in stored["clave_cifrada"]
+
+    accesses = client.get(f"/api/usuarios/{user_id}/accesos-externos")
+    assert accesses.status_code == 200
+    syspro = next(item for item in accesses.json() if item["sistema"] == "SYSPRO")
+    assert syspro["usuario_externo"] == "operador.syspro"
+    assert "clave_externa" not in syspro
+
+    reveal = client.post(
+        f"/api/usuarios/{user_id}/accesos-externos/SYSPRO/clave",
+        headers=headers,
+    )
+    assert reveal.status_code == 200
+    assert reveal.json()["clave_externa"] == "SysproSecret789!"
+
+    users = client.get("/api/usuarios").json()
+    matched = next(user for user in users if user["id"] == user_id)
+    assert any(item["sistema"] == "SYSPRO" for item in matched["accesos_externos"])
+
+
 def test_cookie_writes_require_csrf_header(client: TestClient) -> None:
     admin_client(client)
     payload = {"codigo": "CSRF_TEST", "nombre": "CSRF Test"}

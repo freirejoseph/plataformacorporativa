@@ -197,6 +197,21 @@ CREATE TABLE IF NOT EXISTS portal_launch_tickets (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS usuario_accesos_externos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  usuario_id INTEGER NOT NULL,
+  sistema TEXT NOT NULL,
+  usuario_externo TEXT,
+  clave_cifrada TEXT,
+  perfil TEXT,
+  url_acceso TEXT,
+  notas TEXT,
+  estado TEXT NOT NULL DEFAULT 'ACTIVO',
+  actualizado_en TEXT NOT NULL,
+  UNIQUE (usuario_id, sistema),
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS compras_proveedores (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   codigo TEXT NOT NULL UNIQUE,
@@ -231,5 +246,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_login
   WHERE usuario_login IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_launch_tickets_expiry
   ON portal_launch_tickets(expires_at, consumed_at);
+CREATE INDEX IF NOT EXISTS idx_external_access_user
+  ON usuario_accesos_externos(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_proveedor ON compras_ordenes(proveedor_id);
 CREATE INDEX IF NOT EXISTS idx_compras_ordenes_estado ON compras_ordenes(estado);

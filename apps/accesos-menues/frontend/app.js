@@ -30,6 +30,103 @@ const state = {
   ]
 };
 
+const EXTERNAL_PORTAL_DEFAULTS = [
+  { sistema: 'SYSPRO', nombre: 'SYSPRO ERP', url_acceso: 'http://192.168.1.40/' },
+  { sistema: 'ODOO8', nombre: 'Odoo 8', url_acceso: 'http://192.168.1.2:8069' },
+  { sistema: 'ODOO19', nombre: 'Odoo 19', url_acceso: 'http://192.168.1.6:8069' }
+];
+
+function renderExternalAccessFields(accesses = null) {
+  const target = document.getElementById('externalAccessFields');
+  if (!target) return;
+  const current = new Map((accesses || []).map((item) => [item.sistema, item]));
+  target.innerHTML = EXTERNAL_PORTAL_DEFAULTS.map((defaults) => {
+    const access = current.get(defaults.sistema) || {
+      ...defaults,
+      usuario_externo: '',
+      perfil: '',
+      notas: '',
+      estado: 'INACTIVO',
+      configurado: false,
+      clave_configurada: false
+    };
+    return `
+      <article class="ExternalAccessCard" data-external-system="${escapeHtml(defaults.sistema)}" data-configured="${access.configurado ? 'true' : 'false'}">
+        <div class="ExternalAccessHeader">
+          <strong>${escapeHtml(defaults.nombre)}</strong>
+          <select data-field="estado" aria-label="Estado de ${escapeHtml(defaults.nombre)}">
+            <option value="ACTIVO" ${access.estado === 'ACTIVO' ? 'selected' : ''}>ACTIVO</option>
+            <option value="INACTIVO" ${access.estado !== 'ACTIVO' ? 'selected' : ''}>INACTIVO</option>
+          </select>
+        </div>
+        <div class="ExternalAccessGrid">
+          <label>
+            <span>Usuario externo</span>
+            <input data-field="usuario_externo" type="text" maxlength="120" value="${escapeHtml(access.usuario_externo || '')}" placeholder="Usuario de ${escapeHtml(defaults.nombre)}">
+          </label>
+          <label>
+            <span>Contraseña</span>
+            <div class="ExternalPasswordField">
+              <input data-field="clave_externa" type="password" maxlength="256" autocomplete="new-password" placeholder="${access.clave_configurada ? 'Configurada · vacío conserva la actual' : 'Sin configurar'}">
+              <button type="button" data-reveal-external ${access.clave_configurada ? '' : 'disabled'}>Ver</button>
+            </div>
+          </label>
+          <label>
+            <span>Perfil / rol</span>
+            <input data-field="perfil" type="text" maxlength="120" value="${escapeHtml(access.perfil || '')}" placeholder="Perfil en el portal externo">
+          </label>
+          <label>
+            <span>URL de acceso</span>
+            <input data-field="url_acceso" type="text" maxlength="255" value="${escapeHtml(access.url_acceso || defaults.url_acceso)}">
+          </label>
+          <label class="ExternalAccessNotes">
+            <span>Notas</span>
+            <input data-field="notas" type="text" maxlength="500" value="${escapeHtml(access.notas || '')}" placeholder="Empresa, ambiente, observaciones">
+          </label>
+        </div>
+      </article>
+    `;
+  }).join('');
+  target.querySelectorAll('[data-reveal-external]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const card = button.closest('[data-external-system]');
+      const passwordInput = card?.querySelector('[data-field="clave_externa"]');
+      if (!card || !passwordInput) return;
+      try {
+        await ensureSession();
+        const userId = Number(document.getElementById('userForm').elements.usuario_id.value);
+        const payload = await fetchJson(
+          `/api/usuarios/${userId}/accesos-externos/${card.dataset.externalSystem}/clave`,
+          { method: 'POST' }
+        );
+        passwordInput.type = 'text';
+        passwordInput.value = payload.clave_externa || '';
+        button.textContent = 'Visible';
+        button.disabled = true;
+      } catch (error) {
+        showMessage(error.message, 'error');
+      }
+    });
+  });
+}
+
+function collectExternalAccesses(form) {
+  return Array.from(form.querySelectorAll('[data-external-system]')).flatMap((card) => {
+    const field = (name) => card.querySelector(`[data-field="${name}"]`)?.value || '';
+    const payload = {
+      usuario_externo: field('usuario_externo').trim(),
+      clave_externa: field('clave_externa'),
+      perfil: field('perfil').trim(),
+      url_acceso: field('url_acceso').trim(),
+      notas: field('notas').trim(),
+      estado: field('estado')
+    };
+    const hasData = payload.usuario_externo || payload.clave_externa || payload.perfil || payload.notas;
+    if (!hasData && card.dataset.configured !== 'true') return [];
+    return [{ sistema: card.dataset.externalSystem, payload }];
+  });
+}
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;',
@@ -243,6 +340,20 @@ function renderUsers(list) {
       <td>${escapeHtml(user.correo)}</td>
       <td><span class="TagRol">${escapeHtml(user.rol)}</span></td>
       <td><span class="TagPortal">${escapeHtml(user.portal)}</span></td>
+      <td>
+        <div class="ExternalAccessTags">
+          ${
+            (user.accesos_externos || []).length
+              ? user.accesos_externos
+                  .map(
+                    (access) =>
+                      `<span title="${escapeHtml(access.usuario_externo || access.nombre)}">${escapeHtml(access.nombre)}</span>`
+                  )
+                  .join('')
+              : '<span class="ExternalAccessEmpty">Sin accesos</span>'
+          }
+        </div>
+      </td>
       <td>${user.estado === 'ACTIVO' ? '<span class="TagEstadoActivo">Activo</span>' : '<span class="TagEstadoInactivo">Inactivo</span>'}</td>
       <td>${escapeHtml(user.ultimo_acceso || '-')}</td>
       <td>
@@ -262,7 +373,7 @@ function renderUsers(list) {
   if (footer) footer.textContent = `Mostrando ${list.length} usuario(s)`;
 }
 
-function openUserDialog(user = null) {
+async function openUserDialog(user = null) {
   const form = document.getElementById('userForm');
   if (!form) return;
   form.reset();
@@ -284,7 +395,17 @@ function openUserDialog(user = null) {
   document.getElementById('userSubmitButton').textContent = isEdit
     ? 'Guardar cambios'
     : 'Guardar usuario';
+  renderExternalAccessFields();
   openDialog('userDialog');
+  if (isEdit) {
+    try {
+      await ensureSession();
+      const accesses = await fetchJson(`/api/usuarios/${user.id}/accesos-externos`);
+      renderExternalAccessFields(accesses);
+    } catch (error) {
+      showMessage(error.message, 'error');
+    }
+  }
 }
 
 function renderRoles(list) {
@@ -588,13 +709,34 @@ function bindForms() {
       }
       const payload = { nombre, correo, cargo, estado };
       if (passwordPlain) payload.password_plain = passwordPlain;
-      await submitJson(
+      const externalAccesses = collectExternalAccesses(form);
+      await ensureSession();
+      const savedUser = await fetchJson(
         usuarioId ? `/api/usuarios/${usuarioId}` : '/api/usuarios',
-        payload,
-        usuarioId ? 'PUT' : 'POST'
+        {
+          method: usuarioId ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }
+      );
+      const targetUserId = Number(savedUser.id || usuarioId);
+      for (const access of externalAccesses) {
+        await fetchJson(
+          `/api/usuarios/${targetUserId}/accesos-externos/${access.sistema}`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(access.payload)
+          }
+        );
+      }
+      showMessage(
+        usuarioId ? 'Usuario y accesos externos actualizados' : 'Usuario creado',
+        'success'
       );
       event.currentTarget.reset();
       closeDialogs();
+      await main();
     } catch (error) {
       console.error(error);
       showMessage(error.message, 'error');

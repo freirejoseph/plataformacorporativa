@@ -27,6 +27,10 @@ class PlatformSettings:
     master_admin_email: str = ""
     master_admin_password: str = field(default="", repr=False)
     allowed_email_domains: str = ""
+    credentials_key: str = field(default="", repr=False)
+    syspro_portal_url: str = "http://192.168.1.40/"
+    odoo8_url: str = "http://192.168.1.2:8069"
+    odoo19_url: str = "http://192.168.1.6:8069"
     security_mode: str = "disabled"
     security_base_url: str = ""
     security_context_path: str = "/api/security/context"
@@ -76,6 +80,10 @@ def load_settings(root_dir: Path | None = None) -> PlatformSettings:
         master_admin_email=str(values.get("MASTER_ADMIN_EMAIL", "")).strip().lower(),
         master_admin_password=str(values.get("MASTER_ADMIN_PASSWORD", "")),
         allowed_email_domains=str(values.get("AUTH_ALLOWED_EMAIL_DOMAINS", "")).strip().lower(),
+        credentials_key=str(values.get("PORTAL_CREDENTIALS_KEY", "")).strip(),
+        syspro_portal_url=str(values.get("SYSPRO_PORTAL_URL", "http://192.168.1.40/")).strip(),
+        odoo8_url=str(values.get("ODOO8_URL", "http://192.168.1.2:8069")).strip(),
+        odoo19_url=str(values.get("ODOO_LOCAL_URL", "http://192.168.1.6:8069")).strip(),
         security_mode=security_mode,
         security_base_url=str(values.get("PORTAL_SECURITY_BASE_URL", "")).rstrip("/"),
         security_context_path=str(

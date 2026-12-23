@@ -13,6 +13,7 @@ from time import perf_counter
 from typing import Any, Literal, Optional
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -75,11 +76,26 @@ LAUNCH_TICKET_TTL_SECONDS = 60
 LOGIN_FAILURES: dict[str, tuple[int, datetime]] = {}
 LOGIN_FAILURES_LOCK = Lock()
 ACCESS_CACHE_LOCK = Lock()
+CREDENTIALS_KEY_LOCK = Lock()
 ACCESS_CACHE_VERSION = -1
 ACCESS_CACHE_USERS: dict[int, list[dict[str, Any]]] = {}
 ACCESS_CACHE_USER_META: dict[int, dict[str, Any]] = {}
 ACCESS_CACHE_MENUS: list[dict[str, Any]] = []
 ACCESS_CACHE_BUILT_AT = ""
+EXTERNAL_PORTAL_DEFAULTS = {
+    "SYSPRO": {
+        "nombre": "SYSPRO ERP",
+        "url": SETTINGS.syspro_portal_url,
+    },
+    "ODOO8": {
+        "nombre": "Odoo 8",
+        "url": SETTINGS.odoo8_url,
+    },
+    "ODOO19": {
+        "nombre": "Odoo 19",
+        "url": SETTINGS.odoo19_url,
+    },
+}
 SESSION_COOKIE_SECURITY = APIKeyCookie(name=SESSION_COOKIE, auto_error=False)
 SESSION_HEADER_SECURITY = APIKeyHeader(
     name="X-Session-Token",
@@ -387,7 +403,7 @@ async def add_security_headers(request, call_next):  # type: ignore[no-untyped-d
         "Content-Security-Policy",
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
     )
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith("/api/") or request.url.path.endswith((".html", ".js", ".css")):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
@@ -603,6 +619,15 @@ class LaunchTicketPayload(BaseModel):
     ticket: str = Field(min_length=20, max_length=256)
 
 
+class ExternalAccessPayload(BaseModel):
+    usuario_externo: Optional[str] = Field(default=None, max_length=120)
+    clave_externa: Optional[str] = Field(default=None, max_length=256)
+    perfil: Optional[str] = Field(default=None, max_length=120)
+    url_acceso: Optional[str] = Field(default=None, max_length=255)
+    notas: Optional[str] = Field(default=None, max_length=500)
+    estado: str = Field(default="ACTIVO", min_length=2, max_length=20)
+
+
 class SupplierPayload(BaseModel):
     codigo: str = Field(min_length=2, max_length=40)
     nombre: str = Field(min_length=2, max_length=160)
@@ -712,6 +737,7 @@ for _model in (
     PermissionAssignmentPayload,
     PortalAuthorizationPayload,
     LaunchTicketPayload,
+    ExternalAccessPayload,
     SupplierPayload,
     PurchaseOrderPayload,
     PurchaseOrderStatusPayload,
@@ -1345,6 +1371,16 @@ def build_user_row(row: dict[str, Any]) -> dict[str, Any]:
         "portal": pick_portal(roles),
         "roles": [role["nombre"] for role in roles],
         "grupos": [group["nombre"] for group in groups],
+        "accesos_externos": [
+            {
+                "sistema": access["sistema"],
+                "nombre": access["nombre"],
+                "usuario_externo": access["usuario_externo"],
+                "estado": access["estado"],
+            }
+            for access in get_external_accesses(int(row["id"]))
+            if access["configurado"]
+        ],
     }
 
 
@@ -2185,6 +2221,125 @@ def get_user_assignments(
     }
 
 
+@app.get("/api/usuarios/{usuario_id}/accesos-externos")
+def get_user_external_accesses(
+    usuario_id: int,
+    session: dict[str, Any] = Depends(users_read),
+) -> list[dict[str, Any]]:
+    validate_active_row(get_user_by_id(usuario_id), "Usuario")
+    return get_external_accesses(usuario_id)
+
+
+@app.put("/api/usuarios/{usuario_id}/accesos-externos/{sistema}")
+def set_user_external_access(
+    usuario_id: int,
+    sistema: str,
+    payload: ExternalAccessPayload,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, Any]:
+    validate_active_row(get_user_by_id(usuario_id), "Usuario")
+    system_code = sistema.strip().upper()
+    if system_code not in EXTERNAL_PORTAL_DEFAULTS:
+        raise HTTPException(
+            status_code=404,
+            detail="Portal externo no soportado.",
+        )
+    current = fetch_one(
+        """
+        SELECT clave_cifrada, url_acceso
+        FROM usuario_accesos_externos
+        WHERE usuario_id = ? AND sistema = ?
+        LIMIT 1
+        """,
+        (usuario_id, system_code),
+    )
+    encrypted_password = current.get("clave_cifrada") if current else None
+    supplied_password = (payload.clave_externa or "").strip()
+    if supplied_password:
+        encrypted_password = encrypt_external_password(supplied_password)
+    url_access = (payload.url_acceso or "").strip() or (
+        current.get("url_acceso")
+        if current and current.get("url_acceso")
+        else EXTERNAL_PORTAL_DEFAULTS[system_code]["url"]
+    )
+    if not is_safe_destination_url(url_access):
+        raise HTTPException(
+            status_code=422,
+            detail="URL de portal externo no permitida.",
+        )
+    execute(
+        """
+        INSERT INTO usuario_accesos_externos (
+          usuario_id, sistema, usuario_externo, clave_cifrada, perfil,
+          url_acceso, notas, estado, actualizado_en
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(usuario_id, sistema) DO UPDATE SET
+          usuario_externo = excluded.usuario_externo,
+          clave_cifrada = excluded.clave_cifrada,
+          perfil = excluded.perfil,
+          url_acceso = excluded.url_acceso,
+          notas = excluded.notas,
+          estado = excluded.estado,
+          actualizado_en = excluded.actualizado_en
+        """,
+        (
+            usuario_id,
+            system_code,
+            (payload.usuario_externo or "").strip() or None,
+            encrypted_password,
+            (payload.perfil or "").strip() or None,
+            url_access,
+            (payload.notas or "").strip() or None,
+            normalize_estado(payload.estado),
+            now_iso(),
+        ),
+    )
+    add_activity(
+        int(session["usuario_id"]),
+        "Actualizacion de acceso externo",
+        f"Usuario {usuario_id}, sistema {system_code}",
+    )
+    return next(
+        access for access in get_external_accesses(usuario_id) if access["sistema"] == system_code
+    )
+
+
+@app.post("/api/usuarios/{usuario_id}/accesos-externos/{sistema}/clave")
+def reveal_user_external_password(
+    usuario_id: int,
+    sistema: str,
+    session: dict[str, Any] = Depends(users_write),
+) -> dict[str, str]:
+    validate_active_row(get_user_by_id(usuario_id), "Usuario")
+    system_code = sistema.strip().upper()
+    row = fetch_one(
+        """
+        SELECT clave_cifrada
+        FROM usuario_accesos_externos
+        WHERE usuario_id = ? AND sistema = ?
+        LIMIT 1
+        """,
+        (usuario_id, system_code),
+    )
+    if row is None or not row.get("clave_cifrada"):
+        raise HTTPException(
+            status_code=404,
+            detail="El usuario no tiene contraseña externa configurada.",
+        )
+    password = decrypt_external_password(str(row["clave_cifrada"]))
+    if password is None:
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudo descifrar la credencial externa.",
+        )
+    add_activity(
+        int(session["usuario_id"]),
+        "Consulta de credencial externa",
+        f"Usuario {usuario_id}, sistema {system_code}",
+    )
+    return {"sistema": system_code, "clave_externa": password}
+
+
 @app.post("/api/usuarios/{usuario_id}/roles")
 def assign_role(
     usuario_id: int,
@@ -2783,6 +2938,84 @@ def get_portal_by_id(portal_id: int) -> dict[str, Any] | None:
 
 def public_user(row: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in row.items() if key != "password_hash"}
+
+
+def credentials_fernet() -> Fernet:
+    key_value = SETTINGS.credentials_key.strip()
+    if key_value:
+        key_bytes = key_value.encode("ascii")
+    else:
+        key_path = DB_PATH.parent / ".external_credentials.key"
+        with CREDENTIALS_KEY_LOCK:
+            if not key_path.exists():
+                key_path.parent.mkdir(parents=True, exist_ok=True)
+                key_path.write_bytes(Fernet.generate_key())
+                try:
+                    key_path.chmod(0o600)
+                except OSError:
+                    pass
+            key_bytes = key_path.read_bytes().strip()
+    try:
+        return Fernet(key_bytes)
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError("PORTAL_CREDENTIALS_KEY no es una clave Fernet valida.") from exc
+
+
+def encrypt_external_password(password: str) -> str:
+    return credentials_fernet().encrypt(password.encode("utf-8")).decode("ascii")
+
+
+def decrypt_external_password(encrypted: str | None) -> str | None:
+    if not encrypted:
+        return None
+    try:
+        return credentials_fernet().decrypt(encrypted.encode("ascii")).decode("utf-8")
+    except InvalidToken:
+        return None
+
+
+def get_external_accesses(usuario_id: int) -> list[dict[str, Any]]:
+    rows = {
+        str(row["sistema"]).upper(): row
+        for row in fetch_all(
+            """
+            SELECT sistema, usuario_externo, perfil, url_acceso, notas,
+                   estado, actualizado_en, clave_cifrada
+            FROM usuario_accesos_externos
+            WHERE usuario_id = ?
+            """,
+            (usuario_id,),
+        )
+    }
+    result = []
+    for system_code, defaults in EXTERNAL_PORTAL_DEFAULTS.items():
+        row = rows.get(system_code)
+        configured = bool(
+            row
+            and (
+                row.get("usuario_externo")
+                or row.get("clave_cifrada")
+                or row.get("perfil")
+                or row.get("notas")
+            )
+        )
+        result.append(
+            {
+                "sistema": system_code,
+                "nombre": defaults["nombre"],
+                "usuario_externo": row.get("usuario_externo") if row else "",
+                "perfil": row.get("perfil") if row else "",
+                "url_acceso": (
+                    row.get("url_acceso") if row and row.get("url_acceso") else defaults["url"]
+                ),
+                "notas": row.get("notas") if row else "",
+                "estado": row.get("estado") if row else "INACTIVO",
+                "actualizado_en": row.get("actualizado_en") if row else None,
+                "configurado": configured,
+                "clave_configurada": bool(row and row.get("clave_cifrada")),
+            }
+        )
+    return result
 
 
 PERMISSION_TABLES = {
