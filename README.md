@@ -70,6 +70,20 @@ py -3.12 -m pytest -q
 
 Las pruebas usan una SQLite temporal y no modifican `portal-data/`.
 
+## Administrador master
+
+Las credenciales iniciales se configuran manualmente en `.env`:
+
+```text
+MASTER_ADMIN_NAME=Administrador Master
+MASTER_ADMIN_EMAIL=
+MASTER_ADMIN_PASSWORD=
+```
+
+Cuando email y contraseña tengan valor, el arranque asegura que la cuenta exista,
+este activa y tenga rol `SUPER_ADMIN`. Si ambas variables estan vacias, el
+arranque no modifica usuarios.
+
 ## Publicacion
 El portal actual del servidor Ubuntu ya existe y no debe tocarse sin validacion.
 El nuevo desarrollo se maneja como portal aislado y su publicacion debe hacerse en el puerto o ruta que corresponda al subportal correspondiente.

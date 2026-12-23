@@ -3,6 +3,7 @@ from __future__ import annotations
 import atexit
 import os
 import tempfile
+from dataclasses import replace
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
@@ -65,6 +66,47 @@ def test_fresh_database_bootstrap_is_idempotent(client: TestClient) -> None:
     assert health.json()["status"] == "ok"
     assert "db_url" not in health.json()
     assert "root_dir" not in health.json()
+
+
+def test_master_admin_environment_provisions_super_admin(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        module,
+        "SETTINGS",
+        replace(
+            module.SETTINGS,
+            seed_demo_data=False,
+            master_admin_name="Master QA",
+            master_admin_email="master.qa@empresa.com",
+            master_admin_password="MasterPassword123!",
+        ),
+    )
+    module.DB_PATH = tmp_path / "master.sqlite"
+    module.bootstrap_database()
+    test_client = TestClient(module.app)
+
+    login_response = test_client.post(
+        "/api/auth/login",
+        json={
+            "correo": "master.qa@empresa.com",
+            "password": "MasterPassword123!",
+        },
+    )
+    assert login_response.status_code == 200
+    user = module.fetch_one(
+        """
+        SELECT u.id, u.estado, r.codigo AS rol
+        FROM usuarios u
+        JOIN usuarios_roles ur ON ur.usuario_id = u.id
+        JOIN roles r ON r.id = ur.rol_id
+        WHERE u.correo = ?
+        """,
+        ("master.qa@empresa.com",),
+    )
+    assert user and user["estado"] == "ACTIVO"
+    assert user["rol"] == "SUPER_ADMIN"
 
 
 @pytest.mark.parametrize(

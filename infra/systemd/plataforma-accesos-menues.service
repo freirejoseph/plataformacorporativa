@@ -6,6 +6,7 @@ After=network.target
 Type=simple
 User=joseph
 WorkingDirectory=/home/plataformacorporativa/apps/accesos-menues/backend
+EnvironmentFile=-/home/plataformacorporativa/.env
 Environment=HOST=127.0.0.1
 Environment=PORT=8011
 ExecStart=/home/plataformacorporativa/.venv/bin/python /home/plataformacorporativa/apps/accesos-menues/backend/main.py

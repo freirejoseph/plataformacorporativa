@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -20,12 +20,15 @@ class PlatformSettings:
     session_ttl_hours: int = 8
     cookie_secure: bool = False
     seed_demo_data: bool = True
+    master_admin_name: str = "Administrador Master"
+    master_admin_email: str = ""
+    master_admin_password: str = field(default="", repr=False)
     security_mode: str = "disabled"
     security_base_url: str = ""
     security_context_path: str = "/api/security/context"
     security_authorize_path: str = "/api/security/authorize"
     security_service_identity: str = ""
-    security_service_token: str = ""
+    security_service_token: str = field(default="", repr=False)
     security_timeout_seconds: float = 3.0
 
 
@@ -61,6 +64,10 @@ def load_settings(root_dir: Path | None = None) -> PlatformSettings:
         session_ttl_hours=int(values.get("SESSION_TTL_HOURS", 8)),
         cookie_secure=str(values.get("COOKIE_SECURE", default_cookie_secure)).lower() == "true",
         seed_demo_data=str(values.get("SEED_DEMO_DATA", default_seed)).lower() == "true",
+        master_admin_name=str(values.get("MASTER_ADMIN_NAME", "Administrador Master")).strip()
+        or "Administrador Master",
+        master_admin_email=str(values.get("MASTER_ADMIN_EMAIL", "")).strip().lower(),
+        master_admin_password=str(values.get("MASTER_ADMIN_PASSWORD", "")),
         security_mode=security_mode,
         security_base_url=str(values.get("PORTAL_SECURITY_BASE_URL", "")).rstrip("/"),
         security_context_path=str(

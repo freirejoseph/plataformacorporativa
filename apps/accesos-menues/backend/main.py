@@ -87,8 +87,83 @@ def ensure_column(
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
+def provision_master_admin(conn: sqlite3.Connection) -> None:
+    email = SETTINGS.master_admin_email.strip().lower()
+    password = SETTINGS.master_admin_password
+    if not email and not password:
+        return
+    if not email or not password:
+        raise RuntimeError("MASTER_ADMIN_EMAIL y MASTER_ADMIN_PASSWORD deben configurarse juntos.")
+    if "@" not in email or "." not in email or len(password) < 8:
+        raise RuntimeError(
+            "Las credenciales MASTER_ADMIN no son validas; usa un correo valido y "
+            "una contrasena de al menos 8 caracteres."
+        )
+
+    now = now_iso()
+    role_row = conn.execute("SELECT id FROM roles WHERE codigo = 'SUPER_ADMIN' LIMIT 1").fetchone()
+    if role_row:
+        role_id = int(role_row["id"])
+        conn.execute(
+            "UPDATE roles SET estado = 'ACTIVO' WHERE id = ?",
+            (role_id,),
+        )
+    else:
+        cursor = conn.execute("""
+            INSERT INTO roles (codigo, nombre, descripcion, estado)
+            VALUES ('SUPER_ADMIN', 'Super Administrador', 'Acceso total al sistema', 'ACTIVO')
+            """)
+        role_id = int(cursor.lastrowid)
+
+    user_row = conn.execute(
+        "SELECT id FROM usuarios WHERE lower(correo) = lower(?) LIMIT 1",
+        (email,),
+    ).fetchone()
+    password_hash = hash_password(password)
+    if user_row:
+        user_id = int(user_row["id"])
+        conn.execute(
+            """
+            UPDATE usuarios
+            SET password_hash = ?, estado = 'ACTIVO'
+            WHERE id = ?
+            """,
+            (password_hash, user_id),
+        )
+    else:
+        cursor = conn.execute(
+            """
+            INSERT INTO usuarios (
+              nombre, correo, password_hash, cargo, estado, avatar_url,
+              fecha_creacion, ultimo_acceso
+            )
+            VALUES (?, ?, ?, 'Administrador Master', 'ACTIVO', NULL, ?, NULL)
+            """,
+            (
+                SETTINGS.master_admin_name,
+                email,
+                password_hash,
+                now,
+            ),
+        )
+        user_id = int(cursor.lastrowid)
+
+    conn.execute(
+        "INSERT OR IGNORE INTO usuarios_roles (usuario_id, rol_id) VALUES (?, ?)",
+        (user_id, role_id),
+    )
+    conn.execute(
+        """
+        INSERT INTO permisos_rol (rol_id, opcion_id, permiso)
+        SELECT ?, id, 'PERMITIDO' FROM opciones_programa WHERE true
+        ON CONFLICT(rol_id, opcion_id) DO UPDATE SET permiso = 'PERMITIDO'
+        """,
+        (role_id,),
+    )
+
+
 def bootstrap_database() -> None:
-    if not SCHEMA_PATH.exists() or not SEED_PATH.exists():
+    if not SCHEMA_PATH.exists():
         return
     with database_connection() as conn:
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -100,7 +175,7 @@ def bootstrap_database() -> None:
         ensure_column(conn, "menus", "componente", "TEXT")
         ensure_column(conn, "menus", "abre_nueva_pestana", "INTEGER DEFAULT 0")
         ensure_column(conn, "menus", "requiere_log", "INTEGER DEFAULT 1")
-        if SETTINGS.seed_demo_data:
+        if SETTINGS.seed_demo_data and SEED_PATH.exists():
             conn.executescript(SEED_PATH.read_text(encoding="utf-8"))
             conn.execute("""
                 UPDATE permisos_rol
@@ -114,6 +189,7 @@ def bootstrap_database() -> None:
                     )
                   )
                 """)
+        provision_master_admin(conn)
         conn.commit()
 
 
