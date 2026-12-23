@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
+from time import perf_counter
 from typing import Any, Literal, Optional
 from urllib.parse import urlsplit
 
@@ -57,6 +58,9 @@ SETTINGS = load_settings(ROOT_DIR)
 DB_PATH = Path(SETTINGS.database_path)
 if not DB_PATH.is_absolute():
     DB_PATH = ROOT_DIR / DB_PATH
+ACCESS_DW_PATH = Path(SETTINGS.access_dw_path)
+if not ACCESS_DW_PATH.is_absolute():
+    ACCESS_DW_PATH = ROOT_DIR / ACCESS_DW_PATH
 
 SECURITY_AI = SecurityAIClient(SETTINGS)
 
@@ -68,6 +72,12 @@ LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 LOGIN_MAX_FAILURES = 5
 LOGIN_FAILURES: dict[str, tuple[int, datetime]] = {}
 LOGIN_FAILURES_LOCK = Lock()
+ACCESS_CACHE_LOCK = Lock()
+ACCESS_CACHE_VERSION = -1
+ACCESS_CACHE_USERS: dict[int, list[dict[str, Any]]] = {}
+ACCESS_CACHE_USER_META: dict[int, dict[str, Any]] = {}
+ACCESS_CACHE_MENUS: list[dict[str, Any]] = []
+ACCESS_CACHE_BUILT_AT = ""
 SESSION_COOKIE_SECURITY = APIKeyCookie(name=SESSION_COOKIE, auto_error=False)
 SESSION_HEADER_SECURITY = APIKeyHeader(
     name="X-Session-Token",
@@ -182,6 +192,42 @@ def provision_master_admin(conn: sqlite3.Connection) -> None:
     )
 
 
+ACCESS_TRIGGER_TABLES = (
+    "usuarios",
+    "roles",
+    "grupos",
+    "usuarios_roles",
+    "usuarios_grupos",
+    "portales",
+    "modulos",
+    "menus",
+    "opciones_programa",
+    "permisos_rol",
+    "permisos_usuario",
+    "permisos_grupo",
+)
+
+
+def ensure_access_triggers(conn: sqlite3.Connection) -> None:
+    conn.execute("""
+        INSERT OR IGNORE INTO access_meta (id, version, updated_at)
+        VALUES (1, 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        """)
+    for table in ACCESS_TRIGGER_TABLES:
+        for operation in ("INSERT", "UPDATE", "DELETE"):
+            trigger = f"trg_access_{table}_{operation.lower()}"
+            conn.execute(f"""
+                CREATE TRIGGER IF NOT EXISTS {trigger}
+                AFTER {operation} ON {table}
+                BEGIN
+                  UPDATE access_meta
+                  SET version = version + 1,
+                      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                  WHERE id = 1;
+                END
+                """)
+
+
 def bootstrap_database() -> None:
     if not SCHEMA_PATH.exists():
         return
@@ -211,8 +257,10 @@ def bootstrap_database() -> None:
                 """)
         if CATALOG_PATH.exists():
             conn.executescript(CATALOG_PATH.read_text(encoding="utf-8"))
+        ensure_access_triggers(conn)
         provision_master_admin(conn)
         conn.commit()
+    refresh_access_dw(force=True)
 
 
 app = FastAPI(
@@ -381,9 +429,6 @@ def database_connection():
         yield conn
     finally:
         conn.close()
-
-
-bootstrap_database()
 
 
 def fetch_all(sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
@@ -734,64 +779,66 @@ def get_active_option_by_code(codigo: str) -> dict[str, Any] | None:
     )
 
 
-def effective_permission(
-    usuario_id: int,
-    option_code: str,
-) -> tuple[str, str]:
-    option = get_active_option_by_code(option_code)
-    if option is None:
-        return DENIED, "default"
-    option_id = int(option["id"])
-    user_permissions = [
-        row["permiso"]
-        for row in fetch_all(
-            """
-            SELECT permiso
-            FROM permisos_usuario
-            WHERE usuario_id = ? AND opcion_id = ?
-            """,
-            (usuario_id, option_id),
-        )
-    ]
-    group_permissions = [
-        row["permiso"]
-        for row in fetch_all(
-            """
-            SELECT pg.permiso
-            FROM permisos_grupo pg
-            JOIN usuarios_grupos ug ON ug.grupo_id = pg.grupo_id
-            JOIN grupos g ON g.id = pg.grupo_id
-            WHERE ug.usuario_id = ?
-              AND pg.opcion_id = ?
-              AND g.estado = 'ACTIVO'
-            """,
-            (usuario_id, option_id),
-        )
-    ]
-    role_permissions = [
-        row["permiso"]
-        for row in fetch_all(
-            """
-            SELECT pr.permiso
-            FROM permisos_rol pr
-            JOIN usuarios_roles ur ON ur.rol_id = pr.rol_id
-            JOIN roles r ON r.id = pr.rol_id
-            WHERE ur.usuario_id = ?
-              AND pr.opcion_id = ?
-              AND r.estado = 'ACTIVO'
-            """,
-            (usuario_id, option_id),
-        )
-    ]
-    result = resolve_permissions(
-        user_permissions=user_permissions,
-        group_permissions=group_permissions,
-        role_permissions=role_permissions,
-    )
-    return result.permission, result.source
+def get_access_source_version() -> int:
+    row = fetch_one("SELECT version FROM access_meta WHERE id = 1")
+    return int(row["version"]) if row else 1
 
 
-def user_accessible_options(usuario_id: int) -> list[dict[str, Any]]:
+def compute_access_snapshot() -> tuple[
+    dict[int, list[dict[str, Any]]],
+    dict[int, dict[str, Any]],
+    list[dict[str, Any]],
+]:
+    active_user_rows = fetch_all("""
+        SELECT id, nombre, correo, cargo, estado
+        FROM usuarios
+        WHERE estado = 'ACTIVO'
+        ORDER BY id
+        """)
+    active_users = [int(row["id"]) for row in active_user_rows]
+    roles_by_user: dict[int, list[dict[str, Any]]] = {}
+    for row in fetch_all("""
+        SELECT ur.usuario_id, r.id, r.codigo, r.nombre, r.descripcion, r.estado
+        FROM usuarios_roles ur
+        JOIN roles r ON r.id = ur.rol_id
+        WHERE r.estado = 'ACTIVO'
+        ORDER BY r.nombre
+        """):
+        roles_by_user.setdefault(int(row["usuario_id"]), []).append(
+            {
+                "id": row["id"],
+                "codigo": row["codigo"],
+                "nombre": row["nombre"],
+                "descripcion": row["descripcion"],
+                "estado": row["estado"],
+            }
+        )
+    groups_by_user: dict[int, list[dict[str, Any]]] = {}
+    for row in fetch_all("""
+        SELECT ug.usuario_id, g.id, g.codigo, g.nombre, g.descripcion, g.estado
+        FROM usuarios_grupos ug
+        JOIN grupos g ON g.id = ug.grupo_id
+        WHERE g.estado = 'ACTIVO'
+        ORDER BY g.nombre
+        """):
+        groups_by_user.setdefault(int(row["usuario_id"]), []).append(
+            {
+                "id": row["id"],
+                "codigo": row["codigo"],
+                "nombre": row["nombre"],
+                "descripcion": row["descripcion"],
+                "estado": row["estado"],
+            }
+        )
+    user_meta = {
+        int(row["id"]): {
+            **row,
+            "roles": roles_by_user.get(int(row["id"]), []),
+            "grupos": groups_by_user.get(int(row["id"]), []),
+        }
+        for row in active_user_rows
+    }
+    menus = list_menus()
     options = fetch_all("""
         SELECT o.id, o.menu_id, o.codigo, o.nombre, o.tipo, o.url, o.componente,
                me.codigo AS menu_codigo, me.nombre AS menu_nombre,
@@ -806,22 +853,202 @@ def user_accessible_options(usuario_id: int) -> list[dict[str, Any]]:
           AND p.estado = 'ACTIVO'
         ORDER BY me.orden, o.id
         """)
-    accessible: list[dict[str, Any]] = []
-    for option in options:
-        permission, source = effective_permission(usuario_id, str(option["codigo"]))
-        if permission in {ALLOWED, READ_ONLY}:
-            accessible.append(
-                {
-                    **option,
-                    "permiso": permission,
-                    "origen": source,
-                }
+    user_permissions: dict[tuple[int, int], str] = {
+        (int(row["usuario_id"]), int(row["opcion_id"])): str(row["permiso"])
+        for row in fetch_all("SELECT usuario_id, opcion_id, permiso FROM permisos_usuario")
+    }
+    group_permissions: dict[tuple[int, int], list[str]] = {}
+    for row in fetch_all("""
+        SELECT ug.usuario_id, pg.opcion_id, pg.permiso
+        FROM usuarios_grupos ug
+        JOIN grupos g ON g.id = ug.grupo_id
+        JOIN permisos_grupo pg ON pg.grupo_id = g.id
+        WHERE g.estado = 'ACTIVO'
+        """):
+        group_permissions.setdefault(
+            (int(row["usuario_id"]), int(row["opcion_id"])),
+            [],
+        ).append(str(row["permiso"]))
+    role_permissions: dict[tuple[int, int], list[str]] = {}
+    for row in fetch_all("""
+        SELECT ur.usuario_id, pr.opcion_id, pr.permiso
+        FROM usuarios_roles ur
+        JOIN roles r ON r.id = ur.rol_id
+        JOIN permisos_rol pr ON pr.rol_id = r.id
+        WHERE r.estado = 'ACTIVO'
+        """):
+        role_permissions.setdefault(
+            (int(row["usuario_id"]), int(row["opcion_id"])),
+            [],
+        ).append(str(row["permiso"]))
+
+    snapshot: dict[int, list[dict[str, Any]]] = {user_id: [] for user_id in active_users}
+    for user_id in active_users:
+        for option in options:
+            option_id = int(option["id"])
+            result = resolve_permissions(
+                user_permissions=user_permissions.get((user_id, option_id)),
+                group_permissions=group_permissions.get((user_id, option_id), ()),
+                role_permissions=role_permissions.get((user_id, option_id), ()),
             )
-    return accessible
+            if result.permission in {ALLOWED, READ_ONLY}:
+                snapshot[user_id].append(
+                    {
+                        **option,
+                        "permiso": result.permission,
+                        "origen": result.source,
+                    }
+                )
+    return snapshot, user_meta, menus
 
 
-def user_navigation_options(usuario_id: int) -> list[dict[str, Any]]:
-    accessible = user_accessible_options(usuario_id)
+def rebuild_access_dw(
+    snapshot: dict[int, list[dict[str, Any]]],
+    source_version: int,
+) -> None:
+    global ACCESS_CACHE_BUILT_AT
+    ACCESS_DW_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(ACCESS_DW_PATH)
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS dw_meta (
+              key TEXT PRIMARY KEY,
+              value TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS dw_user_access (
+              usuario_id INTEGER NOT NULL,
+              option_id INTEGER NOT NULL,
+              option_codigo TEXT NOT NULL,
+              option_nombre TEXT NOT NULL,
+              option_tipo TEXT NOT NULL,
+              option_url TEXT,
+              option_componente TEXT,
+              menu_id INTEGER NOT NULL,
+              menu_codigo TEXT NOT NULL,
+              menu_nombre TEXT NOT NULL,
+              portal_id INTEGER NOT NULL,
+              portal_codigo TEXT NOT NULL,
+              portal_nombre TEXT NOT NULL,
+              portal_url TEXT,
+              portal_tipo TEXT NOT NULL,
+              module_id INTEGER,
+              permission TEXT NOT NULL,
+              permission_source TEXT NOT NULL,
+              PRIMARY KEY (usuario_id, option_codigo)
+            );
+            CREATE INDEX IF NOT EXISTS idx_dw_access_portal
+              ON dw_user_access(usuario_id, portal_codigo);
+            """)
+        built_at = now_iso()
+        rows = []
+        for user_id, accessible in snapshot.items():
+            for option in accessible:
+                rows.append(
+                    (
+                        user_id,
+                        int(option["id"]),
+                        option["codigo"],
+                        option["nombre"],
+                        option["tipo"],
+                        option.get("url"),
+                        option.get("componente"),
+                        int(option["menu_id"]),
+                        option["menu_codigo"],
+                        option["menu_nombre"],
+                        int(option["portal_id"]),
+                        option["portal_codigo"],
+                        option["portal_nombre"],
+                        option.get("portal_url"),
+                        option["portal_tipo"],
+                        option.get("modulo_id"),
+                        option["permiso"],
+                        option["origen"],
+                    )
+                )
+        with conn:
+            conn.execute("DELETE FROM dw_user_access")
+            conn.executemany(
+                """
+                INSERT INTO dw_user_access (
+                  usuario_id, option_id, option_codigo, option_nombre, option_tipo,
+                  option_url, option_componente, menu_id, menu_codigo, menu_nombre,
+                  portal_id, portal_codigo, portal_nombre, portal_url, portal_tipo,
+                  module_id, permission, permission_source
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                rows,
+            )
+            conn.execute(
+                """
+                INSERT INTO dw_meta (key, value) VALUES
+                  ('source_version', ?),
+                  ('built_at', ?),
+                  ('source_database', ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
+                (str(source_version), built_at, str(DB_PATH)),
+            )
+        ACCESS_CACHE_BUILT_AT = built_at
+    finally:
+        conn.close()
+
+
+def refresh_access_dw(*, force: bool = False) -> bool:
+    global ACCESS_CACHE_VERSION, ACCESS_CACHE_USERS, ACCESS_CACHE_USER_META
+    global ACCESS_CACHE_MENUS
+    source_version = get_access_source_version()
+    if not force and source_version == ACCESS_CACHE_VERSION:
+        return False
+    with ACCESS_CACHE_LOCK:
+        if not force and source_version == ACCESS_CACHE_VERSION:
+            return False
+        snapshot, user_meta, menus = compute_access_snapshot()
+        rebuild_access_dw(snapshot, source_version)
+        ACCESS_CACHE_VERSION = source_version
+        ACCESS_CACHE_USERS = snapshot
+        ACCESS_CACHE_USER_META = user_meta
+        ACCESS_CACHE_MENUS = menus
+    return True
+
+
+def ensure_access_dw_current() -> None:
+    if get_access_source_version() != ACCESS_CACHE_VERSION:
+        refresh_access_dw()
+
+
+def effective_permission(
+    usuario_id: int,
+    option_code: str,
+) -> tuple[str, str]:
+    ensure_access_dw_current()
+    normalized_code = option_code.strip().upper()
+    for option in ACCESS_CACHE_USERS.get(usuario_id, ()):
+        if str(option["codigo"]).upper() == normalized_code:
+            return str(option["permiso"]), str(option["origen"])
+    return DENIED, "default"
+
+
+def user_accessible_options(
+    usuario_id: int,
+    *,
+    ensure_current: bool = True,
+) -> list[dict[str, Any]]:
+    if ensure_current:
+        ensure_access_dw_current()
+    return [dict(option) for option in ACCESS_CACHE_USERS.get(usuario_id, ())]
+
+
+def user_navigation_options(
+    usuario_id: int,
+    *,
+    ensure_current: bool = True,
+) -> list[dict[str, Any]]:
+    accessible = user_accessible_options(
+        usuario_id,
+        ensure_current=ensure_current,
+    )
     has_admin_access = any(
         str(option["portal_codigo"]).upper() == "ACCESOS"
         and str(option["codigo"]).upper() != "OP_DASH"
@@ -838,10 +1065,17 @@ def user_navigation_options(usuario_id: int) -> list[dict[str, Any]]:
     ]
 
 
-def user_menu_tree(usuario_id: int) -> list[dict[str, object]]:
-    accessible_options = user_navigation_options(usuario_id)
+def user_menu_tree(
+    usuario_id: int,
+    *,
+    ensure_current: bool = True,
+) -> list[dict[str, object]]:
+    accessible_options = user_navigation_options(
+        usuario_id,
+        ensure_current=ensure_current,
+    )
     allowed_menu_ids = {int(option["menu_id"]) for option in accessible_options}
-    menus = list_menus()
+    menus = ACCESS_CACHE_MENUS
     menu_by_id = {int(menu["id"]): menu for menu in menus}
     visible_menu_ids = set(allowed_menu_ids)
     for menu_id in list(allowed_menu_ids):
@@ -868,9 +1102,16 @@ def user_menu_tree(usuario_id: int) -> list[dict[str, object]]:
     return build_menu_tree(visible_items)
 
 
-def user_portals(usuario_id: int) -> list[dict[str, Any]]:
+def user_portals(
+    usuario_id: int,
+    *,
+    ensure_current: bool = True,
+) -> list[dict[str, Any]]:
     portals: dict[str, dict[str, Any]] = {}
-    for option in user_navigation_options(usuario_id):
+    for option in user_navigation_options(
+        usuario_id,
+        ensure_current=ensure_current,
+    ):
         code = str(option["portal_codigo"])
         destination = str(option.get("portal_url") or "").strip()
         if not is_safe_destination_url(destination):
@@ -2704,16 +2945,40 @@ def portal_state(
     }
 
 
+@app.get("/api/dw/access/status")
+def access_dw_status(
+    session: dict[str, Any] = Depends(dashboard_read),
+) -> dict[str, Any]:
+    ensure_access_dw_current()
+    return {
+        "mode": "materialized-cache",
+        "source_version": ACCESS_CACHE_VERSION,
+        "built_at": ACCESS_CACHE_BUILT_AT,
+        "cached_users": len(ACCESS_CACHE_USERS),
+        "cached_menus": len(ACCESS_CACHE_MENUS),
+        "materialized_rows": sum(len(rows) for rows in ACCESS_CACHE_USERS.values()),
+        "dw_ready": ACCESS_DW_PATH.exists(),
+        "dw_bytes": ACCESS_DW_PATH.stat().st_size if ACCESS_DW_PATH.exists() else 0,
+    }
+
+
 @app.get("/api/portal/contexto")
 def portal_context(
+    response: Response,
     session: dict[str, Any] = Depends(session_from_request),
 ) -> dict[str, Any]:
+    access_started = perf_counter()
+    ensure_access_dw_current()
     user_id = int(session["usuario_id"])
-    user = validate_active_row(get_user_by_id(user_id), "Usuario")
-    roles = get_user_roles(user_id)
-    groups = get_user_groups(user_id)
-    accessible_options = user_accessible_options(user_id)
-    portals = user_portals(user_id)
+    cached_user = ACCESS_CACHE_USER_META.get(user_id)
+    user = validate_active_row(cached_user, "Usuario")
+    roles = user["roles"]
+    groups = user["grupos"]
+    accessible_options = user_accessible_options(
+        user_id,
+        ensure_current=False,
+    )
+    portals = user_portals(user_id, ensure_current=False)
     security_status = SETTINGS.security_mode
     if SECURITY_AI.mode == "enforced":
         try:
@@ -2741,7 +3006,7 @@ def portal_context(
             SECURITY_AI.context({"id": user["id"], "correo": user["correo"]})
         except SecurityAIUnavailable:
             security_status = "shadow-unavailable"
-    return {
+    payload = {
         "usuario": {
             "id": user["id"],
             "nombre": user["nombre"],
@@ -2752,9 +3017,14 @@ def portal_context(
         "roles": roles,
         "grupos": groups,
         "version": app.version,
+        "access_dw": {
+            "mode": "materialized-cache",
+            "source_version": ACCESS_CACHE_VERSION,
+            "built_at": ACCESS_CACHE_BUILT_AT,
+        },
         "portal_principal": "Plataforma Corporativa",
         "portales": portals,
-        "menu_arbol": user_menu_tree(user_id),
+        "menu_arbol": user_menu_tree(user_id, ensure_current=False),
         "permisos": {
             "opciones": [
                 {
@@ -2784,6 +3054,11 @@ def portal_context(
             for option in accessible_options[:4]
         ],
     }
+    response.headers["X-Access-Data-Source"] = "access-dw-cache"
+    response.headers["Server-Timing"] = (
+        f"access-context;dur={(perf_counter() - access_started) * 1000:.2f}"
+    )
+    return payload
 
 
 @app.post("/api/portal/autorizar")
@@ -3120,6 +3395,9 @@ def update_compras_order_status(
         "compras",
     )
     return validate_active_row(get_purchase_order_by_id(order_id), "Orden")
+
+
+bootstrap_database()
 
 
 if __name__ == "__main__":

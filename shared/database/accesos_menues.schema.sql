@@ -172,6 +172,15 @@ CREATE TABLE IF NOT EXISTS log_actividad (
   equipo TEXT
 );
 
+CREATE TABLE IF NOT EXISTS access_meta (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  version INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO access_meta (id, version, updated_at)
+VALUES (1, 1, datetime('now'));
+
 CREATE TABLE IF NOT EXISTS compras_proveedores (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   codigo TEXT NOT NULL UNIQUE,

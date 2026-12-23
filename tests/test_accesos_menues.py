@@ -18,6 +18,7 @@ MODULE_PATH = ROOT / "apps" / "accesos-menues" / "backend" / "main.py"
 _IMPORT_DB = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 atexit.register(_IMPORT_DB.cleanup)
 os.environ["PORTAL_DB_PATH"] = str(Path(_IMPORT_DB.name) / "import.sqlite")
+os.environ["PORTAL_ACCESS_DW_PATH"] = str(Path(_IMPORT_DB.name) / "access_dw.sqlite")
 os.environ["SEED_DEMO_DATA"] = "true"
 os.environ["APP_ENV"] = "test"
 os.environ["PORTAL_SECURITY_MODE"] = "disabled"
@@ -50,6 +51,7 @@ EXPECTED_PORTALS = {
 @pytest.fixture
 def client(tmp_path: Path) -> TestClient:
     module.DB_PATH = tmp_path / "accesos_menues.sqlite"
+    module.ACCESS_DW_PATH = tmp_path / "access_dw.sqlite"
     module.bootstrap_database()
     module.LOGIN_FAILURES.clear()
     return TestClient(module.app)
@@ -148,6 +150,7 @@ def test_master_admin_environment_provisions_super_admin(
         "/api/logs/actividad",
         "/api/log-accesos",
         "/api/portal/estado",
+        "/api/dw/access/status",
         "/api/usuarios/1/contexto",
         "/api/compras/resumen",
         "/api/compras/proveedores",
@@ -345,6 +348,8 @@ def test_portal_context_is_filtered_and_authorization_uses_catalog(
     admin_client(client)
     context = client.get("/api/portal/contexto")
     assert context.status_code == 200
+    assert context.headers["X-Access-Data-Source"] == "access-dw-cache"
+    assert "access-context" in context.headers["Server-Timing"]
     body = context.json()
     portal_codes = {portal["codigo"] for portal in body["portales"]}
     assert portal_codes == EXPECTED_PORTALS
@@ -376,6 +381,18 @@ def test_portal_context_is_filtered_and_authorization_uses_catalog(
     assert cotizador.status_code == 200
     assert cotizador.json()["allow"] is True
     assert cotizador.json()["destination"] == "http://192.168.1.40:8100/"
+
+
+def test_access_dw_status_reports_materialized_cache(client: TestClient) -> None:
+    admin_client(client)
+    status_response = client.get("/api/dw/access/status")
+    assert status_response.status_code == 200
+    payload = status_response.json()
+    assert payload["mode"] == "materialized-cache"
+    assert payload["dw_ready"] is True
+    assert payload["dw_bytes"] > 0
+    assert payload["cached_users"] >= 1
+    assert payload["materialized_rows"] >= len(EXPECTED_PORTALS)
 
 
 def test_portal_authorization_denies_unauthorized_user(

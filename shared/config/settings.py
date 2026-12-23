@@ -15,6 +15,7 @@ class PlatformSettings:
     log_level: str = "INFO"
     db_url: str = "sqlite:///./data/app.db"
     database_path: str = "portal-data/accesos_menues.sqlite"
+    access_dw_path: str = "portal-data/access_dw.sqlite"
     usuario_sistema: str = ""
     cors_origins: str = ""
     session_ttl_hours: int = 8
@@ -60,6 +61,7 @@ def load_settings(root_dir: Path | None = None) -> PlatformSettings:
         log_level=str(values.get("LOG_LEVEL", "INFO")),
         db_url=str(values.get("DB_URL", "sqlite:///./data/app.db")),
         database_path=str(values.get("PORTAL_DB_PATH", "portal-data/accesos_menues.sqlite")),
+        access_dw_path=str(values.get("PORTAL_ACCESS_DW_PATH", "portal-data/access_dw.sqlite")),
         usuario_sistema=str(values.get("USUARIO_SISTEMA", "")),
         cors_origins=str(values.get("CORS_ORIGINS", "")),
         session_ttl_hours=int(values.get("SESSION_TTL_HOURS", 8)),
