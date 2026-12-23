@@ -25,6 +25,7 @@
 
 .platform-rail-brand {
   flex: 0 0 auto;
+  box-sizing: border-box;
   width: 100%;
   margin: 0 0 6px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -101,6 +102,7 @@
 
 .platform-rail-nav {
   flex: 1 1 auto;
+  box-sizing: border-box;
   min-height: 0;
   align-content: start;
   display: grid;
@@ -152,6 +154,7 @@
 
 .platform-rail-foot {
   flex: 0 0 auto;
+  box-sizing: border-box;
   margin-top: auto;
   width: 100%;
   padding: 8px 8px 6px;
