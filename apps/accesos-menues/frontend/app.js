@@ -869,13 +869,15 @@ function bindForms() {
       status.classList.add('is-error');
     }
   };
-  document.getElementById('closeModuleBtn').onclick = () => {
+  const closeCurrentPortal = () => {
     if (window.PlatformModuleBridge?.closeModule) {
       window.PlatformModuleBridge.closeModule();
     } else {
       window.location.assign('/portal-corporativo/');
     }
   };
+  document.getElementById('closeModuleBtn').onclick = closeCurrentPortal;
+  document.getElementById('railClosePortalBtn').onclick = closeCurrentPortal;
   document.getElementById('openLoginBtn').onclick = async () => {
     try {
       await fetchJson('/api/auth/session');

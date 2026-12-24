@@ -182,13 +182,15 @@ document.getElementById("logoutButton").onclick = async () => {
   }
 };
 
-document.getElementById("closeModuleButton").onclick = () => {
+const closeCurrentPortal = () => {
   if (window.PlatformModuleBridge?.closeModule) {
     window.PlatformModuleBridge.closeModule();
   } else {
     window.location.assign("/portal-corporativo/");
   }
 };
+document.getElementById("closeModuleButton").onclick = closeCurrentPortal;
+document.getElementById("railClosePortalButton").onclick = closeCurrentPortal;
 
 function applyModuleAccess(context) {
   const accesses = Array.isArray(context?.accesos) ? context.accesos : [];
