@@ -914,6 +914,7 @@ def test_portal_launch_ticket_is_single_use_and_scoped_to_module(
     assert validated.status_code == 200
     payload = validated.json()
     assert payload["portal"]["codigo"] == "COMPRAS"
+    assert "usuario_login" in payload["usuario"]
     assert payload["return_to"] == "/portal-corporativo/"
     assert payload["credential_mode"] == "one_time_launch_ticket"
     assert {access["codigo"] for access in payload["accesos"]} == {
@@ -1094,7 +1095,8 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     ):
         assert client.get(f"/portal-corporativo/assets/modules/{image}").status_code == 200
     portal_script = client.get("/portal-corporativo/app.js").text
-    assert 'title: "Ventas"' in portal_script
+    assert 'title: "Inteligencia Comercial"' in portal_script
+    assert "Ir al portal" in portal_script
     assert 'title: "Compras"' in portal_script
     assert 'title: "RRHH"' in portal_script
     assert 'title: "Finanzas"' in portal_script
@@ -1104,6 +1106,7 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     assert client.get("/shared-ui/credentials.css").status_code == 200
     assert client.get("/shared-ui/assets/pesa.gif").status_code == 200
     assert client.get("/shared-ui/assets/accesos-digitales.webp").status_code == 200
+    assert client.get("/shared-ui/assets/edificio-plastiempaques.png").status_code == 200
     assert client.get("/shared-ui/launcher/syspro-launch.ps1").status_code == 200
     assert client.get("/shared-ui/launcher/install-syspro-launcher.ps1").status_code == 200
     assert client.get("/apps/accesos-menues/frontend/index.html").status_code == 200

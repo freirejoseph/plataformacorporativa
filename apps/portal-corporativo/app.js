@@ -5,8 +5,8 @@ const ACCESS_ADMIN_URL = "/apps/accesos-menues/frontend/index.html";
 const FUNCTIONAL_MODULES = [
   {
     code: "COMERCIALIA",
-    title: "Ventas",
-    description: "Gestion comercial, clientes, presupuesto y desempeno de ventas.",
+    title: "Inteligencia Comercial",
+    description: "Analiza ventas, márgenes, presupuestos y clientes con escenarios e IA analítica.",
     image: "assets/modules/ventas.svg",
   },
   {
@@ -147,7 +147,7 @@ function renderAuthorizedModules(context) {
         <div class="module-card-copy">
           <strong>${escapeHtml(module.title)}</strong>
           <span>${escapeHtml(module.description)}</span>
-          <div class="module-card-meta"><span>Entrar al dashboard</span><span>→</span></div>
+          <div class="module-card-meta"><span>Ir al portal</span><span>→</span></div>
         </div>
       </button>
     `).join("");

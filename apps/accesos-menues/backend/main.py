@@ -121,7 +121,7 @@ EXTERNAL_PORTAL_DEFAULTS = {
 }
 PORTAL_DISPLAY_LABELS = {
     "ACCESOS": "Administracion",
-    "COMERCIALIA": "Ventas",
+    "COMERCIALIA": "Inteligencia Comercial",
     "COMPRAS": "Compras",
     "RRHH_SIMULACION": "RRHH",
     "BG_PYG": "Finanzas",
@@ -971,7 +971,7 @@ def compute_access_snapshot() -> tuple[
     list[dict[str, Any]],
 ]:
     active_user_rows = fetch_all("""
-        SELECT id, nombre, correo, cargo, estado
+        SELECT id, usuario_login, nombre, correo, cargo, estado
         FROM usuarios
         WHERE estado = 'ACTIVO'
         ORDER BY id
@@ -1407,6 +1407,7 @@ def module_access_context(
     return {
         "usuario": {
             "id": cached_user["id"],
+            "usuario_login": cached_user.get("usuario_login"),
             "nombre": cached_user["nombre"],
             "correo": cached_user["correo"],
             "cargo": cached_user["cargo"],
@@ -4249,6 +4250,7 @@ def portal_context(
     payload = {
         "usuario": {
             "id": user["id"],
+            "usuario_login": user.get("usuario_login"),
             "nombre": user["nombre"],
             "correo": user["correo"],
             "cargo": user["cargo"],
