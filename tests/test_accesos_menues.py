@@ -686,14 +686,19 @@ def test_external_launch_builds_syspro_command_and_odoo_url(
 
     launch = user_client.post(
         "/api/portal/accesos-externos/SYSPRO/lanzar",
-        headers={"X-CSRF-Token": csrf(user_client)},
+        headers={
+            "X-CSRF-Token": csrf(user_client),
+            "Origin": "http://192.168.1.40:8010",
+        },
     )
     assert launch.status_code == 200
     launch_payload = launch.json()
     assert launch_payload["modo"] == "protocolo"
     assert launch_payload["protocolo_url"].startswith("syspro://launch?")
     assert "SysproSecret789!" not in launch_payload["protocolo_url"]
-    token = parse_qs(urlparse(launch_payload["protocolo_url"]).query)["token"][0]
+    launch_query = parse_qs(urlparse(launch_payload["protocolo_url"]).query)
+    assert launch_query["server"] == ["http://192.168.1.40:8010"]
+    token = launch_query["token"][0]
 
     redeemed = TestClient(module.app).post(
         "/api/external-launch/redeem",

@@ -4559,7 +4559,12 @@ def launch_external_access(
     row = active_external_access_row(user_id, system_code)
     if system_code == "SYSPRO":
         token = issue_external_launch_token(user_id, system_code)
-        server_url = str(request.base_url).rstrip("/")
+        request_origin = (request.headers.get("origin") or "").strip().rstrip("/")
+        server_url = (
+            request_origin
+            if is_safe_destination_url(request_origin)
+            else (SETTINGS.public_base_url or str(request.base_url).rstrip("/"))
+        )
         descriptor = {
             "sistema": "SYSPRO",
             "modo": "protocolo",

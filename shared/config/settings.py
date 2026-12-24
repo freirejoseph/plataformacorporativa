@@ -13,6 +13,7 @@ class PlatformSettings:
     app_env: str = "dev"
     headless: bool = False
     log_level: str = "INFO"
+    public_base_url: str = "http://192.168.1.40:8010"
     db_url: str = "sqlite:///./data/app.db"
     database_path: str = "portal-data/accesos_menues.sqlite"
     access_dw_path: str = "portal-data/access_dw.sqlite"
@@ -76,6 +77,9 @@ def load_settings(root_dir: Path | None = None) -> PlatformSettings:
         app_env=app_env,
         headless=str(values.get("HEADLESS", "false")).lower() == "true",
         log_level=str(values.get("LOG_LEVEL", "INFO")),
+        public_base_url=str(
+            values.get("PORTAL_PUBLIC_BASE_URL", "http://192.168.1.40:8010")
+        ).strip().rstrip("/"),
         db_url=str(values.get("DB_URL", "sqlite:///./data/app.db")),
         database_path=str(values.get("PORTAL_DB_PATH", "portal-data/accesos_menues.sqlite")),
         access_dw_path=str(values.get("PORTAL_ACCESS_DW_PATH", "portal-data/access_dw.sqlite")),
