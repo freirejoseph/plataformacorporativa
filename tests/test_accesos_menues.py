@@ -1110,6 +1110,12 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     assert client.get("/apps/compras/frontend/index.html").status_code == 200
     assert "/shared-ui/rail.css" in client.get("/apps/accesos-menues/frontend/index.html").text
     assert "/shared-ui/credentials.css" in client.get("/apps/accesos-menues/frontend/index.html").text
+    assert "is-auth-checking" in client.get("/apps/accesos-menues/frontend/index.html").text
+    assert "body.AccesosMenuesApp.LoginOnly" in client.get("/static/styles.css").text
+    assert (
+        "/web/login?db=ODOOPESA&redirect=%2Fodoo%3F"
+        in client.get("/apps/accesos-menues/frontend/app.js").text
+    )
     assert "/shared-ui/rail.css" in client.get("/apps/compras/frontend/index.html").text
 
 

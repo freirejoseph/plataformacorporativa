@@ -37,6 +37,16 @@ body.AccesosMenuesApp {
     linear-gradient(180deg, #040b14 0%, #07111d 48%, #050b13 100%);
 }
 
+body.AccesosMenuesApp.is-auth-checking,
+body.AccesosMenuesApp.LoginOnly {
+  background: #edf2f7 !important;
+}
+
+body.AccesosMenuesApp.is-auth-checking .LayoutAccesosMenues,
+body.AccesosMenuesApp.LoginOnly .LayoutAccesosMenues {
+  display: none !important;
+}
+
 button, input, select {
   font: inherit;
 }

@@ -107,7 +107,11 @@ EXTERNAL_PORTAL_DEFAULTS = {
     },
     "ODOO19": {
         "nombre": "Odoo 19",
-        "url": SETTINGS.odoo19_url,
+        "url": (
+            SETTINGS.odoo19_url
+            if "/web/login" in SETTINGS.odoo19_url
+            else f"{SETTINGS.odoo19_url.rstrip('/')}/web/login?db=ODOOPESA&redirect=%2Fodoo%3F"
+        ),
         "ejecutable": "",
         "wcf": "",
         "basedir": "",

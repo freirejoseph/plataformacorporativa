@@ -55,7 +55,7 @@ const EXTERNAL_PORTAL_DEFAULTS = [
   {
     sistema: 'ODOO19',
     nombre: 'Odoo 19',
-    url_acceso: 'http://192.168.1.6:8069',
+    url_acceso: 'http://192.168.1.6:8069/web/login?db=ODOOPESA&redirect=%2Fodoo%3F',
     ejecutable: '',
     wcf: '',
     basedir: '',
@@ -383,11 +383,18 @@ function openDialog(id) {
         target?.select?.();
       }, 0);
     }
+    syncLoginOnlyState();
   }
 }
 
 function closeDialogs() {
   document.querySelectorAll('dialog.PortalDialog[open]').forEach((dialog) => dialog.close());
+  syncLoginOnlyState();
+}
+
+function syncLoginOnlyState() {
+  const hasOpenLoginDialog = Boolean(document.querySelector('dialog.LoginDialog[open]'));
+  document.body.classList.toggle('LoginOnly', hasOpenLoginDialog);
 }
 
 async function fetchJson(url, options = {}) {
@@ -819,6 +826,12 @@ async function submitJson(url, payload, method = 'POST') {
 function bindForms() {
   document.querySelectorAll('[data-close-dialog]').forEach((button) => {
     button.addEventListener('click', closeDialogs);
+  });
+  document.querySelectorAll('dialog.PortalDialog').forEach((dialog) => {
+    dialog.addEventListener('close', syncLoginOnlyState);
+  });
+  document.getElementById('loginDialog')?.addEventListener('cancel', (event) => {
+    event.preventDefault();
   });
 
   [
@@ -1321,6 +1334,8 @@ async function main() {
     openChangePasswordDialog();
     return;
   }
+  document.body.classList.remove('is-auth-checking');
+  syncLoginOnlyState();
   const [resumen, users, roles, groups, menus, options, permisos, activity, moduleCatalog] = await Promise.all([
     fetchJson('/api/dashboard/resumen'),
     fetchJson('/api/usuarios'),
@@ -1378,5 +1393,6 @@ main().catch((error) => {
     openDialog('loginDialog');
     return;
   }
+  document.body.classList.remove('is-auth-checking');
   showMessage(error.message, 'error');
 });

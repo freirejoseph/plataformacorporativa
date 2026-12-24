@@ -1,12 +1,33 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string]$LaunchUrl
+    [string]$LaunchUrl,
+    [switch]$NoDialog
 )
 
 $ErrorActionPreference = "Stop"
 
+$script:LaunchLog = Join-Path $env:LOCALAPPDATA "PlataformaCorporativa\syspro-launch.log"
+
+function Write-LaunchLog {
+    param([string]$Message)
+    try {
+        $directory = Split-Path -Parent $script:LaunchLog
+        if (-not (Test-Path -LiteralPath $directory)) {
+            New-Item -ItemType Directory -Force -Path $directory | Out-Null
+        }
+        $entry = "{0} {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Message
+        Add-Content -LiteralPath $script:LaunchLog -Value $entry -Encoding UTF8
+    } catch {
+        # El diagnostico local no debe impedir el lanzamiento.
+    }
+}
+
 function Show-LaunchError {
     param([string]$Message)
+    Write-LaunchLog ("ERROR " + $Message)
+    if ($NoDialog) {
+        return
+    }
     try {
         Add-Type -AssemblyName PresentationFramework
         [System.Windows.MessageBox]::Show(
@@ -31,7 +52,11 @@ function Quote-ProcessArgument {
 }
 
 try {
-    if ($LaunchUrl -notmatch '^syspro://launch\?(.+)$') {
+    Write-LaunchLog "START"
+    $normalizedUrl = $LaunchUrl.Trim().Trim('"').Trim("'")
+    $firstPart = $normalizedUrl.Substring(0, [Math]::Min(16, $normalizedUrl.Length))
+    Write-LaunchLog ("ARG_LEN=" + $normalizedUrl.Length + " ARG_FIRST=" + $firstPart)
+    if ($normalizedUrl -notmatch '^syspro://launch/?\?(.+)$') {
         throw "Enlace de lanzamiento SYSPRO invalido."
     }
     $query = @{}
@@ -46,12 +71,14 @@ try {
     if ([string]::IsNullOrWhiteSpace($token) -or $server -notmatch '^https?://') {
         throw "Token o servidor de lanzamiento invalido."
     }
+    Write-LaunchLog ("SERVER " + $server)
     $response = Invoke-RestMethod `
         -Uri "$server/api/external-launch/redeem" `
         -Method Post `
         -ContentType "application/json" `
         -Body (@{ token = $token } | ConvertTo-Json -Compress) `
         -TimeoutSec 15
+    Write-LaunchLog "REDEEM_OK"
     $executable = [string]$response.ejecutable
     if ($executable -notmatch '^[A-Za-z]:\\SYSPRO[^\\]*\\BASE\\IMPCSC\.EXE$') {
         throw "El ejecutable recibido no es un cliente SYSPRO permitido."
@@ -68,10 +95,12 @@ try {
         $arguments += $value
     }
     $argumentLine = (($arguments | ForEach-Object { Quote-ProcessArgument $_ }) -join ' ')
+    Write-LaunchLog ("EXEC " + $executable)
     Start-Process `
         -FilePath $executable `
         -ArgumentList $argumentLine `
         -WorkingDirectory (Split-Path -Parent $executable)
+    Write-LaunchLog "STARTED"
 } catch {
     Show-LaunchError $_.Exception.Message
     exit 1
