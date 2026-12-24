@@ -33,6 +33,24 @@ const FUNCTIONAL_MODULES = [
     description: "SysproMOM · Management of Manufacturing.",
     image: "assets/modules/produccion.svg",
   },
+  {
+    code: "MARCACION_7TIME",
+    title: "Marcación 7 Time",
+    description: "Control de asistencia, marcaciones, horarios y comparación de jornadas del personal.",
+    image: "assets/modules/marcacion.svg",
+  },
+  {
+    code: "DOCUMENTOS_ELECTRONICOS",
+    title: "Documentos Electrónicos",
+    description: "Monitorea comprobantes y documentos electrónicos, estados de envío y autorización.",
+    image: "assets/modules/documentos.svg",
+  },
+  {
+    code: "SIMULADOR_COSTOS",
+    title: "Simulador de Costos",
+    description: "Analiza Cost Driver REAL, tasas, WIP y escenarios de costo industrial para apoyar decisiones.",
+    image: "assets/modules/costos.svg",
+  },
 ];
 
 const modulesGrid = document.getElementById("portalModules");

@@ -127,12 +127,13 @@ PORTAL_DISPLAY_LABELS = {
     "BG_PYG": "Finanzas",
     "SYSPROMOM": "Manufactura",
     "COTIZADOR": "Cotizador IA",
-    "MARCACION_7TIME": "Marcacion 7 Time",
+    "MARCACION_7TIME": "Marcación 7 Time",
     "RESPALDOS_SYSPRO": "Respaldos SYSPRO",
     "ASISTENTE_RESPALDOS": "Asistente Respaldos",
     "TUTORIALS": "Tutoriales SYSPRO",
     "PORTAL_MONITOR": "Portal Monitor",
-    "DOCUMENTOS_ELECTRONICOS": "Documentos Electronicos",
+    "DOCUMENTOS_ELECTRONICOS": "Documentos Electrónicos",
+    "SIMULADOR_COSTOS": "Simulador de Costos",
 }
 PORTAL_DISPLAY_ORDER = [
     "COMERCIALIA",
@@ -140,6 +141,9 @@ PORTAL_DISPLAY_ORDER = [
     "RRHH_SIMULACION",
     "BG_PYG",
     "SYSPROMOM",
+    "MARCACION_7TIME",
+    "DOCUMENTOS_ELECTRONICOS",
+    "SIMULADOR_COSTOS",
     "ACCESOS",
 ]
 USER_MODULE_CODES = set(PORTAL_DISPLAY_ORDER)

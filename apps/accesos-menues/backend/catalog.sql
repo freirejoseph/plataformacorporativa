@@ -24,7 +24,8 @@ INSERT INTO portales (codigo, nombre, tipo, url_base, estado) VALUES
 ('TUTORIALS', 'SYSPRO Tutorials', 'PORTAL', 'http://192.168.1.40/TUTORIALS/', 'ACTIVO'),
 ('PORTAL_MONITOR', 'Portal Monitor', 'PORTAL', 'http://192.168.1.40/DESARROLLOS/portal-monitor/', 'ACTIVO'),
 ('DOCUMENTOS_ELECTRONICOS', 'Monitor de Documentos Electronicos', 'PORTAL', 'http://192.168.1.40/DESARROLLOS/documentos-electronicos/', 'ACTIVO'),
-('SYSPROMOM', 'SYSPROMOM', 'PORTAL', 'http://192.168.1.40/DESARROLLOS/SYSPROMOM/', 'ACTIVO')
+('SYSPROMOM', 'SYSPROMOM', 'PORTAL', 'http://192.168.1.40/DESARROLLOS/SYSPROMOM/', 'ACTIVO'),
+('SIMULADOR_COSTOS', 'Simulador de Costos', 'PORTAL', 'http://192.168.1.40:8095/', 'ACTIVO')
 ON CONFLICT(codigo) DO UPDATE SET
   nombre = excluded.nombre,
   tipo = excluded.tipo,
@@ -48,7 +49,8 @@ INSERT INTO modulos (portal_id, codigo, nombre, descripcion, icono, estado) VALU
 ((SELECT id FROM portales WHERE codigo = 'TUTORIALS'), 'TUTORIALS_CORE', 'SYSPRO Tutorials', 'Guias y capacitacion', 'book', 'ACTIVO'),
 ((SELECT id FROM portales WHERE codigo = 'PORTAL_MONITOR'), 'PORTAL_MONITOR_CORE', 'Portal Monitor', 'Monitoreo de procesos', 'activity', 'ACTIVO'),
 ((SELECT id FROM portales WHERE codigo = 'DOCUMENTOS_ELECTRONICOS'), 'DOCUMENTOS_CORE', 'Documentos Electronicos', 'Monitoreo documental', 'file', 'ACTIVO'),
-((SELECT id FROM portales WHERE codigo = 'SYSPROMOM'), 'SYSPROMOM_CORE', 'SYSPROMOM', 'Resumen de operacion industrial', 'factory', 'ACTIVO')
+((SELECT id FROM portales WHERE codigo = 'SYSPROMOM'), 'SYSPROMOM_CORE', 'SYSPROMOM', 'Resumen de operacion industrial', 'factory', 'ACTIVO'),
+((SELECT id FROM portales WHERE codigo = 'SIMULADOR_COSTOS'), 'COSTOS_CORE', 'Simulador de Costos', 'Cost Driver REAL y simulacion de costos industriales', 'calculator', 'ACTIVO')
 ON CONFLICT(codigo) DO UPDATE SET
   portal_id = excluded.portal_id,
   nombre = excluded.nombre,
@@ -76,7 +78,8 @@ INSERT INTO menus (
 ((SELECT id FROM portales WHERE codigo = 'TUTORIALS'), (SELECT id FROM modulos WHERE codigo = 'TUTORIALS_CORE'), NULL, 'MENU_TUTORIALS', 'SYSPRO Tutorials', 'book', 1, 'http://192.168.1.40/TUTORIALS/', 'clock', 0, 1, 'ACTIVO'),
 ((SELECT id FROM portales WHERE codigo = 'PORTAL_MONITOR'), (SELECT id FROM modulos WHERE codigo = 'PORTAL_MONITOR_CORE'), NULL, 'MENU_PORTAL_MONITOR', 'Portal Monitor', 'activity', 1, 'http://192.168.1.40/DESARROLLOS/portal-monitor/', 'clock', 0, 1, 'ACTIVO'),
 ((SELECT id FROM portales WHERE codigo = 'DOCUMENTOS_ELECTRONICOS'), (SELECT id FROM modulos WHERE codigo = 'DOCUMENTOS_CORE'), NULL, 'MENU_DOCUMENTOS_ELECTRONICOS', 'Documentos Electronicos', 'file', 1, 'http://192.168.1.40/DESARROLLOS/documentos-electronicos/', 'clock', 0, 1, 'ACTIVO'),
-((SELECT id FROM portales WHERE codigo = 'SYSPROMOM'), (SELECT id FROM modulos WHERE codigo = 'SYSPROMOM_CORE'), NULL, 'MENU_SYSPROMOM', 'SYSPROMOM', 'factory', 1, 'http://192.168.1.40/DESARROLLOS/SYSPROMOM/', 'clock', 0, 1, 'ACTIVO')
+((SELECT id FROM portales WHERE codigo = 'SYSPROMOM'), (SELECT id FROM modulos WHERE codigo = 'SYSPROMOM_CORE'), NULL, 'MENU_SYSPROMOM', 'SYSPROMOM', 'factory', 1, 'http://192.168.1.40/DESARROLLOS/SYSPROMOM/', 'clock', 0, 1, 'ACTIVO'),
+((SELECT id FROM portales WHERE codigo = 'SIMULADOR_COSTOS'), (SELECT id FROM modulos WHERE codigo = 'COSTOS_CORE'), NULL, 'MENU_SIMULADOR_COSTOS', 'Simulador de Costos', 'calculator', 1, 'http://192.168.1.40:8095/', 'clock', 0, 1, 'ACTIVO')
 ON CONFLICT(codigo) DO UPDATE SET
   portal_id = excluded.portal_id,
   modulo_id = excluded.modulo_id,
@@ -106,7 +109,8 @@ INSERT INTO opciones_programa (
 ((SELECT id FROM menus WHERE codigo = 'MENU_TUTORIALS'), 'OP_TUTORIALS', 'Abrir SYSPRO Tutorials', 'PORTAL', 'http://192.168.1.40/TUTORIALS/', 'clock', 0, 1, 'ACTIVO'),
 ((SELECT id FROM menus WHERE codigo = 'MENU_PORTAL_MONITOR'), 'OP_PORTAL_MONITOR', 'Abrir Portal Monitor', 'PORTAL', 'http://192.168.1.40/DESARROLLOS/portal-monitor/', 'clock', 0, 1, 'ACTIVO'),
 ((SELECT id FROM menus WHERE codigo = 'MENU_DOCUMENTOS_ELECTRONICOS'), 'OP_DOCUMENTOS_ELECTRONICOS', 'Abrir Documentos Electronicos', 'PORTAL', 'http://192.168.1.40/DESARROLLOS/documentos-electronicos/', 'clock', 0, 1, 'ACTIVO'),
-((SELECT id FROM menus WHERE codigo = 'MENU_SYSPROMOM'), 'OP_SYSPROMOM', 'Abrir SYSPROMOM', 'PORTAL', 'http://192.168.1.40/DESARROLLOS/SYSPROMOM/', 'clock', 0, 1, 'ACTIVO')
+((SELECT id FROM menus WHERE codigo = 'MENU_SYSPROMOM'), 'OP_SYSPROMOM', 'Abrir SYSPROMOM', 'PORTAL', 'http://192.168.1.40/DESARROLLOS/SYSPROMOM/', 'clock', 0, 1, 'ACTIVO'),
+((SELECT id FROM menus WHERE codigo = 'MENU_SIMULADOR_COSTOS'), 'OP_SIMULADOR_COSTOS', 'Abrir Simulador de Costos', 'PORTAL', 'http://192.168.1.40:8095/', 'clock', 0, 1, 'ACTIVO')
 ON CONFLICT(codigo) DO UPDATE SET
   menu_id = excluded.menu_id,
   nombre = excluded.nombre,

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-label="Simulador de Costos">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#12385a"/><stop offset="1" stop-color="#07162a"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#48d7c6"/><stop offset="1" stop-color="#2c7fe3"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="640" height="320" rx="28" fill="url(#bg)"/>
+  <circle cx="110" cy="78" r="70" fill="#2c7fe3" opacity=".16"/>
+  <circle cx="540" cy="245" r="88" fill="#39cfbc" opacity=".12"/>
+  <g stroke="url(#accent)" stroke-width="8" fill="#0b2946">
+    <rect x="78" y="172" width="62" height="104" rx="10"/>
+    <rect x="168" y="140" width="62" height="136" rx="10"/>
+    <rect x="258" y="100" width="62" height="176" rx="10"/>
+    <rect x="348" y="128" width="62" height="148" rx="10"/>
+  </g>
+  <g fill="#ffbd59">
+    <circle cx="109" cy="202" r="8"/><circle cx="199" cy="172" r="8"/>
+    <circle cx="289" cy="132" r="8"/><circle cx="379" cy="160" r="8"/>
+  </g>
+  <g transform="translate(438 72)" fill="none" stroke="#48d7c6" stroke-width="10">
+    <circle cx="70" cy="70" r="50"/>
+    <path d="M70 20V8M120 70H132M70 120V132M20 70H8M105 35L114 26M105 105L114 114M35 105L26 114M35 35L26 26" stroke-linecap="round"/>
+    <circle cx="70" cy="70" r="18" fill="#0b2946"/>
+  </g>
+  <g fill="#2c7fe3" opacity=".55">
+    <rect x="458" y="186" width="88" height="16" rx="8"/>
+    <rect x="458" y="214" width="66" height="16" rx="8"/>
+    <rect x="458" y="242" width="98" height="16" rx="8"/>
+  </g>
+  <path d="M95 140C170 90 260 78 390 90" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" filter="url(#glow)"/>
+</svg>

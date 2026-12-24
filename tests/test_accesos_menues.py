@@ -48,6 +48,7 @@ EXPECTED_PORTALS = {
     "PORTAL_MONITOR",
     "DOCUMENTOS_ELECTRONICOS",
     "SYSPROMOM",
+    "SIMULADOR_COSTOS",
 }
 
 
@@ -1092,6 +1093,9 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
         "rrhh.svg",
         "finanzas.svg",
         "produccion.svg",
+        "marcacion.svg",
+        "documentos.svg",
+        "costos.svg",
     ):
         assert client.get(f"/portal-corporativo/assets/modules/{image}").status_code == 200
     portal_script = client.get("/portal-corporativo/app.js").text
@@ -1101,6 +1105,9 @@ def test_corporate_and_access_frontends_are_served(client: TestClient) -> None:
     assert 'title: "RRHH"' in portal_script
     assert 'title: "Finanzas"' in portal_script
     assert 'title: "Manufactura"' in portal_script
+    assert 'title: "Marcación 7 Time"' in portal_script
+    assert 'title: "Documentos Electrónicos"' in portal_script
+    assert 'title: "Simulador de Costos"' in portal_script
     assert "SysproMOM · Management of Manufacturing" in portal_script
     assert client.get("/shared-ui/rail.css").status_code == 200
     assert client.get("/shared-ui/credentials.css").status_code == 200
