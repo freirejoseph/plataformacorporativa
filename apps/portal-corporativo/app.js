@@ -288,7 +288,7 @@ async function loadPortal() {
     const context = await fetchJson("/api/portal/contexto");
     const user = context.usuario || {};
     const roles = Array.isArray(context.roles) ? context.roles : [];
-    setText("portalWelcome", `Bienvenido, ${user.nombre || "usuario"}`);
+    setText("portalWelcome", "Sesión verificada");
     setText("portalUserName", user.nombre || "Usuario");
     setText("portalUserRole", user.cargo || roles[0]?.nombre || "Usuario");
     setText("portalHeroTitle", `Bienvenido, ${user.nombre || "usuario"}`);
