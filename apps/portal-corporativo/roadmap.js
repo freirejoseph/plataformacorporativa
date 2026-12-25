@@ -777,6 +777,8 @@ const project = ROADMAPS[projectKey] || ROADMAPS["server-ia"];
 const activeKey = ROADMAPS[projectKey] ? projectKey : "server-ia";
 
 document.getElementById("roadmapTitle").textContent = project.title;
+document.getElementById("roadmapSubtitle").textContent =
+  `Alcance, arquitectura, pruebas y brechas de ${project.title}.`;
 document.title = `${project.title} · Portafolio en construcción`;
 
 const circumference = 2 * Math.PI * 46;

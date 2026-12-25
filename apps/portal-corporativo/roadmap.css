@@ -143,12 +143,10 @@ a {
 }
 
 .roadmap-topbar {
-  min-height: 88px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 14px 28px;
+  min-height: 98px;
+  display: grid;
+  grid-template-columns: minmax(420px, 1fr) auto;
+  align-items: stretch;
   color: #fff;
   background:
     linear-gradient(115deg, rgba(34, 118, 169, 0.92), rgba(8, 39, 73, 0.98) 48%, rgba(6, 25, 48, 1)),
@@ -156,28 +154,149 @@ a {
   box-shadow: 0 3px 14px rgba(3, 20, 40, 0.26);
 }
 
-.roadmap-topbar span {
-  color: #b9d8ff;
+.roadmap-title-block {
+  align-self: center;
+  min-width: 0;
+  padding: 12px 24px;
+}
+
+.roadmap-title-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.roadmap-eyebrow {
+  color: rgba(255, 255, 255, 0.72);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 750;
   letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.roadmap-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  padding: 4px 8px;
+  border: 1px solid rgba(83, 226, 175, 0.25);
+  border-radius: 999px;
+  background: rgba(34, 167, 122, 0.16);
+  color: #d8f9ee;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.roadmap-live-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .roadmap-topbar h1 {
-  margin: 2px 0 0;
-  font-size: clamp(20px, 2vw, 28px);
+  margin: 4px 0 2px;
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.13;
+  letter-spacing: -0.02em;
+}
+
+.roadmap-title-block p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.roadmap-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 12px 18px 12px 0;
+}
+
+.roadmap-scope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.11);
+}
+
+.roadmap-scope svg {
+  width: 21px;
+  height: 21px;
+  fill: #8ee5c1;
+}
+
+.roadmap-scope strong,
+.roadmap-scope span,
+.roadmap-user strong,
+.roadmap-user div span {
+  display: block;
+}
+
+.roadmap-scope strong {
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+.roadmap-scope span {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 9px;
+}
+
+.roadmap-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 130px;
+}
+
+.roadmap-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #d9eefb;
+  color: #071b33;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.roadmap-user strong {
+  font-size: 11px;
+  line-height: 1.1;
+}
+
+.roadmap-user div span {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.63);
+  font-size: 9px;
 }
 
 .roadmap-back {
-  padding: 9px 13px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 750;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e7f5ff;
+  font-size: 9px;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.roadmap-back:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .roadmap-content {
@@ -1588,8 +1707,14 @@ a {
   }
 
   .roadmap-topbar {
-    align-items: flex-start;
-    flex-direction: column;
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .roadmap-header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding: 0 18px 12px;
   }
 
   .roadmap-content {

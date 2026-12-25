@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-25
 **Referencia:** Inteligencia Comercial (`COMERCIALIA`)
-**Alcance:** 12 claquetas funcionales publicadas en el Portal Corporativo
+**Alcance:** 12 claquetas funcionales y 10 fichas de iniciativas en desarrollo
 
 ## Tokens visuales de referencia
 
@@ -11,15 +11,15 @@
 - Navegación compacta con estado activo azul.
 - Franja superior: degradado
   `rgba(34,118,169,.92) → rgba(8,39,73,.98) → #061930`, texto blanco.
-- Encabezado integrado de 88 px en módulos estándar y 98 px en las vistas
-  de grilla de Inteligencia Comercial y Simulador de Costos.
+- Encabezado integrado de 98 px con marca/estado, título, descripción, alcance,
+  usuario/rol, ayuda y salida.
 
 ## Resultado
 
 | Portal | Riel | Franja superior | Resultado |
 | --- | ---: | ---: | --- |
 | Inteligencia Comercial | 148 px | 98 px | Referencia |
-| Cotizador con IA | 148 px | 88 px | Cumple |
+| Cotizador con IA | 148 px | 98 px | Corregido |
 | SysproElearning · Tutorials | 148 px | 88 px | Corregido |
 | Respaldos y Restauraciones | 148 px | 88 px | Cumple |
 | Asistente RRHH -IA | 148 px | 88 px | Cumple |
@@ -52,13 +52,35 @@ Respaldo remoto:
 Respaldo remoto:
 `/home/plataformacorporativa/backups/compras/platform-line-20261225`
 
+### Cotizador con IA
+
+- Franja superior migrada al formato completo de Inteligencia Comercial.
+- Panel, Usuarios, Ayuda y Jerarquía comparten el mismo componente visual.
+- Agregados estado operativo, alcance, usuario/rol, avatar, ayuda F2 y Salida.
+- «Cerrar portal» devuelve a `http://192.168.1.40:8010/portal-corporativo/`.
+
+Respaldo remoto:
+`/home/joseph/cotizador/backups/topbar-comercial-20261225`
+
+### Fichas en desarrollo
+
+- Las 10 iniciativas usan riel de 148 px, barra superior de 98 px y los mismos
+  tokens visuales de Inteligencia Comercial.
+- La cabecera muestra estado «En desarrollo», título, descripción, alcance de
+  evaluación, responsable de portafolio y retorno al Portal Corporativo.
+
+Respaldo remoto:
+`/home/plataformacorporativa/backups/portal-corporativo/topbar-homogeneous-20261225`
+
 ## Verificación
 
+- 22 de 22 experiencias verificadas: 12 portales operativos y 10 fichas en desarrollo.
 - 12 de 12 claquetas abiertas mediante `/portal/abrir/{codigo}` con SSO.
-- 12 de 12 con riel de 148 px y el degradado izquierdo correcto.
-- 12 de 12 con los tokens de color de la franja superior correctos.
+- 10 de 10 fichas abiertas mediante `roadmap.html?proyecto=...`.
+- 22 de 22 con riel de 148 px y los tokens visuales de la franja superior correctos.
 - Sin errores HTTP, de consola o de JavaScript durante la auditoría.
 - «Cerrar portal» de Tutorials devolvió correctamente al Portal Corporativo.
+- Cotizador validado en Panel, Usuarios, Ayuda y Jerarquía, incluida la tecla F2.
 
 Evidencia local:
-`C:/Users/Public/Documents/portal-ui-audit/rail-audit-final.json`
+`C:/Users/Public/Documents/portal-ui-audit/homogeneous-final.json`
