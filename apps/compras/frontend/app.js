@@ -174,14 +174,6 @@ document.getElementById("orderForm").onsubmit = async (event) => {
   }
 };
 
-document.getElementById("logoutButton").onclick = async () => {
-  try {
-    await fetchJson("/api/auth/logout", { method: "POST" });
-  } finally {
-    window.location.assign("/portal-corporativo/");
-  }
-};
-
 const closeCurrentPortal = () => {
   if (window.PlatformModuleBridge?.closeModule) {
     window.PlatformModuleBridge.closeModule();
@@ -189,6 +181,7 @@ const closeCurrentPortal = () => {
     window.location.assign("/portal-corporativo/");
   }
 };
+document.getElementById("logoutButton").onclick = () => closeCurrentPortal();
 document.getElementById("closeModuleButton").onclick = closeCurrentPortal;
 document.getElementById("railClosePortalButton").onclick = closeCurrentPortal;
 
