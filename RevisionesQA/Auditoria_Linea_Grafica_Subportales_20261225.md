@@ -1,7 +1,7 @@
 # Auditoría de línea gráfica de subportales
 
-**Fecha:** 2026-12-25  
-**Referencia:** Inteligencia Comercial (`COMERCIALIA`)  
+**Fecha:** 2026-12-25
+**Referencia:** Inteligencia Comercial (`COMERCIALIA`)
 **Alcance:** 12 claquetas funcionales publicadas en el Portal Corporativo
 
 ## Tokens visuales de referencia
