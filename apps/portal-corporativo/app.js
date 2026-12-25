@@ -148,6 +148,13 @@ const ROADMAP_MODULES = [
     image: "assets/modules/planificacion-produccion.svg",
     progress: 38,
   },
+  {
+    code: "programacion-multiagente",
+    title: "DevEngine · Programación Multiagente",
+    description: "Motor autónomo de desarrollo con pipeline multiagente, autooptimización, QA, memoria y dashboard.",
+    image: "assets/modules/devengine-flujo-funcional.png",
+    progress: 86,
+  },
 ];
 
 const MODULE_HELP = {
@@ -263,6 +270,11 @@ const ROADMAP_HELP = {
     body: "Construye el plan semanal desde los pedidos, lo aprueba, controla ejecución, alerta desvíos y evalúa el cierre.",
     flow: "Pedidos y capacidad|Plan semanal|Aprobación|Seguimiento y alertas|Reemplazos|Cumplimiento semanal",
     result: "Cumplir el plan con desviaciones visibles, reemplazos controlados y desempeño medible.",
+  },
+  "programacion-multiagente": {
+    body: "DevEngine convierte un requerimiento natural en software mediante Intake, Pre-Flight, Codex, Cline, Guardrails, Workspace, Test Runner, Architecture Validator, QA y Manager.",
+    flow: "Requerimiento|Intake y Pre-Flight|Codex y Cline|Guardrails y Workspace|Pruebas, arquitectura y QA|Manager y autooptimización",
+    result: "Generar, validar y mejorar software de forma iterativa con trazabilidad, score, memoria y conservación del mejor resultado.",
   },
 };
 

@@ -756,6 +756,121 @@ const ROADMAPS = {
     ],
     next: "Acordar prioridades, capacidad, tolerancias de alerta y reglas de reemplazo para un piloto semanal.",
   },
+  "programacion-multiagente": {
+    title: "DevEngine · Programación Multiagente",
+    kicker: "MOTOR AUTÓNOMO DE DESARROLLO MULTIAGENTE",
+    summary:
+      "DevEngine transforma un requerimiento en lenguaje natural en software: estructura el alcance, bloquea entradas ambiguas, planifica, genera archivos, valida seguridad y arquitectura, ejecuta pruebas, puntúa con QA, decide con Manager y aprende entre iteraciones.",
+    progress: 86,
+    status: "Pipeline completo y autooptimización activa · 111 de 112 pruebas aprobadas",
+    metrics: [
+      ["Pipeline", "10 etapas", "Intake → Pre-Flight → Codex → Cline → Guardrails → Workspace → Test Runner → Architecture Validator → QA → Manager"],
+      ["Agentes", "4 + orquestador", "Codex analista, Cline generador, QA validador y Manager; DevOrchestrator coordina el loop"],
+      ["Autooptimización", "Activa", "Memoria, métricas, incremental, umbrales adaptativos, routing, prompts, templates y assertions"],
+      ["Pruebas", "111 / 112", "Suite completa aprobada salvo una validación documental por un token heredado"],
+    ],
+    flow: [
+      ["Requerimiento y contexto", "Entrada por carpeta, archivo o CLI con documentos, imágenes, restricciones, datos y aceptación."],
+      ["Intake y Pre-Flight", "Normaliza a JSON, conserva raw_text, diagnostica completitud y detiene solicitudes ambiguas o bloqueadas."],
+      ["Codex y Cline", "Codex produce plan, instrucciones y estructura; Cline genera archivos desde el plan y la memoria relevante."],
+      ["Guardrails y Workspace", "Bloquean secretos y rutas no autorizadas; sólo persisten dentro de workspace/generated_code/."],
+      ["Pruebas y arquitectura", "Test Runner ejecuta sintaxis, pruebas y assertions; Architecture Validator verifica estructura y dependencias."],
+      ["QA, Manager y aprendizaje", "QA asigna score y feedback; Manager decide continuar o detener y el motor guarda evidencia y aprende."],
+    ],
+    phases: [
+      ["Intake y Pre-Flight", 92, "Normalización JSON, conservación de raw_text, diagnóstico y bloqueo temprano."],
+      ["Codex y Cline", 90, "Análisis, plan, generación por arquetipo, contexto perezoso y evolución incremental."],
+      ["Guardrails y Workspace", 90, "Límite de escritura, bloqueo de secretos, persistencia segura y poda de artefactos."],
+      ["Test Runner", 88, "Sintaxis, pruebas técnicas, requirements_test.py, auditoría de dependencias y perfilado."],
+      ["Architecture Validator", 88, "Estructura vs manifiesto, entrypoints, capas, dependencias prohibidas y evidencias."],
+      ["QA y scoring", 90, "Cinco dimensiones, deduplicación AST, complejidad, cobertura semántica, Gemini review y regresiones."],
+      ["Manager y autooptimización", 90, "Continue/stop, mejor resultado, memoria causal, umbrales, prompts, templates y snippets."],
+      ["Dashboard, empaquetado y CI", 76, "Dashboard/monitor, progreso en vivo, PyInstaller, limpieza de locks y workflow de pruebas."],
+    ],
+    deliverables: [
+      ["CLI autónomo", "run_dev.py con dry-run, dashboard, resume, selección de rutas y empaquetado."],
+      ["Pipeline de 10 etapas", "Intake, Pre-Flight, Codex, Cline, Guardrails, Workspace, Test Runner, Architecture Validator, QA y Manager."],
+      ["Contratos JSON", "Diez esquemas versionados para análisis, paquete generado, validación, decisión y etapas."],
+      ["Agentes y proveedores", "OpenAI/Codex, DeepSeek/Cline-QA y Gemini/Manager mediante proveedores OpenAI-compatible."],
+      ["Motor de autooptimización", "ProjectMemory, métricas, incremental, routing, calibración, prompts, snippets y evolución de templates."],
+      ["8 arquetipos", "CLI, API web, fullstack, escritorio, móvil, librería, extensión y pipeline de datos."],
+      ["Dashboard y monitor", "Progreso por etapa, diagnóstico Pre-Flight, estado API y observación en vivo."],
+      ["Empaquetado y trazabilidad", "Logs por corrida, métricas, requirements_test.py, mejor resultado, limpieza y construcción PyInstaller."],
+    ],
+    multiagentComponents: [
+      ["DevOrchestrator", "Coordina el loop, invoca agentes, conserva mejor resultado, persiste artefactos y gestiona iteraciones.", 92],
+      ["Intake + Pre-Flight", "Normaliza lenguaje natural, conserva raw_text, diagnostica riesgos y bloquea entradas no accionables.", 92],
+      ["Codex · AnalystAgent", "Interpreta contexto, reutiliza memoria y entrega plan, instrucciones y estructura de archivos.", 90],
+      ["Cline · CoderAgent", "Genera archivos por arquetipo, inyecta skills/snippets y evoluciona código en iteraciones posteriores.", 90],
+      ["Guardrails + Workspace", "Protege rutas y secretos, valida seguridad y escribe sólo en workspace/generated_code/.", 90],
+      ["Test Runner", "Ejecuta compilación, pruebas técnicas, requirements_test.py y perfiles de rendimiento.", 88],
+      ["Architecture Validator", "Verifica estructura, entrypoint, capas, manifiestos, ciclos y reglas de dependencia.", 88],
+      ["QA · ValidatorAgent", "Puntúa funcionalidad, técnica, cobertura, regresiones y coherencia con feedback accionable.", 90],
+      ["Manager + Autooptimización", "Decide continue/stop/redo, conserva mejor resultado y alimenta memoria, prompts y templates.", 90],
+      ["Dashboard + Monitor", "Expone progreso, etapas, diagnóstico, métricas y estado del loop en interfaz web/escritorio.", 84],
+    ],
+    multiagentRoles: [
+      ["Intake", "JSON estructurado + raw_text", "Detecta bases, tablas, imágenes, documentos, integraciones, restricciones y aceptación."],
+      ["Pre-Flight", "Diagnóstico y bloqueo", "Emite actionability, riesgos predictivos, preguntas y detiene el flujo antes de gastar generación."],
+      ["Codex", "Plan e instrucciones", "Analiza el requerimiento y evoluciona el plan previo con memoria y feedback de QA."],
+      ["Cline", "Paquete de archivos", "Materializa código, especificaciones y recursos; conserva scaffold válido entre iteraciones."],
+      ["Guardrails", "Hallazgos de seguridad", "Impide rutas fuera del workspace, archivos .env y escritura insegura."],
+      ["Workspace", "Persistencia controlada", "Aplica escritura aprobada, poda artefactos obsoletos y registra archivos generados."],
+      ["Test Runner", "Evidencia técnica", "Compila, ejecuta pruebas y assertions funcionales, audita dependencias y mide rendimiento."],
+      ["Architecture Validator", "Resultado estructural", "Valida capas, manifiesto, entry point, imports y reglas de arquitectura."],
+      ["QA", "Score y feedback", "Cruce de cobertura, deduplicación, complejidad, regresiones, Gemini review y assertions."],
+      ["Manager", "Continue / stop / redo", "Decide con score, riesgo, stagnation, entropy trap y delta de mejora; conserva el mejor resultado."],
+    ],
+    multiagentStates: [
+      "INTAKE", "PRE-FLIGHT", "CODEX", "CLINE", "GUARDRAILS",
+      "WORKSPACE", "TEST RUNNER", "ARCHITECTURE", "QA", "MANAGER",
+    ],
+    multiagentProviders: [
+      ["01", "Codex · OpenAI", "Analista y planificador", "Configuración actual con gpt-4.1/gpt-4o-mini. Interpreta el requerimiento y produce el plan que consume Cline."],
+      ["02", "Cline + QA · DeepSeek", "Generación y validación", "Configuración actual con deepseek-v4-pro. Cline genera archivos y QA evalúa score, cobertura, regresiones y hallazgos."],
+      ["03", "Manager · Gemini", "Control y decisión", "Configuración actual con gemini-2.5-flash. Decide continuar, detener o rehacer y conserva la mejor iteración."],
+    ],
+    multiagentGates: [
+      ["Pre-Flight", "Bloquea requisitos vacíos, ambiguos, inconsistentes o inalcanzables."],
+      ["Guardrails", "Controla rutas, secretos y escritura segura antes de persistir."],
+      ["Test Runner", "Sintaxis, tests, requirements_test.py, dependencias y rendimiento."],
+      ["Architecture Validator", "Estructura real, entrypoint, capas, manifiesto y dependencias."],
+      ["QA scoring", "Cinco dimensiones, cobertura semántica, regresiones y review Gemini."],
+      ["Manager policy", "Score objetivo, límite de iteraciones, mejor resultado y señales de estancamiento."],
+    ],
+    multiagentControls: [
+      {
+        title: "Límite de escritura y trazabilidad",
+        state: "Activo",
+        detail: "DevEngine sólo escribe en workspace/generated_code/; bloquea .env y conserva raw_text, logs, manifiestos, métricas y artefactos por corrida.",
+      },
+      {
+        title: "Política de iteraciones",
+        state: "Configurada",
+        detail: "Máximo tres iteraciones por defecto, score objetivo 90 configurable, conservar el mejor resultado y detener tras dos intentos sin mejora.",
+      },
+      {
+        title: "Autooptimización activa",
+        state: "Implementada",
+        detail: "Memoria entre corridas, calibración de scoring, routing por complejidad, optimización de prompts, snippets, templates y assertions dinámicas.",
+      },
+    ],
+    multiagentImplemented: [
+      "Pipeline completo de 10 etapas y diez contratos JSON versionados.",
+      "Cuatro agentes configurados (Codex, Cline, QA, Manager) y orquestador Python.",
+      "Ocho arquetipos de proyecto con plantillas versionadas y validadores estructurales.",
+      "Autooptimización: memoria, métricas, incremental, calibración, routing, prompts, snippets y template evolution.",
+      "Dashboard web, monitor de progreso, empaquetado PyInstaller y suite de 112 pruebas.",
+    ],
+    multiagentPending: [
+      "Corregir el token legado LEERDIRECTORIOS en SKILL_Feedback.md que deja la suite en 111/112.",
+      "Reconstruir el python.exe faltante del entorno virtual o estandarizar su provisión.",
+      "Elevar de forma sostenida la calidad del software generado por encima del score objetivo.",
+      "Consolidar empaquetado, CI y despliegue reproducible fuera del equipo de desarrollo.",
+      "Mantener documentación, skills, templates y pipeline sin deriva entre versiones.",
+    ],
+    next: "Eliminar el token legado que bloquea la prueba documental, reparar el entorno virtual y cerrar la suite en 112/112 antes de consolidar el despliegue.",
+  },
 };
 
 const escapeHtml = (value) =>
@@ -1390,11 +1505,307 @@ const renderSecurityIADetail = () => `
     </div>
   </section>`;
 
+const renderMultiagentFramework = () => `
+  <section class="roadmap-section devengine-visual" ${helpAttrs(
+    "Diagrama funcional de DevEngine",
+    "La imagen muestra el flujo real de 10 etapas, los cuatro agentes con sus modelos, la autooptimización activa, los límites de escritura y la persistencia post-run.",
+    "Usuario y requerimiento|Intake y Pre-Flight|Codex y Cline|Guardrails y Workspace|Pruebas, arquitectura y QA|Manager y autooptimización",
+    "Comprender de extremo a extremo cómo DevEngine transforma un requerimiento en software validado.",
+    "Diagrama real · 1672 × 941",
+  )}>
+    <header>
+      <div>
+        <h3>Diagrama funcional real de DevEngine</h3>
+        <p>Arquitectura implementada: pipeline, agentes/modelos, autooptimización, trazabilidad y política de iteración.</p>
+      </div>
+    </header>
+    <figure class="devengine-artifact">
+      <a href="assets/modules/devengine-flujo-funcional.png" target="_blank" rel="noopener"
+         aria-label="Abrir el diagrama funcional de DevEngine en tamaño completo">
+        <img src="assets/modules/devengine-flujo-funcional.png"
+             alt="Diagrama funcional de DevEngine con el pipeline de diez etapas, agentes, modelos y autooptimización">
+      </a>
+      <figcaption>
+        <span><b>10 etapas operativas</b> desde la entrada hasta Manager y persistencia post-run.</span>
+        <span><b>4 agentes visibles</b> Codex, Cline, QA y Manager, más el orquestador que coordina el flujo.</span>
+        <span><b>Autooptimización activa</b> memoria, métricas, routing, prompts, templates y assertions.</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Arquitectura implementada de DevEngine",
+    "El orquestador Python conecta Intake, diagnóstico, analista, generador, guardrails, pruebas, arquitectura, QA, Manager y autooptimización.",
+    "CLI / dashboard|DevOrchestrator|Intake, Codex, Cline|Guardrails, Workspace, Test Runner|QA, Manager y memoria",
+    "Coordinar un pipeline completo y auditable que itera hasta cumplir la meta o conservar el mejor resultado.",
+    "10 componentes principales",
+  )}>
+    <header>
+      <div>
+        <h3>Arquitectura implementada: agentes, validadores y orquestador</h3>
+        <p>Los porcentajes representan el nivel de implementación verificado en código, documentación, pruebas y ejecución.</p>
+      </div>
+    </header>
+    <div class="agentic-components focus-group">
+      ${project.multiagentComponents.map(([name, detail, value], index) => `
+        <article class="agentic-component focusable-block"
+          ${helpAttrs(
+            name,
+            detail,
+            "Entrada|Componente DevEngine|Responsabilidad|Evidencia|Estado",
+            `${name}: ${detail}`,
+            `${value}% implementado`,
+          )}>
+          <div class="agentic-component-head">
+            <span>${String(index + 1).padStart(2, "0")}</span>
+            <b>${value}%</b>
+          </div>
+          <h4>${escapeHtml(name)}</h4>
+          <p>${escapeHtml(detail)}</p>
+          <div class="agentic-track"><i style="width:${value}%"></i></div>
+        </article>`).join("")}
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Etapas y responsabilidades del pipeline",
+    "Cada etapa recibe y entrega datos estructurados; Codex no escribe archivos, Cline no se aprueba a sí mismo y QA/Manager controlan la salida.",
+    "Intake|Pre-Flight|Codex|Cline|Guardrails y Workspace|Test Runner y Architecture|QA y Manager",
+    "Separar análisis, generación, validación y decisión para evitar que una sola etapa controle todo el ciclo.",
+    "10 etapas implementadas",
+  )}>
+    <header>
+      <div>
+        <h3>Pipeline y responsabilidades</h3>
+        <p>El flujo real parte por Intake y Pre-Flight, continúa con Codex/Cline y cierra con validaciones independientes, QA y Manager.</p>
+      </div>
+    </header>
+    <div class="agentic-roles focus-group">
+      ${project.multiagentRoles.map(([name, output, detail], index) => `
+        <article class="agentic-role focusable-block"
+          ${helpAttrs(
+            name,
+            detail,
+            "Entrada de etapa|Proceso|Salida estructurada|Validación|Siguiente etapa",
+            `${name} entrega ${output}. ${detail}`,
+            "Etapa implementada",
+          )}>
+          <span class="agentic-role-index">${String(index + 1).padStart(2, "0")}</span>
+          <h4>${escapeHtml(name)}</h4>
+          <strong>${escapeHtml(output)}</strong>
+          <p>${escapeHtml(detail)}</p>
+        </article>`).join("")}
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Flujo real y controles de calidad",
+    "El pipeline ejecuta diez etapas y cada una produce evidencia; si el score no alcanza la meta, Manager decide continuar, detener o reiniciar.",
+    "INTAKE|PRE-FLIGHT|CODEX|CLINE|GUARDRAILS y WORKSPACE|TEST RUNNER y ARCHITECTURE|QA y MANAGER",
+    "Bloquear requisitos deficientes, detectar fallos temprano y conservar el mejor resultado entre iteraciones.",
+    "10 etapas · máximo 3 iteraciones",
+  )}>
+    <header>
+      <div>
+        <h3>Flujo real de ejecución y validaciones</h3>
+        <p>Pre-Flight puede detener el flujo; Test Runner y Architecture Validator aportan evidencia dura antes del score de QA.</p>
+      </div>
+    </header>
+    <div class="agentic-stateflow focus-group">
+      ${project.multiagentStates.map((state, index) => `
+        <article class="agentic-state focusable-block ${["QA", "MANAGER"].includes(state) ? "is-gate" : index === 0 ? "is-start" : index === project.multiagentStates.length - 1 ? "is-done" : ""}"
+          ${helpAttrs(
+            state,
+            state === "QA"
+              ? "QA asigna score 0-100, feedback accionable, criterios y hallazgos causales."
+              : state === "MANAGER"
+                ? "Manager decide continue, stop o redo y conserva el mejor resultado."
+                : `Estado del flujo: ${state}.`,
+            "Entrada|Proceso de etapa|Artefacto generado|Evidencia|Siguiente etapa",
+            `${state} forma parte del pipeline implementado y deja artefactos por corrida.`,
+            `Paso ${index + 1} de ${project.multiagentStates.length}`,
+          )}>
+          <b>${String(index + 1).padStart(2, "0")}</b>
+          <span>${escapeHtml(state)}</span>
+        </article>`).join("")}
+    </div>
+    <div class="agentic-gates focus-group">
+      ${project.multiagentGates.map(([name, detail]) => `
+        <article class="agentic-gate focusable-block"
+          ${helpAttrs(
+            name,
+            detail,
+            "Entrada|Validación|Evidencia|Resultado|Impacto en score/decisión",
+            `${name}: ${detail}`,
+            "Control implementado",
+          )}>
+          <strong>${escapeHtml(name)}</strong>
+          <p>${escapeHtml(detail)}</p>
+        </article>`).join("")}
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Modelos activos y provider routing",
+    "DevEngine usa configuración de agentes por rol y un proveedor OpenAI-compatible; ProviderRouter puede enrutar por complejidad y riesgo.",
+    "Rol|Proveedor configurado|Modelo|Contrato de agente|Fallback y routing",
+    "Combinar modelos adecuados para análisis, generación, validación y decisión sin acoplar el pipeline a uno solo.",
+    "OpenAI/Codex · DeepSeek/Cline-QA · Gemini/Manager",
+  )}>
+    <header>
+      <div>
+        <h3>Agentes y modelos configurados</h3>
+        <p>La configuración actual asigna un modelo principal por rol y conserva fallbacks; ProviderRouter añade selección por complejidad y riesgo.</p>
+      </div>
+    </header>
+    <div class="agentic-provider-grid focus-group">
+      ${project.multiagentProviders.map(([step, name, kind, detail]) => `
+        <article class="agentic-provider focusable-block"
+          ${helpAttrs(
+            name,
+            detail,
+            "Rol DevEngine|Proveedor configurado|Modelo activo|Contrato JSON|Fallback y routing",
+            `${name}: ${detail}`,
+            `${step} · ${kind}`,
+          )}>
+          <span>${escapeHtml(step)}</span>
+          <h4>${escapeHtml(name)}</h4>
+          <b>${escapeHtml(kind)}</b>
+          <p>${escapeHtml(detail)}</p>
+        </article>`).join("")}
+    </div>
+    <div class="agentic-contract focus-group">
+      <article class="agentic-message focusable-block"
+        ${helpAttrs(
+          "Contrato de validación",
+          "El resultado de QA se valida antes de alimentar al Manager: score, feedback, criterios y hallazgos causales.",
+          "Archivos generados|Test Runner|Architecture Validator|QA|VALIDATION_RESULT_SCHEMA",
+          "Evitar respuestas libres ambiguas y asegurar que el feedback pueda convertirse en una siguiente acción.",
+          "VALIDATION_RESULT_SCHEMA · versión 1",
+        )}>
+        <span>UNO DE LOS 10 CONTRATOS · VALIDACIÓN</span>
+        <pre><code>{
+  "score": 0,
+  "feedback": "Hallazgos accionables para la siguiente iteración",
+  "causal_findings": [
+    { "issue": "...", "owner": "coder", "stage": "cline", "action": "..." }
+  ],
+  "criteria": [
+    { "name": "test_runner", "status": "fail", "message": "...", "score": -10 }
+  ]
+}</code></pre>
+      </article>
+      <article class="agentic-message is-note focusable-block"
+        ${helpAttrs(
+          "Contrato de decisión del Manager",
+          "Manager recibe score, riesgo y mejora esperada; devuelve continue, stop o redo y conserva el mejor resultado.",
+          "QA score|Riesgo y feedback|Mejor resultado|MANAGER_DECISION_SCHEMA|Siguiente iteración",
+          "Convertir el score en una decisión determinista y trazable sin perder el mejor intento.",
+          "MANAGER_DECISION_SCHEMA · versión 1",
+        )}>
+        <span>10 CONTRATOS JSON VERSIONADOS</span>
+        <ul>
+          <li><b>Análisis:</b> plan, instrucciones, estructura y notas de Codex.</li>
+          <li><b>Generación:</b> archivos y contenido de Cline, además de error estructurado.</li>
+          <li><b>Validación:</b> score 0–100, criterios, feedback y hallazgos causales.</li>
+          <li><b>Decisión:</b> action, risk_level, improvement_plan y best_score.</li>
+          <li><b>Configuración y salida:</b> agentes, flujo, iteraciones y resultado final.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Control operativo y autooptimización",
+    "DevEngine limita la escritura, conserva evidencia, aplica política de iteraciones y aprende de cada corrida mediante memoria y calibración.",
+    "Resultado de etapa|Guardrails y límites|QA score y feedback|Manager policy|Memoria y autooptimización",
+    "Mantener el proceso seguro, reproducible y cada vez más preciso entre corridas.",
+    "Control activo · autooptimización implementada",
+  )}>
+    <header>
+      <div>
+        <h3>Control operativo y autooptimización activa</h3>
+        <p>La seguridad operativa se concentra en límites de escritura, validaciones duras, política de iteración y aprendizaje entre corridas.</p>
+      </div>
+    </header>
+    <div class="agentic-controls focus-group">
+      ${project.multiagentControls.map((item) => `
+        <article class="agentic-control focusable-block"
+          ${helpAttrs(
+            item.title,
+            item.detail,
+            "Señal|Regla activa|Límite o política|Evidencia|Resultado",
+            `${item.title}: ${item.detail}`,
+            item.state,
+          )}>
+          <span>${escapeHtml(item.state)}</span>
+          <h4>${escapeHtml(item.title)}</h4>
+          <p>${escapeHtml(item.detail)}</p>
+        </article>`).join("")}
+    </div>
+    <div class="agentic-data-policy">
+      <span><b>ProjectMemory</b> memoria y snippets</span>
+      <i>→</i>
+      <span><b>MetricsTracker</b> latencia, tokens y costo</span>
+      <i>→</i>
+      <span class="is-approval"><b>Adaptive</b> umbrales, score y redo</span>
+      <i>→</i>
+      <span><b>Evolution</b> prompts, templates y routing</span>
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Estado verificado y brechas",
+    "La verificación separa capacidades implementadas de brechas concretas para no inflar el avance del proyecto.",
+    "Código y pipeline|Pruebas ejecutadas|Resultado 111/112|Brechas identificadas|Siguiente cierre",
+    "Reconocer un motor avanzado sin ocultar la prueba documental fallida ni la reparación pendiente del entorno virtual.",
+    "111/112 pruebas · brecha documental y de entorno",
+  )}>
+    <header>
+      <div>
+        <h3>Estado verificado: fortalezas y brechas concretas</h3>
+        <p>La verificación se basó en documentación, código, configuración y ejecución real de la suite de DevEngine.</p>
+      </div>
+    </header>
+    <div class="agentic-status-board">
+      <div class="agentic-status-column is-implemented focus-group">
+        <h4>Implementado y verificado</h4>
+        ${project.multiagentImplemented.map((item) => `
+          <article class="agentic-status-item focusable-block"
+            ${helpAttrs(
+              "Avance verificado",
+              item,
+              "Código|Flujo|Prueba o ejecución|Evidencia|Estado",
+              item,
+              "Implementado en DevEngine",
+            )}>
+            <span>✓</span><p>${escapeHtml(item)}</p>
+          </article>`).join("")}
+      </div>
+      <div class="agentic-status-column is-pending focus-group">
+        <h4>Brechas identificadas</h4>
+        ${project.multiagentPending.map((item) => `
+          <article class="agentic-status-item focusable-block"
+            ${helpAttrs(
+              "Brecha pendiente",
+              item,
+              "Hallazgo|Impacto|Corrección|Prueba de cierre|Estado",
+              item,
+              "Pendiente de cierre",
+            )}>
+            <span>!</span><p>${escapeHtml(item)}</p>
+          </article>`).join("")}
+      </div>
+    </div>
+  </section>`;
+
 const extraSection =
   activeKey === "server-ia"
     ? renderServerIADetail()
     : activeKey === "security-ia"
       ? renderSecurityIADetail()
+      : activeKey === "programacion-multiagente"
+        ? renderMultiagentFramework()
       : activeKey === "gestion-credito"
     ? renderCreditEmails()
     : activeKey === "eventos-syspro"

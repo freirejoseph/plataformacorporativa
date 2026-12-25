@@ -1623,6 +1623,450 @@ a {
   line-height: 1.45;
 }
 
+.devengine-visual {
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 94% 4%, rgba(44, 127, 227, 0.1), transparent 18rem),
+    #ffffff;
+}
+
+.devengine-artifact {
+  margin: 0;
+}
+
+.devengine-artifact > a {
+  display: block;
+  overflow: hidden;
+  border: 1px solid #183b60;
+  border-radius: 14px;
+  background: #041426;
+  box-shadow: 0 18px 42px rgba(5, 29, 56, 0.24);
+}
+
+.devengine-artifact img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.devengine-artifact figcaption {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.devengine-artifact figcaption span {
+  padding: 10px 11px;
+  border: 1px solid #d5e2ee;
+  border-radius: 9px;
+  background: #f8fbff;
+  color: #5b6f86;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.devengine-artifact figcaption b {
+  color: #1765ad;
+}
+
+.agentic-components {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.agentic-component {
+  padding: 13px;
+  border: 1px solid #d7e3ef;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff, #f6faff);
+}
+
+.agentic-component-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.agentic-component-head span {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #1769bd;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.agentic-component-head b {
+  color: #1765ad;
+  font-size: 10px;
+}
+
+.agentic-component h4,
+.agentic-role h4,
+.agentic-provider h4,
+.agentic-control h4 {
+  margin: 10px 0 5px;
+  color: #123a61;
+  font-size: 13px;
+}
+
+.agentic-component p,
+.agentic-role p,
+.agentic-provider p,
+.agentic-gate p,
+.agentic-control p,
+.agentic-status-item p {
+  margin: 0;
+  color: #607188;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.agentic-track {
+  height: 6px;
+  margin-top: 11px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e3edf6;
+}
+
+.agentic-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #176dc3, #31c9d7);
+}
+
+.agentic-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.agentic-role {
+  position: relative;
+  padding: 13px 13px 13px 45px;
+  border: 1px solid #d7e3ef;
+  border-radius: 12px;
+  background: #fbfdff;
+}
+
+.agentic-role-index {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #e3f1ff;
+  color: #1765ad;
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.agentic-role h4 {
+  margin-top: 0;
+}
+
+.agentic-role > strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #1a70bd;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.agentic-stateflow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 8px;
+}
+
+.agentic-state {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid #cbdcee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.agentic-state b {
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf5fc;
+  color: #236aa8;
+  font-size: 8px;
+}
+
+.agentic-state span {
+  color: #1a4168;
+  font-size: 9px;
+  font-weight: 850;
+  line-height: 1.2;
+}
+
+.agentic-state.is-start,
+.agentic-state.is-done {
+  border-color: #9bdcc3;
+  background: #f1fbf6;
+}
+
+.agentic-state.is-gate {
+  border-color: #e8b45a;
+  background: #fff8e8;
+}
+
+.agentic-gates {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.agentic-gate {
+  padding: 11px;
+  border: 1px solid #d8e4ef;
+  border-radius: 10px;
+  background: #f8fbff;
+}
+
+.agentic-gate strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #143c64;
+  font-size: 10px;
+}
+
+.agentic-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.agentic-provider {
+  padding: 14px;
+  border: 1px solid #d4e1ed;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 95% 5%, rgba(36, 121, 216, 0.1), transparent 10rem),
+    #fbfdff;
+}
+
+.agentic-provider > span {
+  color: #1e70be;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.agentic-provider h4 {
+  margin-top: 6px;
+  font-size: 15px;
+}
+
+.agentic-provider > b {
+  display: block;
+  margin: 3px 0 8px;
+  color: #168569;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.agentic-contract {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.agentic-message {
+  padding: 14px;
+  border: 1px solid #234b72;
+  border-radius: 12px;
+  background: #071b33;
+  color: #dcecff;
+}
+
+.agentic-message > span {
+  display: block;
+  margin-bottom: 10px;
+  color: #8ee5c1;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.agentic-message pre {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.agentic-message code {
+  color: #cce7ff;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.agentic-message.is-note {
+  border-color: #d6e2ee;
+  background: #f8fbff;
+  color: #415a75;
+}
+
+.agentic-message.is-note > span {
+  color: #1e70be;
+}
+
+.agentic-message ul {
+  margin: 0;
+  padding-left: 18px;
+  color: #52667e;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.agentic-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.agentic-control {
+  padding: 13px;
+  border: 1px solid #e2d0ad;
+  border-radius: 12px;
+  background: #fffaf0;
+}
+
+.agentic-control > span {
+  display: inline-flex;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: #ffedc9;
+  color: #8b5400;
+  font-size: 8px;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
+.agentic-control h4 {
+  margin-top: 9px;
+}
+
+.agentic-data-policy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #d5e2ee;
+  border-radius: 11px;
+  background: #f7fafe;
+}
+
+.agentic-data-policy span {
+  padding: 7px 10px;
+  border: 1px solid #b9dcc9;
+  border-radius: 8px;
+  background: #f2fbf6;
+  color: #1b6043;
+  font-size: 9px;
+}
+
+.agentic-data-policy span.is-approval {
+  border-color: #e7bd70;
+  background: #fff6e3;
+  color: #7b4d06;
+}
+
+.agentic-data-policy span.is-blocked {
+  border-color: #e9a5a5;
+  background: #fff0f0;
+  color: #982525;
+}
+
+.agentic-data-policy i {
+  color: #7690a9;
+  font-style: normal;
+}
+
+.agentic-status-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.agentic-status-column {
+  padding: 15px;
+  border: 1px solid #d5e2ee;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.agentic-status-column.is-implemented {
+  border-color: #a9dcc5;
+  background: #f3fbf7;
+}
+
+.agentic-status-column.is-pending {
+  border-color: #e7c782;
+  background: #fff9ed;
+}
+
+.agentic-status-column > h4 {
+  margin: 0 0 10px;
+  color: #143b61;
+  font-size: 13px;
+}
+
+.agentic-status-item {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 9px 0;
+  border-top: 1px solid rgba(43, 95, 136, 0.12);
+}
+
+.agentic-status-item > span {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #d8f3e6;
+  color: #0a7a4d;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.is-pending .agentic-status-item > span {
+  background: #ffebc5;
+  color: #9a5900;
+}
+
+.agentic-status-item p {
+  padding-top: 2px;
+  color: #4f647b;
+}
+
 .deliverable-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1676,8 +2120,19 @@ a {
 
   .model-grid,
   .evidence-board,
-  .profile-ladder {
+  .profile-ladder,
+  .agentic-components,
+  .agentic-roles,
+  .agentic-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .agentic-gates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .agentic-contract {
+    grid-template-columns: 1fr;
   }
 
   .agent-pipeline {
@@ -1725,6 +2180,10 @@ a {
     grid-template-columns: 1fr;
   }
 
+  .devengine-artifact figcaption {
+    grid-template-columns: 1fr;
+  }
+
   .phase-grid,
   .mail-board,
   .production-loop,
@@ -1736,6 +2195,13 @@ a {
   .evidence-board,
   .profile-ladder,
   .pilot-board,
+  .agentic-components,
+  .agentic-roles,
+  .agentic-gates,
+  .agentic-provider-grid,
+  .agentic-contract,
+  .agentic-controls,
+  .agentic-status-board,
   .deliverable-grid {
     grid-template-columns: 1fr;
   }

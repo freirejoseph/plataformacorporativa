@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-25
 **Referencia:** Inteligencia Comercial (`COMERCIALIA`)
-**Alcance:** 12 claquetas funcionales y 10 fichas de iniciativas en desarrollo
+**Alcance:** 12 claquetas funcionales y 11 fichas de iniciativas en desarrollo
 
 ## Tokens visuales de referencia
 
@@ -64,7 +64,7 @@ Respaldo remoto:
 
 ### Fichas en desarrollo
 
-- Las 10 iniciativas usan riel de 148 px, barra superior de 98 px y los mismos
+- Las 11 iniciativas usan riel de 148 px, barra superior de 98 px y los mismos
   tokens visuales de Inteligencia Comercial.
 - La cabecera muestra estado «En desarrollo», título, descripción, alcance de
   evaluación, responsable de portafolio y retorno al Portal Corporativo.
@@ -74,10 +74,10 @@ Respaldo remoto:
 
 ## Verificación
 
-- 22 de 22 experiencias verificadas: 12 portales operativos y 10 fichas en desarrollo.
+- 23 de 23 experiencias verificadas: 12 portales operativos y 11 fichas en desarrollo.
 - 12 de 12 claquetas abiertas mediante `/portal/abrir/{codigo}` con SSO.
-- 10 de 10 fichas abiertas mediante `roadmap.html?proyecto=...`.
-- 22 de 22 con riel de 148 px y los tokens visuales de la franja superior correctos.
+- 11 de 11 fichas abiertas mediante `roadmap.html?proyecto=...`.
+- 23 de 23 con riel de 148 px y los tokens visuales de la franja superior correctos.
 - Sin errores HTTP, de consola o de JavaScript durante la auditoría.
 - «Cerrar portal» de Tutorials devolvió correctamente al Portal Corporativo.
 - Cotizador validado en Panel, Usuarios, Ayuda y Jerarquía, incluida la tecla F2.
