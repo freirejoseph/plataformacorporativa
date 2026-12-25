@@ -38,6 +38,7 @@ class PlatformSettings:
     security_authorize_path: str = "/api/security/authorize"
     security_service_identity: str = ""
     security_service_token: str = field(default="", repr=False)
+    portal_sso_shared_secret: str = field(default="", repr=False)
     security_timeout_seconds: float = 3.0
     smtp_host: str = ""
     smtp_port: int = 25
@@ -109,6 +110,7 @@ def load_settings(root_dir: Path | None = None) -> PlatformSettings:
         ),
         security_service_identity=str(values.get("PORTAL_SECURITY_SERVICE_IDENTITY", "")),
         security_service_token=str(values.get("PORTAL_SECURITY_SERVICE_TOKEN", "")),
+        portal_sso_shared_secret=str(values.get("PORTAL_SSO_SHARED_SECRET", "")).strip(),
         security_timeout_seconds=float(values.get("PORTAL_SECURITY_TIMEOUT_SECONDS", 3)),
         smtp_host=str(values.get("SMTP_HOST", "")).strip(),
         smtp_port=int(str(values.get("SMTP_PORT", "25")).strip() or "25"),

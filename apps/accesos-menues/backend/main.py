@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
+import json
 import re
 import secrets
 import sqlite3
@@ -77,6 +79,7 @@ MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 LOGIN_MAX_FAILURES = 5
 LAUNCH_TICKET_TTL_SECONDS = 60
+PORTAL_SSO_TOKEN_TTL_SECONDS = 45
 LOGIN_FAILURES: dict[str, tuple[int, datetime]] = {}
 LOGIN_FAILURES_LOCK = Lock()
 ACCESS_CACHE_LOCK = Lock()
@@ -1376,6 +1379,52 @@ def issue_launch_ticket(
         ),
     )
     return raw_ticket
+
+
+def issue_portal_sso_token(context: dict[str, Any], portal_codigo: str) -> str:
+    """Emite una identidad firmada y efímera para módulos que no comparten red."""
+    secret = SETTINGS.portal_sso_shared_secret.strip()
+    if not secret:
+        return ""
+    usuario = context.get("usuario") or {}
+    roles = context.get("roles") or []
+    role_codes = {
+        str(role.get("codigo") or "").upper()
+        for role in roles
+        if isinstance(role, dict)
+    }
+    issued_at = datetime.now(timezone.utc).replace(microsecond=0)
+    payload = {
+        "portal": portal_codigo.strip().upper(),
+        "sub": str(usuario.get("usuario_login") or "").strip(),
+        "email": str(usuario.get("correo") or "").strip().lower(),
+        "name": str(usuario.get("nombre") or "").strip(),
+        "admin": bool(role_codes & {"SUPER_ADMIN", "ADMIN"}),
+        "iat": int(issued_at.timestamp()),
+        "exp": int(
+            (
+                issued_at + timedelta(seconds=PORTAL_SSO_TOKEN_TTL_SECONDS)
+            ).timestamp()
+        ),
+        "nonce": secrets.token_urlsafe(18),
+    }
+    encoded = (
+        base64.urlsafe_b64encode(
+            json.dumps(
+                payload,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+        )
+        .rstrip(b"=")
+        .decode("ascii")
+    )
+    signature = hmac.new(
+        secret.encode("utf-8"),
+        encoded.encode("ascii"),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"{encoded}.{signature}"
 
 
 def module_access_context(
@@ -4517,6 +4566,10 @@ def validate_launch_ticket(payload: LaunchTicketPayload) -> dict[str, Any]:
     )
     context["validated_at"] = consumed_at
     context["credential_mode"] = "one_time_launch_ticket"
+    if portal_codigo == "DOCUMENTOS_ELECTRONICOS":
+        sso_token = issue_portal_sso_token(context, portal_codigo)
+        if sso_token:
+            context["portal_sso_token"] = sso_token
     return context
 
 
