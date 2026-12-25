@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-label="SecurityIA">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102d55"/><stop offset="1" stop-color="#07162a"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#41c5ff"/><stop offset="1" stop-color="#1763c1"/></linearGradient>
+  </defs>
+  <rect width="640" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="570" cy="64" r="58" fill="#31c7ff" opacity=".11"/>
+  <path d="M320 40l112 48v88c0 60-42 99-112 124-70-25-112-64-112-124v-88z" fill="url(#shield)" stroke="#bde9ff" stroke-width="5"/>
+  <rect x="276" y="154" width="88" height="68" rx="10" fill="#f5fbff"/>
+  <path d="M292 154v-18c0-17 12-30 28-30s28 13 28 30v18" fill="none" stroke="#d9f2ff" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="320" cy="184" r="9" fill="#1763c1"/><rect x="316" y="188" width="8" height="20" rx="4" fill="#1763c1"/>
+  <circle cx="154" cy="126" r="28" fill="#1a72b8" stroke="#76d4ff" stroke-width="4"/>
+  <circle cx="486" cy="126" r="28" fill="#178f82" stroke="#6ee7d1" stroke-width="4"/>
+  <path d="M180 126h44M416 126h42" stroke="#6fc8f5" stroke-width="5" stroke-dasharray="8 7"/>
+</svg>

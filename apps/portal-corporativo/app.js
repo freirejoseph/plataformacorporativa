@@ -17,7 +17,7 @@ const FUNCTIONAL_MODULES = [
   },
   {
     code: "TUTORIALS",
-    title: "SysproElearning",
+    title: "SysproElearning · Tutorials",
     description: "Base de conocimiento, guías, manuales y búsqueda inteligente de SYSPRO.",
     image: "assets/modules/documentos.svg",
   },
@@ -76,6 +76,147 @@ const FUNCTIONAL_MODULES = [
     image: "assets/modules/costos.svg",
   },
 ];
+
+const ROADMAP_MODULES = [
+  {
+    code: "server-ia",
+    title: "ServerIA",
+    description: "Gateway local, modelos, agentes y servicios de inteligencia artificial.",
+    image: "assets/modules/server-ia.svg",
+    progress: 61,
+  },
+  {
+    code: "security-ia",
+    title: "SecurityIA",
+    description: "Auditoría de solo lectura sobre Entra ID, Graph y Exchange Online.",
+    image: "assets/modules/security-ia.svg",
+    progress: 56,
+  },
+  {
+    code: "migracion-db",
+    title: "Migración de Base de Datos",
+    description: "Dependencias, cutover, pruebas, rollback y seguimiento de migración.",
+    image: "assets/modules/respaldos.svg",
+    progress: 61,
+  },
+  {
+    code: "mensajes-sri",
+    title: "Mensajes SRI",
+    description: "Documentos electrónicos, estados SRI, reprocesos y notificaciones.",
+    image: "assets/modules/documentos.svg",
+    progress: 74,
+  },
+  {
+    code: "gestion-credito",
+    title: "Gestión de Créditos",
+    description: "Cartera, vencimientos, cobranza, estados de cuenta y correos.",
+    image: "assets/modules/finanzas.svg",
+    progress: 58,
+  },
+  {
+    code: "eventos-syspro",
+    title: "Eventos SYSPRO",
+    description: "Jobs, triggers, reportes y alertas automáticas de crédito y producción.",
+    image: "assets/modules/produccion.svg",
+    progress: 75,
+  },
+];
+
+const MODULE_HELP = {
+  COMERCIALIA: {
+    body: "Analiza venta, presupuesto, margen, clientes y agrupaciones comerciales usando el DW autorizado.",
+    flow: "Portal Corporativo|Validar SSO|Inteligencia Comercial|DW comercial|KPIs y detalle dinámico",
+    result: "Decidir precio, volumen, margen y seguimiento comercial.",
+  },
+  COTIZADOR: {
+    body: "Estima el costo industrial de un producto, explota el BOM y calcula escenarios de cotización.",
+    flow: "Portal Corporativo|Validar SSO|Cotizador con IA|SYSPRO BOM y tarifas|Costo, margen y revisión",
+    result: "Cotizar con costo trazable y escenarios revisables.",
+  },
+  TUTORIALS: {
+    body: "Publica la biblioteca documental de SYSPRO y permite consultar manuales y guías con búsqueda asistida.",
+    flow: "Portal Corporativo|Validar SSO|SysproElearning|Índice documental|Guías y respuestas asistidas",
+    result: "Capacitar usuarios y resolver dudas con documentación oficial.",
+  },
+  RESPALDOS_SYSPRO: {
+    body: "Monitorea respaldos, restauraciones, cronogramas, salud y bitácoras de las bases SYSPRO.",
+    flow: "Portal Corporativo|Validar SSO|Respaldos|Agente SQL Server|Estado, alertas e historial",
+    result: "Detectar fallas de respaldo y controlar recuperación.",
+  },
+  RRHH_ASISTENTE_IA: {
+    body: "Abre el asistente inteligente de RRHH para consultar y analizar los datos del portal humano.",
+    flow: "Portal Corporativo|Validar SSO|RRHH Simulación|Asistente IA|Consulta y respuesta contextual",
+    result: "Consultar nómina, personal y escenarios en lenguaje natural.",
+  },
+  COMPRAS: {
+    body: "Gestiona proveedores, órdenes y control operativo de compras.",
+    flow: "Portal Corporativo|Validar SSO|Compras|Proveedores y órdenes|Seguimiento operativo",
+    result: "Controlar abastecimiento y estado de órdenes.",
+  },
+  RRHH_SIMULACION: {
+    body: "Simula nómina, presupuesto, personal y escenarios laborales.",
+    flow: "Portal Corporativo|Validar SSO|RRHH Simulación|Datos de personal y nómina|KPIs y simulaciones",
+    result: "Evaluar costo laboral y escenarios de personal.",
+  },
+  BG_PYG: {
+    body: "Consolida balance, resultados, flujo y desempeño financiero.",
+    flow: "Portal Corporativo|Validar SSO|Finanzas|Mayores y estados|KPIs y análisis",
+    result: "Explicar resultado, liquidez y desviaciones financieras.",
+  },
+  SYSPROMOM: {
+    body: "Publica programación, carga, BackOrder y seguimiento de manufactura.",
+    flow: "Portal Corporativo|Validar SSO|Manufactura|SYSPRO MOM|Programación y carga",
+    result: "Priorizar producción y detectar restricciones.",
+  },
+  MARCACION_7TIME: {
+    body: "Controla asistencia, horarios, marcaciones y comparación de jornadas.",
+    flow: "Portal Corporativo|Validar SSO|Marcación 7 Time|Relojes y programación|Asistencia y novedades",
+    result: "Auditar jornadas y gestionar asistencia.",
+  },
+  DOCUMENTOS_ELECTRONICOS: {
+    body: "Monitorea documentos electrónicos, estados SRI, correos y reprocesos.",
+    flow: "Portal Corporativo|Validar SSO|Documentos Electrónicos|DW y consulta SRI|Estado y alertas",
+    result: "Asegurar autorización y entrega de comprobantes.",
+  },
+  SIMULADOR_COSTOS: {
+    body: "Analiza Cost Driver REAL, tasas, WIP y escenarios de absorción industrial.",
+    flow: "Portal Corporativo|Validar SSO|Cost Driver|WIP, horas y tasas|Costo y escenarios",
+    result: "Entender costo real, absorción y variaciones.",
+  },
+};
+
+const ROADMAP_HELP = {
+  "server-ia": {
+    body: "Construye la plataforma local de IA: gateway, modelos, aliases, agentes y servicios para los demás portales.",
+    flow: "Clientes LAN|Gateway local|Ollama y modelos|Herramientas y datos|Servicios IA corporativos",
+    result: "Centralizar IA local con seguridad, trazabilidad y costo controlado.",
+  },
+  "security-ia": {
+    body: "Audita Entra ID, Microsoft Graph y Exchange Online en modo solo lectura y convierte la evidencia en hallazgos.",
+    flow: "Entra y Graph|Recolección GET|Evidencia normalizada|Reglas de seguridad|Hallazgos y PostgreSQL",
+    result: "Medir cumplimiento y riesgos sin modificar los sistemas auditados.",
+  },
+  "migracion-db": {
+    body: "Modela dependencias, validaciones, cutover, rollback y compuertas de la migración de bases de datos.",
+    flow: "Inventario AS-IS|Dependencias|Validación y pruebas|Cutover controlado|Postcheck y evidencia",
+    result: "Ejecutar migraciones con riesgo controlado y seguimiento auditable.",
+  },
+  "mensajes-sri": {
+    body: "Integra documentos electrónicos, estados SRI, reprocesos, alertas y notificaciones en un seguimiento operativo.",
+    flow: "Odoo y SRI|DW de documentos|Portal y monitoreo|Alertas y correo|Reproceso y auditoría",
+    result: "Detectar documentos pendientes o rechazados y coordinar su corrección.",
+  },
+  "gestion-credito": {
+    body: "Modela cartera, aging, vencimientos, cobranza, estados de cuenta y comunicaciones al cliente.",
+    flow: "SYSPRO CxC|Clasificación de cartera|Gestor de cobranza|Estado de cuenta y correo|Seguimiento y recuperación",
+    result: "Priorizar cobranza, reducir mora y automatizar comunicaciones.",
+  },
+  "eventos-syspro": {
+    body: "Opera triggers, jobs y reportes automáticos de crédito, cobranza, márgenes, costos y nuevos productos.",
+    flow: "SQL Agent|Procedimiento SQL|PowerShell y PDF|Database Mail|Bitácora y portal de seguimiento",
+    result: "Convertir eventos del ERP en alertas oportunas y evidencia operativa.",
+  },
+};
 
 const modulesGrid = document.getElementById("portalModules");
 const nav = document.getElementById("portalNav");
@@ -170,15 +311,27 @@ function renderAuthorizedModules(context) {
       portal: authorized.get(module.code),
     }))
     .filter((module) => module.portal);
+  modulesGrid.classList.add("focus-group");
 
-  setText("moduleCount", `${modules.length} modulo${modules.length === 1 ? "" : "s"}`);
-  if (!modules.length) {
-    modulesGrid.innerHTML = `
-      <div class="module-empty">No tienes dashboards funcionales autorizados.</div>
-    `;
-  } else {
-    modulesGrid.innerHTML = modules.map((module) => `
-      <a class="module-dashboard-card" href="/portal/abrir/${encodeURIComponent(module.code)}" data-portal-code="${escapeHtml(module.code)}">
+  setText(
+    "moduleCount",
+    `${modules.length} activos · ${ROADMAP_MODULES.length} en construcción`,
+  );
+  const activeCards = modules.length
+    ? modules.map((module) => {
+      const help = MODULE_HELP[module.code] || {
+        body: module.description,
+        flow: `Portal Corporativo|Validar SSO|${module.title}|Portal publicado`,
+        result: "Acceder al módulo con continuidad visual y de sesión.",
+      };
+      return `
+      <a class="module-dashboard-card focusable-block" href="/portal/abrir/${encodeURIComponent(module.code)}"
+         data-portal-code="${escapeHtml(module.code)}"
+         data-help-title="${escapeHtml(module.title)}"
+         data-help-body="${escapeHtml(help.body)}"
+         data-help-flow="${escapeHtml(help.flow)}"
+         data-help-result="${escapeHtml(help.result)}"
+         data-help-status="Portal publicado y operativo">
         <img class="module-card-image" src="${escapeHtml(module.image)}" alt="${escapeHtml(module.title)}">
         <div class="module-card-copy">
           <strong>${escapeHtml(module.title)}</strong>
@@ -186,8 +339,43 @@ function renderAuthorizedModules(context) {
           <div class="module-card-meta"><span>Ir al portal</span><span>→</span></div>
         </div>
       </a>
-    `).join("");
-  }
+    `;
+    }).join("")
+    : `<div class="module-empty">No tienes dashboards funcionales autorizados.</div>`;
+  const roadmapCards = ROADMAP_MODULES.map((module) => {
+    const help = ROADMAP_HELP[module.code];
+    return `
+    <a class="module-dashboard-card is-roadmap focusable-block" href="roadmap.html?proyecto=${encodeURIComponent(module.code)}"
+       data-roadmap-code="${escapeHtml(module.code)}"
+       data-help-title="${escapeHtml(module.title)}"
+       data-help-body="${escapeHtml(help.body)}"
+       data-help-flow="${escapeHtml(help.flow)}"
+       data-help-result="${escapeHtml(help.result)}"
+       data-help-status="${module.progress}% de avance">
+      <div class="module-card-image-wrap">
+        <img class="module-card-image" src="${escapeHtml(module.image)}" alt="${escapeHtml(module.title)}">
+        <span class="module-roadmap-badge">${module.progress}% avance</span>
+      </div>
+      <div class="module-card-copy">
+        <strong>${escapeHtml(module.title)}</strong>
+        <span>${escapeHtml(module.description)}</span>
+        <div class="module-card-progress" aria-label="${module.progress}% de avance">
+          <i style="width:${module.progress}%"></i>
+        </div>
+        <div class="module-card-meta"><span>Ver ruta de construcción</span><span>→</span></div>
+      </div>
+    </a>
+  `;
+  }).join("");
+  modulesGrid.innerHTML = `${activeCards}
+    <div class="module-roadmap-divider">
+      <div>
+        <span>PORTAFOLIO EN CONSTRUCCIÓN</span>
+        <strong>Modelados y en avance · abrir para ver alcance, arquitectura y porcentaje</strong>
+      </div>
+      <b>${ROADMAP_MODULES.length} iniciativas</b>
+    </div>
+    ${roadmapCards}`;
 
   nav.innerHTML = [
     '<a class="active" href="/portal-corporativo/">Inicio</a>',
@@ -195,6 +383,7 @@ function renderAuthorizedModules(context) {
       (module) =>
         `<a href="/portal/abrir/${encodeURIComponent(module.code)}" data-portal-code="${escapeHtml(module.code)}" title="${escapeHtml(module.title)}">${escapeHtml(module.title)}</a>`,
     ),
+    '<a href="roadmap.html" title="Iniciativas en construcción">Portafolio en construcción</a>',
   ].join("");
 
   if (authorized.has("ACCESOS") && adminButton) {

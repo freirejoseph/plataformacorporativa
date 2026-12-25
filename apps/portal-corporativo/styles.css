@@ -631,3 +631,97 @@ a {
     flex: 1 1 0;
   }
 }
+
+.module-dashboard-card.is-roadmap {
+  position: relative;
+  border-color: rgba(246, 164, 45, 0.5);
+  background:
+    linear-gradient(180deg, rgba(14, 38, 65, 0.93), rgba(7, 24, 43, 0.96)),
+    #07182b;
+}
+
+.module-dashboard-card.is-roadmap:hover {
+  border-color: #f6a42d;
+  box-shadow:
+    0 18px 38px rgba(0, 18, 40, 0.46),
+    0 0 0 1px rgba(246, 164, 45, 0.22);
+}
+
+.module-card-image-wrap {
+  position: relative;
+}
+
+.module-roadmap-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 208, 107, 0.65);
+  border-radius: 999px;
+  background: rgba(36, 26, 8, 0.9);
+  color: #ffd06b;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.module-card-progress {
+  height: 6px;
+  margin: 10px 0 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.module-card-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f6a42d, #ffd06b);
+}
+
+.module-roadmap-divider {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 6px;
+  padding: 14px 18px;
+  border: 1px solid rgba(246, 164, 45, 0.3);
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, rgba(64, 40, 8, 0.62), rgba(7, 24, 43, 0.72)),
+    #081a2d;
+  color: #dbeafe;
+}
+
+.module-roadmap-divider span,
+.module-roadmap-divider strong {
+  display: block;
+}
+
+.module-roadmap-divider span {
+  color: #ffd06b;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+}
+
+.module-roadmap-divider strong {
+  margin-top: 3px;
+  color: #c7d8ec;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.module-roadmap-divider b {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(246, 164, 45, 0.16);
+  color: #ffd06b;
+  font-size: 9px;
+}
