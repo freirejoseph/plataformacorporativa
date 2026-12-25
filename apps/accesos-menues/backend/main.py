@@ -127,6 +127,7 @@ PORTAL_DISPLAY_LABELS = {
     "COMERCIALIA": "Inteligencia Comercial",
     "COMPRAS": "Compras",
     "RRHH_SIMULACION": "RRHH",
+    "RRHH_ASISTENTE_IA": "Asistente RRHH -IA",
     "BG_PYG": "Finanzas",
     "SYSPROMOM": "Manufactura",
     "COTIZADOR": "Cotizador IA",
@@ -140,11 +141,15 @@ PORTAL_DISPLAY_LABELS = {
 }
 PORTAL_DISPLAY_ORDER = [
     "COMERCIALIA",
+    "COTIZADOR",
     "COMPRAS",
     "RRHH_SIMULACION",
+    "RRHH_ASISTENTE_IA",
     "BG_PYG",
     "SYSPROMOM",
     "MARCACION_7TIME",
+    "TUTORIALS",
+    "RESPALDOS_SYSPRO",
     "DOCUMENTOS_ELECTRONICOS",
     "SIMULADOR_COSTOS",
     "ACCESOS",

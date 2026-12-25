@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-label="Cotizador con IA">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#102f55"/>
+      <stop offset="1" stop-color="#07192f"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset="1" stop-color="#cfe8ff"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#15d8d0"/>
+      <stop offset="1" stop-color="#2e9cff"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="82" cy="62" r="46" fill="#1fa8e8" opacity=".16"/>
+  <circle cx="566" cy="266" r="72" fill="#22d3c5" opacity=".12"/>
+  <path d="M178 52h238l58 58v158H178z" fill="url(#sheet)"/>
+  <path d="M416 52v58h58z" fill="#8bc8f5"/>
+  <path d="M416 52l58 58h-58z" fill="#5faee8"/>
+  <rect x="218" y="124" width="166" height="14" rx="7" fill="#0d4f91"/>
+  <rect x="218" y="158" width="118" height="10" rx="5" fill="#5b8db9"/>
+  <rect x="218" y="190" width="172" height="10" rx="5" fill="#8ba9c4"/>
+  <rect x="218" y="222" width="132" height="10" rx="5" fill="#8ba9c4"/>
+  <path d="M492 168l34 20-34 20-34-20z" fill="url(#accent)"/>
+  <text x="492" y="195" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="800" fill="#fff">$</text>
+  <rect x="448" y="224" width="88" height="34" rx="17" fill="#0b66a5" stroke="#5bd4ff" stroke-width="3"/>
+  <text x="492" y="246" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="800" fill="#fff">IA</text>
+  <rect x="132" y="226" width="126" height="42" rx="21" fill="#0d3d69" stroke="#2b8bd0" stroke-width="2"/>
+  <text x="195" y="253" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="800" fill="#a9ddff">COTIZAR</text>
+</svg>

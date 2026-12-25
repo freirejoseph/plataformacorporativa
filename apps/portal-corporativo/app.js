@@ -10,6 +10,30 @@ const FUNCTIONAL_MODULES = [
     image: "assets/modules/ventas.svg",
   },
   {
+    code: "COTIZADOR",
+    title: "Cotizador con IA",
+    description: "Estima costos, márgenes y escenarios de cotización industrial con soporte analítico.",
+    image: "assets/modules/cotizador.svg",
+  },
+  {
+    code: "TUTORIALS",
+    title: "SysproElearning",
+    description: "Base de conocimiento, guías, manuales y búsqueda inteligente de SYSPRO.",
+    image: "assets/modules/documentos.svg",
+  },
+  {
+    code: "RESPALDOS_SYSPRO",
+    title: "Respaldos y Restauraciones",
+    description: "Supervisa respaldos, restauraciones, agentes y bitácoras de SYSPRO.",
+    image: "assets/modules/respaldos.svg",
+  },
+  {
+    code: "RRHH_ASISTENTE_IA",
+    title: "Asistente RRHH -IA",
+    description: "Consulta y analiza información de RRHH mediante el asistente inteligente.",
+    image: "assets/modules/rrhh.svg",
+  },
+  {
     code: "COMPRAS",
     title: "Compras",
     description: "Proveedores, ordenes, aprobaciones y recepciones.",

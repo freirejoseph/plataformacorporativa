@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-label="Respaldos y restauraciones">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#11345c"/>
+      <stop offset="1" stop-color="#07182b"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#44b9ff"/>
+      <stop offset="1" stop-color="#1766c2"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="100" cy="72" r="54" fill="#1aa7ff" opacity=".14"/>
+  <circle cx="555" cy="255" r="70" fill="#2ed5b2" opacity=".12"/>
+  <ellipse cx="315" cy="78" rx="116" ry="38" fill="#c6eaff" stroke="#4cb7ff" stroke-width="5"/>
+  <path d="M199 78v92c0 21 52 38 116 38s116-17 116-38V78" fill="#7fcaff" stroke="#4cb7ff" stroke-width="5"/>
+  <ellipse cx="315" cy="170" rx="116" ry="38" fill="#2f91dc" stroke="#4cb7ff" stroke-width="5"/>
+  <path d="M199 170v64c0 21 52 38 116 38s116-17 116-38v-64" fill="#1766b5" stroke="#4cb7ff" stroke-width="5"/>
+  <path d="M510 112l45 22v50c0 39-20 65-45 80-25-15-45-41-45-80v-50z" fill="url(#shield)" stroke="#b8e7ff" stroke-width="4"/>
+  <path d="M490 185l14 14 29-32" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
