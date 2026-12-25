@@ -122,8 +122,8 @@ const ROADMAP_MODULES = [
   },
   {
     code: "transformacion-digital",
-    title: "Transformación Digital",
-    description: "Diagnóstico, procesos, datos, automatización e integración de la ruta digital corporativa.",
+    title: "Accesos Digitales",
+    description: "Programa de transformación digital: procesos, portales, IA, controles y hoja de ruta de 12 meses.",
     image: "assets/modules/transformacion-digital.svg",
     progress: 34,
   },
@@ -252,9 +252,9 @@ const ROADMAP_HELP = {
     result: "Convertir eventos del ERP en alertas oportunas y evidencia operativa.",
   },
   "transformacion-digital": {
-    body: "Ordena el diagnóstico, rediseño de procesos, gobierno de datos, automatización e integración de la ruta digital.",
-    flow: "Diagnóstico|Procesos y datos|Arquitectura e integración|Automatización|Adopción y medición",
-    result: "Priorizar iniciativas digitales con impacto medible y una hoja de ruta común.",
+    body: "Accesos Digitales conecta estrategia, procesos, datos, portales, IA, controles internos y auditoría en un plan transversal de doce meses.",
+    flow: "Antecedentes y estrategia|Procesos y datos|Portales e IA|Controles y auditoría|Plan anual por área",
+    result: "Convertir las capacidades digitales en procesos controlados que generan valor medible en todas las áreas.",
   },
   "pnc-calidad": {
     body: "Gestiona inspecciones, producto no conforme, disposición, acciones correctivas, evidencia y cierre en planta.",
