@@ -930,6 +930,22 @@ def test_portal_launch_ticket_is_single_use_and_scoped_to_module(
     assert replay.status_code == 401
 
 
+def test_portal_open_redirect_hands_control_to_authorized_module(
+    client: TestClient,
+) -> None:
+    admin_client(client)
+    response = client.get(
+        "/portal/abrir/COMPRAS",
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    location = response.headers["location"]
+    query = parse_qs(urlparse(location).query)
+    assert query["portal_ticket"]
+    assert query["return_to"] == ["/portal-corporativo/"]
+    assert "/apps/compras/frontend/index.html" in location
+
+
 def test_launch_ticket_is_revoked_when_portal_session_closes(
     client: TestClient,
 ) -> None:

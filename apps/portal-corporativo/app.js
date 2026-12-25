@@ -154,39 +154,30 @@ function renderAuthorizedModules(context) {
     `;
   } else {
     modulesGrid.innerHTML = modules.map((module) => `
-      <button class="module-dashboard-card" type="button" data-portal-code="${escapeHtml(module.code)}">
+      <a class="module-dashboard-card" href="/portal/abrir/${encodeURIComponent(module.code)}" data-portal-code="${escapeHtml(module.code)}">
         <img class="module-card-image" src="${escapeHtml(module.image)}" alt="${escapeHtml(module.title)}">
         <div class="module-card-copy">
           <strong>${escapeHtml(module.title)}</strong>
           <span>${escapeHtml(module.description)}</span>
           <div class="module-card-meta"><span>Ir al portal</span><span>→</span></div>
         </div>
-      </button>
+      </a>
     `).join("");
-    modulesGrid.querySelectorAll("[data-portal-code]").forEach((button) => {
-      const module = modules.find((item) => item.code === button.dataset.portalCode);
-      button.addEventListener("click", () => openPortal(module.portal));
-    });
   }
 
   nav.innerHTML = [
     '<a class="active" href="/portal-corporativo/">Inicio</a>',
     ...modules.map(
       (module) =>
-        `<a href="#" data-portal-code="${escapeHtml(module.code)}" title="${escapeHtml(module.title)}">${escapeHtml(module.title)}</a>`,
+        `<a href="/portal/abrir/${encodeURIComponent(module.code)}" data-portal-code="${escapeHtml(module.code)}" title="${escapeHtml(module.title)}">${escapeHtml(module.title)}</a>`,
     ),
   ].join("");
-  nav.querySelectorAll("[data-portal-code]").forEach((link) => {
-    const module = modules.find((item) => item.code === link.dataset.portalCode);
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      openPortal(module.portal);
-    });
-  });
 
   if (authorized.has("ACCESOS") && adminButton) {
     adminButton.hidden = false;
-    adminButton.addEventListener("click", () => openPortal(authorized.get("ACCESOS")));
+    adminButton.addEventListener("click", () => {
+      window.location.assign("/portal/abrir/ACCESOS");
+    });
   }
 }
 

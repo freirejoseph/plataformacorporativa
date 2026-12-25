@@ -4485,6 +4485,30 @@ def authorize_portal_open(
     }
 
 
+@app.get("/portal/abrir/{portal_codigo}", include_in_schema=False)
+def redirect_portal_open(
+    portal_codigo: str,
+    request: Request,
+    session: dict[str, Any] = Depends(session_from_request),
+) -> RedirectResponse:
+    """Entrega el control al subportal sin depender de JavaScript."""
+    decision = authorize_portal_open(
+        PortalAuthorizationPayload(
+            portal_codigo=portal_codigo,
+            accion="abrir",
+        ),
+        request,
+        session,
+    )
+    launch_url = str(decision.get("launch_url") or "").strip()
+    if not decision.get("allow") or not launch_url:
+        return RedirectResponse(
+            url="/portal-corporativo/?portal_error=acceso_denegado",
+            status_code=302,
+        )
+    return RedirectResponse(url=launch_url, status_code=302)
+
+
 @app.post("/api/portal/launch/validate")
 def validate_launch_ticket(payload: LaunchTicketPayload) -> dict[str, Any]:
     ticket_row = fetch_one(

@@ -273,6 +273,7 @@ a {
 }
 
 .module-dashboard-card {
+  display: block;
   overflow: hidden;
   padding: 0;
   border: 1px solid rgba(115, 185, 240, 0.36);
@@ -280,6 +281,7 @@ a {
   background: rgba(7, 25, 43, 0.86);
   color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   box-shadow: 0 16px 32px rgba(0, 5, 15, 0.32);
   backdrop-filter: blur(10px);
