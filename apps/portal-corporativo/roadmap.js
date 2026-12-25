@@ -1,79 +1,343 @@
 const ROADMAPS = {
   "server-ia": {
     title: "ServerIA",
-    kicker: "INFRAESTRUCTURA DE INTELIGENCIA ARTIFICIAL",
+    kicker: "GATEWAY MULTI-MODELO, AGENTES Y GOBIERNO DE IA",
     summary:
-      "Plataforma local para centralizar modelos, aliases, agentes, herramientas y servicios de IA corporativos sin exponer infraestructura sensible.",
-    progress: 61,
-    status: "Gateway operativo · servicios avanzados en construcción",
+      "Plataforma corporativa que centraliza modelos locales y externos detrás de aliases controlados, un gateway con cola y auditoría, cinco agentes especializados, herramientas aisladas y consultas DBA de solo lectura.",
+    progress: 78,
+    status: "Gateway, tres aliases y pipeline de cinco roles operativos · frontera híbrida en piloto",
     metrics: [
-      ["Gateway", "Operativo", "Contrato /api y /v1 con Ollama local"],
-      ["Aliases", "3 activos", "reasoner, embedding y local_coder"],
-      ["Pruebas", "Cubiertas", "Timeout, cola, streaming, tools y embeddings"],
-      ["Pendiente", "RAG + escritura", "Vectorial, migraciones y proveedor frontera"],
+      ["Gateway", "v0.2.0", "/api legacy y /v1 OpenAI-compatible con token, cola de 8 y timeout de 300 s"],
+      ["Aliases", "3 productivos", "reasoner, local_coder y embedding resuelven modelos locales"],
+      ["Agentes", "5 roles", "Analista, Arquitecto, Programador, DBA y QA independiente"],
+      ["Evidencia", "14/14 PASS", "Contrato /v1: token, tools, streaming, timeout, cancelación y JSON"],
     ],
     flow: [
-      ["Clientes LAN", "Consumen modelos mediante aliases controlados."],
-      ["Gateway local", "Autentica, limita concurrencia, encola y registra solicitudes."],
-      ["Ollama", "Ejecuta modelos locales publicados en el servidor."],
-      ["Herramientas y datos", "Acceso controlado a código, documentos y consultas autorizadas."],
-      ["Servicios IA", "Asistentes analíticos, documentales y agentes de negocio."],
+      ["Clientes y harness", "Portales LAN, Continue, DeepSeek Harness y agentes internos solicitan un alias."],
+      ["Gateway y contratos", "Valida token, alias, tamaño, concurrencia, cola, timeout y correlación."],
+      ["Router de modelos", "Dirige cada alias a Ollama local o al proveedor frontera autorizado."],
+      ["Modelos locales y externos", "GPT-OSS, Qwen, Nomic y DeepSeek V4 detrás de contratos estables."],
+      ["Agentes y ToolBroker", "Roles especializados con herramientas confinadas, scope, presupuesto y auditoría."],
+      ["Resultado y evidencia", "Respuesta estructurada, validadores, pruebas, hashes y bitácora JSONL."],
     ],
     phases: [
-      ["Infraestructura y storage", 92, "NVMe dedicado, volúmenes y capacidad operativa."],
-      ["Gateway y aliases", 84, "Contratos, seguridad, colas y modelos publicados."],
-      ["Roles y agentes", 72, "Analista, arquitecto, programador, QA y DBA en sandbox."],
-      ["Datos y consultas DBA", 64, "Odoo 8 y 19 en transacciones read-only."],
-      ["RAG y memoria", 34, "Indexación documental y recuperación contextual."],
-      ["Portal de administración", 22, "Observabilidad, catálogo y control de servicios."],
+      ["Gateway y contratos", 95, "Contrato legacy, /v1 con Bearer, límites, cola, timeout y logs JSON."],
+      ["Homologación y aliases", 91, "Tres modelos productivos, benchmark y rollback de GPT-OSS."],
+      ["ToolBroker y seguridad", 88, "Sandbox bubblewrap, scope de escritura, red bloqueada y auditoría."],
+      ["Pipeline de cinco agentes", 84, "Analista → Arquitecto → Programador → DBA → ejecución → QA."],
+      ["DBA Odoo read-only", 80, "Odoo 8 y 19 con guard SQL, transacción READ ONLY y rollback."],
+      ["Frontera híbrida DeepSeek", 64, "Proxy Anthropic-compatible, streaming, tools y dos modelos autorizados."],
+      ["RAG y memoria", 34, "103 documentos relevados; vector store y flujo final parciales."],
+      ["Portal de administración", 22, "Catálogo, salud, consumo, agentes, tokens y operación."],
     ],
     deliverables: [
-      ["Gateway corporativo", "Un único punto de acceso, límites y trazabilidad."],
-      ["Catálogo de modelos", "Aliases estables sin exponer nombres físicos."],
-      ["Agentes especializados", "Roles con herramientas aisladas y auditoría."],
-      ["Índice RAG", "Conocimiento interno consultable con permisos."],
-      ["Observabilidad", "Latencia, cola, errores, consumo y capacidad."],
-      ["Portal de control", "Estado de modelos, tokens, agentes y salud."],
+      ["Gateway multi-contrato", "Un único acceso con aliases, cola, límites y trazabilidad."],
+      ["Catálogo multi-modelo", "Modelos locales, candidatos evaluados y frontera externa bajo política."],
+      ["Pipeline de agentes", "Cinco roles con contratos JSON, validadores y reparación controlada."],
+      ["ToolBroker aislado", "Ejecución sin red, sin escape de rutas, con timeout, cuota y auditoría."],
+      ["DBA read-only", "Consultas Odoo 8/19 sin escritura y con aprobación humana para cambios."],
+      ["Memoria y RAG", "Indexación documental, citas, permisos y contexto presupuestado."],
+      ["Observabilidad", "Latencia, cola, errores, tokens, uso, capacidad y costo."],
+      ["Portal de gobierno IA", "Modelos, agentes, conectores, políticas, evidencias y aprobaciones."],
     ],
-    next: "Aprobar roles DBA dedicados, cerrar índice RAG y diseñar el portal de operación.",
+    serverLocalProductive: [
+      {
+        name: "GPT-OSS 20B",
+        provider: "OpenAI open-weight · Ollama",
+        model: "gpt-oss:20b",
+        alias: "reasoner",
+        state: "PRODUCTIVO",
+        role: "Analista · Arquitecto · QA",
+        detail: "20,9B MXFP4; contexto 131k; tools y thinking. Revisión nueva publicada y smoke test OK; rollback conservado.",
+      },
+      {
+        name: "Qwen3-Coder 30B",
+        provider: "Qwen · Ollama",
+        model: "qwen3-coder:30b",
+        alias: "local_coder",
+        state: "PRODUCTIVO",
+        role: "Programador · DBA",
+        detail: "21/21 tareas en homologación; multifile 100%; p95 72,2 s; RAM peak 19,1 GB; tools habilitados.",
+      },
+      {
+        name: "Nomic Embed Text",
+        provider: "Nomic · Ollama",
+        model: "nomic-embed-text:latest",
+        alias: "embedding",
+        state: "PRODUCTIVO",
+        role: "Embeddings · RAG",
+        detail: "137M parámetros; vector de 768 dimensiones; contexto 2k. Publica embeddings por el gateway.",
+      },
+    ],
+    serverLocalEvaluated: [
+      {
+        name: "Qwen3-Coder Harness 30B",
+        provider: "Qwen · Ollama",
+        model: "qwen3-coder-harness:30b",
+        state: "RESERVA HOMOLOGADA",
+        role: "Respaldo de local_coder",
+        detail: "21/21 y multifile 100%; p95 90,6 s; RAM peak 20,4 GB. Rinde menos que Qwen3-Coder directo.",
+      },
+      {
+        name: "Qwen3-Coder Next 80B",
+        provider: "Qwen · Ollama",
+        model: "qwen3-coder-next-harness:80b",
+        state: "NO-GO PRINCIPAL",
+        role: "Investigación coder",
+        detail: "Multiherramienta PASS, pero coding parcial/FAIL y 5,3 tok/s. Descartado como ejecutor por latencia y RAM.",
+      },
+      {
+        name: "Qwen3.8 27B Harness",
+        provider: "Qwen · Ollama",
+        model: "qwen3.8-harness:27b",
+        state: "NO-GO EN ROLES",
+        role: "Investigación business",
+        detail: "Business 9/10 y multiherramienta PASS; direct 4/6 y 4,5 tok/s. No cumple latencia ni coding de los roles.",
+      },
+      {
+        name: "GLM-4.7 Flash 30B",
+        provider: "Zhipu · Ollama",
+        model: "glm-4.7-flash-harness:30b",
+        state: "NO-GO AGENTE",
+        role: "Investigación",
+        detail: "Direct 6/6, pero DSH/multiherramienta FAIL y business 7/10. No apto como agente o coder principal.",
+      },
+      {
+        name: "Nemotron 3.5 Lightning 30B",
+        provider: "NVIDIA · Ollama",
+        model: "nemotron-3.5-lightning-harness:30b",
+        state: "CANDIDATO SUPERVISOR",
+        role: "Investigación multiagente",
+        detail: "Tools y multiherramienta PASS; business 9/10; 6,0 tok/s. Útil supervisado, NO-GO como principal.",
+      },
+      {
+        name: "Devstral Small 2 24B",
+        provider: "Mistral · Ollama",
+        model: "devstral-small-2:24b",
+        state: "NO-GO CODER",
+        role: "Investigación coder",
+        detail: "19/21 tareas, multifile 33,3% y p95 87,8 s. No supera el baseline de Qwen3-Coder.",
+      },
+      {
+        name: "DeepSeek-R1 7B",
+        provider: "DeepSeek · Ollama",
+        model: "deepseek-r1:7b",
+        state: "INSTALADO / INVESTIGACIÓN",
+        role: "Razonamiento local",
+        detail: "7,6B Q4_K_M; thinking y contexto 131k; sin tools y sin alias productivo.",
+      },
+      {
+        name: "Llama 3.2 3B",
+        provider: "Meta · Ollama",
+        model: "llama3.2:3b",
+        state: "INSTALADO / BASE",
+        role: "Pruebas livianas",
+        detail: "3,2B Q4_K_M con completion y tools; conservado para investigación, sin alias ni pipeline.",
+      },
+    ],
+    serverExternal: [
+      {
+        name: "DeepSeek V4 Pro 1M",
+        provider: "DeepSeek API · proxy Anthropic 127.0.0.1:8082",
+        model: "deepseek-v4-pro[1m] → deepseek-v4-pro",
+        state: "PILOTO HÍBRIDO",
+        role: "Arquitecto / reviewer frontera",
+        detail: "Messages, tools, streaming SSE, usage y normalización de modelo validados. No está conectado al pipeline local final.",
+      },
+      {
+        name: "DeepSeek V4 Flash",
+        provider: "DeepSeek API · proxy Anthropic 127.0.0.1:8082",
+        model: "deepseek-v4-flash",
+        state: "PILOTO HÍBRIDO",
+        role: "Rol frontera rápido",
+        detail: "Modelo permitido explícitamente y validado en precheck híbrido; comparte contrato, auditoría y allowlist del proxy.",
+      },
+      {
+        name: "DeepSeek Chat API",
+        provider: "DeepSeek API OpenAI-compatible",
+        model: "deepseek-chat",
+        state: "CONFIGURADO",
+        role: "Integraciones de plataforma",
+        detail: "Variable y clave presentes en el entorno de plataforma; no forma parte de los cinco roles locales validados.",
+      },
+      {
+        name: "OpenAI GPT-4o-mini",
+        provider: "OpenAI API",
+        model: "gpt-4o-mini",
+        state: "CONFIGURADO / LEGADO",
+        role: "Integración histórica",
+        detail: "Credencial y modelo presentes en la plataforma; el servicio de tableros que lo usaba no está activo en el flujo final.",
+      },
+      {
+        name: "Claude Code",
+        provider: "Cliente Anthropic Messages",
+        model: "deepseek-v4-pro[1m] · deepseek-v4-flash",
+        state: "PUENTE EXTERNO",
+        role: "Cliente de desarrollo",
+        detail: "Claude Code habla con el proxy Anthropic-compatible y éste responde con DeepSeek V4. No hay un modelo Claude de Anthropic desplegado en el core.",
+      },
+      {
+        name: "Gemini 2.5 Flash",
+        provider: "Google Gemini API",
+        model: "gemini-2.5-flash",
+        state: "CONFIGURADO / NO CORE",
+        role: "Extensión futura",
+        detail: "Clave y modelo presentes en el .env de plataforma; sin integración ni pruebas dentro del pipeline ServerIA validado.",
+      },
+    ],
+    serverAgents: [
+      {
+        name: "Analista",
+        alias: "reasoner",
+        output: "Requisitos y riesgos",
+        detail: "Convierte el pedido en resumen, requisitos, supuestos, riesgos, preguntas y criterios de aceptación JSON.",
+        limit: "Sin acceso a datos productivos",
+      },
+      {
+        name: "Arquitecto",
+        alias: "reasoner",
+        output: "Diseño verificable",
+        detail: "Define componentes mínimos, flujo, interfaces, controles y estrategia de pruebas sin sobrearquitectura.",
+        limit: "Proveedor frontera aún no conectado",
+      },
+      {
+        name: "Programador",
+        alias: "local_coder",
+        output: "Código y tests",
+        detail: "Propone archivos Python puros y pruebas dentro de un workspace aislado; no escribe directamente en repositorios.",
+        limit: "Solo sandbox",
+      },
+      {
+        name: "DBA",
+        alias: "local_coder",
+        output: "SQL read-only",
+        detail: "Genera SELECT/WITH; el guard confina tablas, aplica dialecto, límite de filas, timeout y rollback obligatorio.",
+        limit: "Sin DML, DDL ni escritura real",
+      },
+      {
+        name: "QA independiente",
+        alias: "reasoner",
+        output: "PASS · FAIL · HOLD",
+        detail: "Revisa evidencia, emite severidades P0–P3, pruebas requeridas y límites; puede forzar una reparación y nueva revisión.",
+        limit: "Aprobación humana pendiente de integrar",
+      },
+    ],
+    serverEvidence: [
+      ["Contrato /v1", "14/14", "Autorización, aliases, tools, streaming, cancelación, timeout y formato JSON.", 100],
+      ["ToolBroker", "25/25", "G01–G25 PASS; 0 secretos, 0 fuga de red, 0 path traversal y auditoría 100%.", 100],
+      ["Pruebas de roles", "24/24", "Contratos, guard SQL, PostgreSQL read-only, Odoo y aprobación humana.", 100],
+      ["Pipeline ejecutado", "PASS", "Cinco roles, cinco tests de código OK, DBA read-only y QA final PASS sin revisiones.", 100],
+      ["Proxy frontera", "PASS", "Anthropic Messages, tool use, SSE, usage y allowlist de dos modelos DeepSeek.", 90],
+      ["Gateway integrado", "6/6", "Legacy, /v1, concurrencia compartida, token y embedding productivo.", 100],
+      ["RAG", "PARCIAL", "103 documentos relevados; vector store y respuesta final todavía no verificados.", 34],
+    ],
+    next: "Conectar la frontera al pipeline con aprobación humana, cerrar RAG gobernado y construir el portal de modelos, agentes y evidencias.",
   },
   "security-ia": {
     title: "SecurityIA",
-    kicker: "AUDITORÍA CORPORATIVA DE SOLO LECTURA",
+    kicker: "AUDITORÍA CORPORATIVA DE SOLO LECTURA · ENTRA ID · GRAPH · EXCHANGE",
     summary:
-      "Recolecta evidencia de Entra ID, Microsoft Graph y Exchange Online, la normaliza, evalúa reglas y conserva hallazgos auditables en PostgreSQL.",
-    progress: 56,
-    status: "Prototipo validado · piloto real en curso",
+      "Recolecta evidencia de Entra ID, Microsoft Graph y Exchange Online mediante un cliente de solo lectura, la normaliza y redacta, evalúa 36 reglas contra marcos de referencia y conserva hallazgos, riesgo e historial en PostgreSQL.",
+    progress: 64,
+    status: "V1.1 desplegada y validada en software · primer piloto Entra bloqueado por autenticación",
     metrics: [
-      ["Pruebas", "336", "Cobertura sin red ni credenciales reales"],
-      ["Modo", "Solo lectura", "Solo GET/HEAD y una búsqueda Graph en lista blanca"],
-      ["Dominio piloto", "Entra + Exchange", "Permisos acotados por perfiles"],
-      ["Persistencia", "PostgreSQL", "Hallazgos, evidencia y seguimiento"],
+      ["Pruebas", "336", "19 módulos offline; 332/336 pasan en el clon actual y 4 fallan por .env local"],
+      ["Reglas", "36", "28 Entra · 4 postura/alertas · 4 Exchange; 3 críticas y 12 altas"],
+      ["Permisos", "14 app roles", "20 capacidades y 5 perfiles acumulativos desde piloto hasta completo"],
+      ["Piloto real", "En curso", "App y SP existen; 9/9 controles criptográficos; AADSTS700016 abierto"],
     ],
     flow: [
-      ["Entra ID y Graph", "Identidades, roles privilegiados, políticas y Exchange."],
-      ["Recolector GET", "Consulta endpoints permitidos y bloquea escrituras."],
-      ["Normalización", "Evidencia común, redacción de secretos y contexto."],
-      ["Motor de reglas", "Cumplimiento, severidad y conclusión de hallazgos."],
-      ["Hallazgos + PostgreSQL", "Historial, seguimiento, reporte y control operativo."],
+      ["Entra ID · Graph · Exchange", "Identidades, MFA, PIM, Acceso Condicional, aplicaciones, Secure Score, alertas y buzones."],
+      ["Conectores solo lectura", "Solo GET/HEAD y un POST de búsqueda en lista blanca; hosts y métodos fallan cerrados."],
+      ["Normalización y evidencia", "Modelo común, redacción de secretos, huellas estables y motivo de límites."],
+      ["36 reglas y marcos", "CIS, NIST, ISO y Secure Score; severidad dinámica y estados no concluyentes honestos."],
+      ["Hallazgos · riesgo · PostgreSQL", "Ciclo de vida, historial, resumen, reporte, CLI y seguimiento operativo."],
     ],
     phases: [
-      ["Contrato y recolección", 86, "Endpoints, allowlist, redacción y diagnóstico."],
-      ["Reglas y evidencia", 78, "Evaluación determinista y explicabilidad."],
-      ["Hallazgos y base", 82, "Persistencia, estados, resumen y purga."],
-      ["Piloto Entra y Exchange", 48, "App roles mínimos y primera conexión real."],
-      ["Monitoreo productivo", 26, "Ejecución programada, alertas y respuesta."],
-      ["Portal y seguimiento", 18, "Bandeja de riesgos, responsables y remediación."],
+      ["Contrato y conectores", 94, "Graph app-only, certificado, allowlist, solo lectura y diagnóstico."],
+      ["Recolección y evidencia", 88, "Servicios Entra/Exchange, normalización, redacción y truncamiento honesto."],
+      ["Reglas y marcos", 90, "36 reglas, 5 frameworks, severidad dinámica y no conclusión."],
+      ["Hallazgos y riesgo", 86, "Huellas estables, estados, explicabilidad y riesgo normalizado."],
+      ["Persistencia PostgreSQL", 78, "Modelo, repositorio, resumen y purga implementados; esquema real por inicializar."],
+      ["Suite automatizada", 96, "336 pruebas diseñadas; 332/336 pasan en el clon actual; 4 fallos de contrato .env."],
+      ["Piloto real Entra ID", 34, "Objetos y criptografía verificados; autenticación bloqueada por AADSTS700016."],
+      ["Exchange Online y monitoreo", 22, "Endpoints beta, rol de lectura, programación, alertas y portal pendientes."],
     ],
     deliverables: [
-      ["Inventario de identidades", "Cuentas, privilegios, grupos y exposición."],
-      ["Motor de cumplimiento", "Reglas versionadas y evidencia asociada."],
-      ["Bandeja de hallazgos", "Criticidad, historial y seguimiento responsable."],
-      ["Reportes ejecutivos", "Postura de seguridad y tendencia."],
-      ["Alertas", "Cambios críticos y hallazgos que requieren atención."],
-      ["Portal SecurityIA", "Visión consolidada y operación de auditoría."],
+      ["Inventario de identidades", "Cuentas, privilegios, grupos, aplicaciones y exposición."],
+      ["Motor de 36 reglas", "Cumplimiento versionado, evidencia y mapeo CIS/NIST/ISO/Secure Score."],
+      ["Perfiles de mínimo privilegio", "Cinco etapas acumulativas entre 3 y 14 app roles."],
+      ["Hallazgos auditables", "Criticidad, huella estable, historial, excepciones y ciclo de vida."],
+      ["Reportes y CLI", "Diagnóstico, permisos, reglas, auditoría dry-run, resumen y exportación."],
+      ["Persistencia PostgreSQL", "Ejecuciones, capacidades, hallazgos, resúmenes y purga."],
+      ["Piloto Entra y Exchange", "Autenticación real, recolección completa y primeras conclusiones."],
+      ["Portal SecurityIA", "Postura, riesgos, responsables, tendencia y seguimiento."],
     ],
-    next: "Completar el piloto real de permisos, estabilizar recolección y construir la bandeja de hallazgos.",
+    securityRuleGroups: [
+      {
+        domain: "Entra ID · identidad, privilegios, acceso y postura",
+        count: 28,
+        share: 78,
+        detail: "Administradores, MFA, PIM, Acceso Condicional, aplicaciones, credenciales, inicios de riesgo, Secure Score y consentimiento.",
+      },
+      {
+        domain: "Postura y alertas de seguridad",
+        count: 4,
+        share: 11,
+        detail: "Alertas altas sin resolver, antigüedad mayor a 30 días, Secure Score y comparación contra promedio.",
+      },
+      {
+        domain: "Exchange Online",
+        count: 4,
+        share: 11,
+        detail: "Alertas de correo, buzones huérfanos, actividad en cuentas deshabilitadas y cobertura todavía limitada.",
+      },
+    ],
+    securitySeverity: [
+      ["Críticas", 3, "critical"],
+      ["Altas", 12, "high"],
+      ["Medias", 13, "medium"],
+      ["Bajas", 3, "low"],
+      ["Informativas", 5, "info"],
+    ],
+    securityProfiles: [
+      ["Piloto", "3", "4", 44, "Organización, cuentas, actividad resumida e inicios de sesión"],
+      ["Identidad", "6", "8", 50, "Agrega grupos, roles, PIM y registro de MFA"],
+      ["Políticas", "8", "11", 58, "Acceso Condicional, valores predeterminados y autorización"],
+      ["Aplicaciones", "9", "13", 66, "Aplicaciones, credenciales y principales de servicio"],
+      ["Completo", "14", "20", 100, "Consentimientos, Secure Score, alertas y Exchange Online beta"],
+    ],
+    securityTests: [
+      {
+        label: "Suite total diseñada",
+        value: "336",
+        detail: "19 módulos; Graph simulado con MockTransport, SQLite en memoria y sin credenciales reales.",
+      },
+      {
+        label: "Ejecución en clon actual",
+        value: "332 / 336",
+        detail: "4 fallos exclusivamente del contrato .env: archivo local mezclado de 759 líneas frente a plantilla de 163.",
+      },
+      {
+        label: "Cobertura de reglas",
+        value: "52 tests",
+        detail: "Cumplimiento, severidad, perfiles, evidencia, hallazgos y comportamiento no concluyente.",
+      },
+      {
+        label: "Graph y autenticación",
+        value: "41 tests",
+        detail: "26 pruebas del cliente Graph y 15 de autenticación app-only con certificado.",
+      },
+    ],
+    securityPilot: [
+      ["Aplicación y service principal", "OK", "Objetos Entra existen, Application ID coincide y el principal está habilitado para inicio de sesión.", true],
+      ["Controles criptográficos", "9 / 9", "Certificado, llave, x5t, hash del entorno, código instalado y reloj coinciden.", true],
+      ["Garantía de solo lectura", "OK", "Cliente bloquea escrituras; única excepción POST whitelisted de búsqueda; sin cambios de estado.", true],
+      ["Esquema PostgreSQL", "PENDIENTE", "El esquema existe en código; falta ejecutar db init en el despliegue real.", false],
+      ["Autenticación real Entra", "BLOQUEADO", "AADSTS700016: no se obtuvo token; todavía no hubo lectura real en Graph.", false],
+      ["Piloto Exchange Online", "PENDIENTE", "Requiere rol de lectura, endpoints beta y perfil de permisos ampliado.", false],
+    ],
+    next: "Resolver huella y consentimiento del piloto Entra, limpiar el .env local, inicializar PostgreSQL y ejecutar la primera auditoría real.",
   },
   "migracion-db": {
     title: "Migración de Base de Datos",
@@ -822,8 +1086,314 @@ const renderProductionPlanning = () => `
     </div>
   </section>`;
 
+const renderServerModelCard = (item, tone) => `
+  <article class="model-card is-${tone} focusable-block"
+    ${helpAttrs(
+      item.name,
+      item.detail,
+      "Solicitud|Alias y política|Modelo o proveedor|Función autorizada|Evidencia y límites",
+      `${item.name}: ${item.role}. ${item.detail}`,
+      `${item.state} · ${item.provider}`,
+    )}>
+    <div class="model-card-head">
+      <span class="model-state">${escapeHtml(item.state)}</span>
+      <small>${escapeHtml(item.provider)}</small>
+    </div>
+    <h4>${escapeHtml(item.name)}</h4>
+    <code>${escapeHtml(item.model)}</code>
+    ${item.alias ? `<span class="model-alias">alias · ${escapeHtml(item.alias)}</span>` : ""}
+    <p class="model-role">${escapeHtml(item.role)}</p>
+    <p>${escapeHtml(item.detail)}</p>
+  </article>`;
+
+const renderServerIADetail = () => `
+  <section class="roadmap-section" ${helpAttrs(
+    "Modelos locales productivos",
+    "Solo tres modelos están publicados mediante aliases productivos; el cliente no conoce ni puede solicitar el nombre físico.",
+    "Cliente|Alias autorizado|Gateway|Ollama local|Respuesta y métricas",
+    "Entregar razonamiento, programación y embeddings con modelos homologados y trazables.",
+    "3 aliases productivos · gateway v0.2.0",
+  )}>
+    <header>
+      <div>
+        <h3>Modelos locales productivos y aliases</h3>
+        <p>El catálogo estable oculta el nombre físico y permite cambiar de modelo sin modificar los clientes.</p>
+      </div>
+    </header>
+    <div class="model-grid focus-group">
+      ${project.serverLocalProductive.map((item) => renderServerModelCard(item, "production")).join("")}
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Investigación y homologación de modelos",
+    "Se instalaron y probaron múltiples familias con benchmarks de herramienta, código, negocio, latencia y memoria; solo los aprobados se publican.",
+    "Candidato local|Benchmark común|Pruebas de rol|Medición de recursos|GO / NO-GO / reserva",
+    "Evitar modelos vistosos pero lentos o inestables en los roles que realmente necesita la corporación.",
+    "8 modelos clave investigados · 15 artefactos en Ollama",
+  )}>
+    <header>
+      <div>
+        <h3>Investigación y homologación: modelos locales evaluados</h3>
+        <p>Resultados documentados de la batería común, homologación de coder y pruebas multiherramienta.</p>
+      </div>
+    </header>
+    <div class="model-grid focus-group">
+      ${project.serverLocalEvaluated.map((item) => renderServerModelCard(item, "research")).join("")}
+    </div>
+    <div class="info-strip">
+      <b>Lectura para el evaluador:</b> Ollama conserva 15 artefactos contando modelos base, variantes harness y una revisión de rollback de GPT-OSS. No todos están promovidos ni autorizados por el gateway.
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Frontera externa y proveedores",
+    "DeepSeek está integrado mediante un proxy endurecido; otros proveedores existen como configuración o legado y se muestran separados del core validado.",
+    "Contrato común|Proxy o API|Modelo permitido|Rol híbrido|Auditoría y allowlist",
+    "Aprovechar modelos frontera sin entregar secretos ni permitir modelos arbitrarios.",
+    "DeepSeek en piloto · OpenAI/Gemini configurados · Claude Code como cliente",
+  )}>
+    <header>
+      <div>
+        <h3>Integraciones externas y frontera híbrida</h3>
+        <p>Estado real por proveedor: piloto validado, configuración de plataforma o puente de protocolo.</p>
+      </div>
+    </header>
+    <div class="model-grid focus-group">
+      ${project.serverExternal.map((item) => renderServerModelCard(item, "external")).join("")}
+    </div>
+    <div class="info-strip is-warning">
+      <b>Límite vigente:</b> el proxy Anthropic-compatible está activo en loopback y fue validado con DeepSeek V4, pero el proveedor frontera no está conectado al pipeline productivo final. Claude Code es el cliente; el modelo que responde es DeepSeek.
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Pipeline de agentes SERVER-IA",
+    "Cinco roles colaboran con contratos JSON y validadores; una reparación puede ejecutarse si QA devuelve FAIL.",
+    "Requerimiento|Analista|Arquitecto|Programador|DBA|QA independiente",
+    "Resolver tareas verificables con responsabilidades separadas y sin escritura autónoma.",
+    "5 roles · corrida final PASS",
+  )}>
+    <header>
+      <div>
+        <h3>Agentes especializados: funciones y controles</h3>
+        <p>Cada agente tiene alias, contrato de salida, alcance y límite de seguridad explícitos.</p>
+      </div>
+    </header>
+    <div class="agent-pipeline focus-group">
+      ${project.serverAgents.map((item, index) => `
+        <article class="agent-card focusable-block"
+          ${helpAttrs(
+            item.name,
+            item.detail,
+            "Entrada estructurada|Alias autorizado|Función del rol|Validador JSON|Evidencia o límite",
+            `${item.name}: ${item.detail}`,
+            `${item.output} · ${item.alias} · ${item.limit}`,
+          )}>
+          <div class="agent-head">
+            <span>${String(index + 1).padStart(2, "0")}</span>
+            <b>${escapeHtml(item.alias)}</b>
+          </div>
+          <h4>${escapeHtml(item.name)}</h4>
+          <strong>${escapeHtml(item.output)}</strong>
+          <p>${escapeHtml(item.detail)}</p>
+          <small>${escapeHtml(item.limit)}</small>
+        </article>`).join("")}
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Evidencia técnica de pruebas",
+    "Los resultados separan pruebas de contrato, seguridad de herramientas, pipeline y componentes parciales.",
+    "Componente|Prueba o benchmark|Resultado|Evidencia|Brecha",
+    "Permitir que un evaluador reproduzca qué está probado y qué sigue parcial.",
+    "Gateway, ToolBroker, roles y pipeline con evidencia",
+  )}>
+    <header>
+      <div>
+        <h3>Evidencia técnica: qué se probó realmente</h3>
+        <p>Resultados verificables de gateway, aislamiento, roles, pipeline, frontera y RAG.</p>
+      </div>
+    </header>
+    <div class="evidence-board focus-group">
+      ${project.serverEvidence.map(([label, value, detail, score]) => `
+        <article class="fact-card focusable-block"
+          ${helpAttrs(
+            label,
+            detail,
+            "Entrada controlada|Ejecución de pruebas|Resultado esperado|Resultado observado|Brecha o cierre",
+            `${label}: ${value}. ${detail}`,
+            `${value} · ${score}% de cierre`,
+          )}>
+          <div class="fact-head"><span>${escapeHtml(label)}</span><b>${escapeHtml(value)}</b></div>
+          <p>${escapeHtml(detail)}</p>
+          <div class="fact-track"><i style="width:${score}%"></i></div>
+        </article>`).join("")}
+    </div>
+  </section>`;
+
+const renderSecurityIADetail = () => `
+  <section class="roadmap-section" ${helpAttrs(
+    "Cobertura de reglas de SecurityIA",
+    "El catálogo contiene 36 reglas separadas en Entra ID, postura/alertas y Exchange Online, con severidad crítica, alta, media, baja e informativa.",
+    "Evidencia normalizada|Capacidades disponibles|Regla de cumplimiento|Severidad y marco|Hallazgo o no conclusión",
+    "Medir cobertura real sin declarar cumplimiento cuando falta permiso o datos.",
+    "36 reglas · 3 críticas · 12 altas",
+  )}>
+    <header>
+      <div>
+        <h3>Cobertura de cumplimiento: 36 reglas auditables</h3>
+        <p>El motor no convierte permisos ausentes en falsos positivos: las capacidades omitidas producen reglas no concluyentes.</p>
+      </div>
+    </header>
+    <div class="rule-layout">
+      <div class="coverage-panel focus-group">
+        ${project.securityRuleGroups.map((item) => `
+          <article class="coverage-item focusable-block"
+            ${helpAttrs(
+              item.domain,
+              item.detail,
+              "Recolectar|Normalizar|Aplicar reglas|Calcular severidad|Persistir evidencia",
+              `${item.count} de 36 reglas: ${item.detail}`,
+              `${item.count} reglas · ${item.share}% del catálogo`,
+            )}>
+            <div class="coverage-head">
+              <strong>${escapeHtml(item.domain)}</strong>
+              <b>${item.count}</b>
+            </div>
+            <p>${escapeHtml(item.detail)}</p>
+            <div class="coverage-track"><i style="width:${item.share}%"></i></div>
+          </article>`).join("")}
+      </div>
+      <div class="severity-panel">
+        <div class="severity-title">
+          <span>Distribución por severidad</span>
+          <strong>36</strong>
+        </div>
+        <div class="severity-grid focus-group">
+          ${project.securitySeverity.map(([label, value, tone]) => `
+            <article class="severity-card is-${tone} focusable-block"
+              ${helpAttrs(
+                label,
+                `${value} reglas de severidad ${label.toLowerCase()} en el catálogo vigente.`,
+                "Regla|Datos|Evaluación|Severidad|Hallazgo",
+                `${value} reglas clasificadas como ${label.toLowerCase()}.`,
+                `${value} reglas`,
+              )}>
+              <strong>${value}</strong>
+              <span>${escapeHtml(label)}</span>
+            </article>`).join("")}
+        </div>
+        <div class="framework-list">
+          <b>Marcos mapeados</b>
+          <span>CIS Microsoft 365</span><span>NIST 800-53</span><span>ISO 27001</span><span>Secure Score</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Perfiles de mínimo privilegio",
+    "SecurityIA comienza con tres app roles y amplía capacidades en cinco etapas acumulativas hasta 14 roles y 20 capacidades.",
+    "Necesidad|Perfil mínimo|Permisos exactos|Capacidades|Consentimiento",
+    "Solicitar únicamente los permisos que la etapa actual necesita y dejar visible lo omitido.",
+    "5 perfiles · 3 a 14 app roles",
+  )}>
+    <header>
+      <div>
+        <h3>Escalera de permisos: mínimo privilegio por etapa</h3>
+        <p>La cobertura crece de forma acumulativa y cada omisión queda registrada como exclusión de perfil.</p>
+      </div>
+    </header>
+    <div class="profile-ladder focus-group">
+      ${project.securityProfiles.map(([name, roles, capabilities, level, detail]) => `
+        <article class="profile-card focusable-block ${name === "Piloto" ? "is-active" : ""}"
+          ${helpAttrs(
+            `Perfil ${name}`,
+            detail,
+            "Capacidad requerida|Perfil autorizado|App roles|Consentimiento|Ejecución o exclusión",
+            `${name}: ${roles} app roles y ${capabilities} de 20 capacidades.`,
+            `${roles} app roles · ${capabilities}/20 capacidades`,
+          )}>
+          <span class="profile-state">${name === "Piloto" ? "En piloto" : "Etapa acumulativa"}</span>
+          <h4>${escapeHtml(name)}</h4>
+          <div class="profile-numbers">
+            <strong>${escapeHtml(roles)}</strong><small>app roles</small>
+            <strong>${escapeHtml(capabilities)}</strong><small>capacidades</small>
+          </div>
+          <p>${escapeHtml(detail)}</p>
+          <div class="profile-track"><i style="width:${level}%"></i></div>
+        </article>`).join("")}
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Evidencia de pruebas SecurityIA",
+    "La suite tiene 336 pruebas offline; en el clon actual pasan 332 y fallan cuatro por un archivo .env local contaminado, no por reglas o conectores.",
+    "Prueba|Entrada aislada|Resultado|Cobertura|Hallazgo reproducible",
+    "Hacer visible el estado real del repositorio y la causa exacta de los fallos.",
+    "336 diseñadas · 332/336 en clon actual",
+  )}>
+    <header>
+      <div>
+        <h3>Evidencia de pruebas: cobertura y estado reproducible</h3>
+        <p>Las pruebas no usan red, credenciales reales ni PostgreSQL real; simulan Graph y usan SQLite en memoria.</p>
+      </div>
+    </header>
+    <div class="evidence-board focus-group">
+      ${project.securityTests.map((item, index) => `
+        <article class="fact-card focusable-block ${index === 1 ? "is-warning" : ""}"
+          ${helpAttrs(
+            item.label,
+            item.detail,
+            "Fixture aislado|Transporte simulado|Regla o componente|Resultado|Evidencia",
+            `${item.label}: ${item.value}. ${item.detail}`,
+            `${item.value} · ${index === 1 ? "Requiere limpiar .env" : "Evidencia disponible"}`,
+          )}>
+          <div class="fact-head"><span>${escapeHtml(item.label)}</span><b>${escapeHtml(item.value)}</b></div>
+          <p>${escapeHtml(item.detail)}</p>
+        </article>`).join("")}
+    </div>
+  </section>
+
+  <section class="roadmap-section" ${helpAttrs(
+    "Estado del piloto real Entra ID",
+    "El software, la aplicación y la criptografía están preparados; el intercambio de token sigue bloqueado y por eso todavía no hay evidencia real de Graph.",
+    "Certificado|Aplicación Entra|Token app-only|Graph GET|Hallazgos PostgreSQL",
+    "Separar lo verificado de lo pendiente y no presentar el piloto como auditoría completada.",
+    "Piloto bloqueado por AADSTS700016",
+  )}>
+    <header>
+      <div>
+        <h3>Piloto real Entra ID: verificado frente a bloqueo</h3>
+        <p>Estado honesto de la primera conexión: instalación y criptografía comprobadas, autenticación todavía pendiente.</p>
+      </div>
+    </header>
+    <div class="pilot-board focus-group">
+      ${project.securityPilot.map(([check, status, detail, ok]) => `
+        <article class="pilot-check focusable-block ${ok ? "is-ok" : "is-blocked"}"
+          ${helpAttrs(
+            check,
+            detail,
+            "Configuración|Aplicación Entra|Certificado o token|Prueba de solo lectura|Resultado",
+            `${check}: ${status}. ${detail}`,
+            status,
+          )}>
+          <span class="pilot-icon">${ok ? "✓" : "!"}</span>
+          <div>
+            <div class="pilot-head"><strong>${escapeHtml(check)}</strong><b>${escapeHtml(status)}</b></div>
+            <p>${escapeHtml(detail)}</p>
+          </div>
+        </article>`).join("")}
+    </div>
+  </section>`;
+
 const extraSection =
-  activeKey === "gestion-credito"
+  activeKey === "server-ia"
+    ? renderServerIADetail()
+    : activeKey === "security-ia"
+      ? renderSecurityIADetail()
+      : activeKey === "gestion-credito"
     ? renderCreditEmails()
     : activeKey === "eventos-syspro"
       ? renderEventCharts()

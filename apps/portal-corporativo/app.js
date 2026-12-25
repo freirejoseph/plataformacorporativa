@@ -81,16 +81,16 @@ const ROADMAP_MODULES = [
   {
     code: "server-ia",
     title: "ServerIA",
-    description: "Gateway local, modelos, agentes y servicios de inteligencia artificial.",
+    description: "Gateway multi-modelo, cinco agentes especializados, DBA read-only y frontera híbrida auditada.",
     image: "assets/modules/server-ia.svg",
-    progress: 61,
+    progress: 78,
   },
   {
     code: "security-ia",
     title: "SecurityIA",
-    description: "Auditoría de solo lectura sobre Entra ID, Graph y Exchange Online.",
+    description: "Auditoría read-only con 36 reglas, 336 pruebas y piloto real sobre Entra ID.",
     image: "assets/modules/security-ia.svg",
-    progress: 56,
+    progress: 64,
   },
   {
     code: "migracion-db",
@@ -215,13 +215,13 @@ const MODULE_HELP = {
 
 const ROADMAP_HELP = {
   "server-ia": {
-    body: "Construye la plataforma local de IA: gateway, modelos, aliases, agentes y servicios para los demás portales.",
-    flow: "Clientes LAN|Gateway local|Ollama y modelos|Herramientas y datos|Servicios IA corporativos",
-    result: "Centralizar IA local con seguridad, trazabilidad y costo controlado.",
+    body: "Opera un gateway multi-modelo con aliases, cinco agentes, herramientas aisladas y consultas DBA read-only sobre Odoo.",
+    flow: "Clientes y harness|Gateway /api y /v1|Aliases locales + frontera|Agentes y ToolBroker|Servicios auditados",
+    result: "Centralizar IA local y externa con límites, evidencia, costo y aprobación humana.",
   },
   "security-ia": {
-    body: "Audita Entra ID, Microsoft Graph y Exchange Online en modo solo lectura y convierte la evidencia en hallazgos.",
-    flow: "Entra y Graph|Recolección GET|Evidencia normalizada|Reglas de seguridad|Hallazgos y PostgreSQL",
+    body: "Recolecta evidencia de Entra ID, Graph y Exchange Online, la evalúa con 36 reglas y conserva hallazgos auditables.",
+    flow: "Entra y Graph|Solo lectura|Normalización y redacción|36 reglas y marcos|Hallazgos y PostgreSQL",
     result: "Medir cumplimiento y riesgos sin modificar los sistemas auditados.",
   },
   "migracion-db": {
