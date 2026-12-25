@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-label="PNC y Calidad en Planta">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#12385a"/><stop offset="1" stop-color="#07162a"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#37d4b1"/><stop offset="1" stop-color="#147f86"/></linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd166"/><stop offset="1" stop-color="#ef8b24"/></linearGradient>
+  </defs>
+  <rect width="640" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="92" cy="244" r="74" fill="#2d8ae1" opacity=".12"/>
+  <circle cx="556" cy="68" r="60" fill="#34d0b4" opacity=".11"/>
+  <path d="M300 40l108 44v86c0 58-40 97-108 122-68-25-108-64-108-122v-86z" fill="url(#shield)" stroke="#b9f4e8" stroke-width="5"/>
+  <path d="M257 160l29 29 60-66" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="126" cy="128" r="54" fill="#0c2b49" stroke="#78cff4" stroke-width="7"/>
+  <circle cx="126" cy="128" r="31" fill="none" stroke="#58c7f1" stroke-width="8"/>
+  <path d="M165 168l32 32" stroke="#ffd166" stroke-width="13" stroke-linecap="round"/>
+  <path d="M500 92l62 108h-124z" fill="url(#amber)" stroke="#fff0b8" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M500 128v34" stroke="#4e2d00" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="500" cy="179" r="6" fill="#4e2d00"/>
+</svg>

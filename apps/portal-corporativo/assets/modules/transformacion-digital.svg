@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-label="Transformación Digital">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#12375c"/><stop offset="1" stop-color="#07172b"/></linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#40d9cc"/><stop offset="1" stop-color="#2479d8"/></linearGradient>
+  </defs>
+  <rect width="640" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="88" cy="74" r="66" fill="#2c86e2" opacity=".13"/>
+  <circle cx="560" cy="244" r="84" fill="#36d2be" opacity=".11"/>
+  <g fill="none" stroke="#70c9f4" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 10">
+    <path d="M196 160L104 86"/><path d="M196 160L100 232"/><path d="M444 160L532 82"/>
+    <path d="M444 160L540 230"/><path d="M275 92L356 92"/><path d="M275 228L356 228"/>
+  </g>
+  <g fill="#123b64" stroke="#68c4f4" stroke-width="5">
+    <circle cx="92" cy="78" r="34"/><circle cx="88" cy="238" r="34"/>
+    <circle cx="540" cy="74" r="34"/><circle cx="548" cy="238" r="34"/>
+  </g>
+  <g fill="#42d4c3"><circle cx="92" cy="78" r="10"/><circle cx="88" cy="238" r="10"/>
+    <circle cx="540" cy="74" r="10"/><circle cx="548" cy="238" r="10"/></g>
+  <circle cx="320" cy="160" r="74" fill="url(#core)" stroke="#c5f5ff" stroke-width="5"/>
+  <g transform="translate(320 160)" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round">
+    <circle r="25"/><path d="M0-44V-31M0 31V44M-44 0H-31M31 0H44M-31-31L-22-22M22 22L31 31M-31 31L-22 22M22-22L31-31"/>
+  </g>
+  <path d="M264 160h-42M398 160h42" stroke="#c6f5ff" stroke-width="7" stroke-linecap="round"/>
+</svg>

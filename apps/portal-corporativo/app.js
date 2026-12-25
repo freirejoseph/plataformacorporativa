@@ -120,6 +120,34 @@ const ROADMAP_MODULES = [
     image: "assets/modules/produccion.svg",
     progress: 75,
   },
+  {
+    code: "transformacion-digital",
+    title: "Transformación Digital",
+    description: "Diagnóstico, procesos, datos, automatización e integración de la ruta digital corporativa.",
+    image: "assets/modules/transformacion-digital.svg",
+    progress: 34,
+  },
+  {
+    code: "pnc-calidad",
+    title: "PNC y Calidad en Planta",
+    description: "Gestión de producto no conforme, inspecciones, disposiciones, evidencia y cierre en piso.",
+    image: "assets/modules/calidad.svg",
+    progress: 46,
+  },
+  {
+    code: "control-produccion",
+    title: "Control de Producción",
+    description: "Informes del operador, ejecución en SYSPRO y transferencias controladas entre bodegas.",
+    image: "assets/modules/control-produccion.svg",
+    progress: 41,
+  },
+  {
+    code: "planificacion-produccion",
+    title: "Planificación y Control de Producción",
+    description: "Plan semanal por pedidos, aprobación, seguimiento, alertas, reemplazos y cumplimiento.",
+    image: "assets/modules/planificacion-produccion.svg",
+    progress: 38,
+  },
 ];
 
 const MODULE_HELP = {
@@ -215,6 +243,26 @@ const ROADMAP_HELP = {
     body: "Opera triggers, jobs y reportes automáticos de crédito, cobranza, márgenes, costos y nuevos productos.",
     flow: "SQL Agent|Procedimiento SQL|PowerShell y PDF|Database Mail|Bitácora y portal de seguimiento",
     result: "Convertir eventos del ERP en alertas oportunas y evidencia operativa.",
+  },
+  "transformacion-digital": {
+    body: "Ordena el diagnóstico, rediseño de procesos, gobierno de datos, automatización e integración de la ruta digital.",
+    flow: "Diagnóstico|Procesos y datos|Arquitectura e integración|Automatización|Adopción y medición",
+    result: "Priorizar iniciativas digitales con impacto medible y una hoja de ruta común.",
+  },
+  "pnc-calidad": {
+    body: "Gestiona inspecciones, producto no conforme, disposición, acciones correctivas, evidencia y cierre en planta.",
+    flow: "Orden y lote|Inspección en planta|PNC y disposición|Acción correctiva|Cierre y aprendizaje",
+    result: "Contener y corregir no conformidades con trazabilidad y menores pérdidas.",
+  },
+  "control-produccion": {
+    body: "Captura el informe del operador, valida cantidades y tiempos, registra el avance en SYSPRO y ejecuta transferencias.",
+    flow: "Orden y operación|Informe del operador|Validación|Registro SYSPRO|Transferencias entre bodegas",
+    result: "Cerrar el ciclo de piso al ERP con inventario, avance y trazabilidad confiables.",
+  },
+  "planificacion-produccion": {
+    body: "Construye el plan semanal desde los pedidos, lo aprueba, controla ejecución, alerta desvíos y evalúa el cierre.",
+    flow: "Pedidos y capacidad|Plan semanal|Aprobación|Seguimiento y alertas|Reemplazos|Cumplimiento semanal",
+    result: "Cumplir el plan con desviaciones visibles, reemplazos controlados y desempeño medible.",
   },
 };
 

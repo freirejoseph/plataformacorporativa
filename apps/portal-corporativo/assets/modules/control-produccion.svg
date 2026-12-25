@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-label="Control de Producción">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#103456"/><stop offset="1" stop-color="#071426"/></linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35d1c3"/><stop offset="1" stop-color="#247add"/></linearGradient>
+  </defs>
+  <rect width="640" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="80" cy="72" r="66" fill="#2c7fe3" opacity=".12"/>
+  <circle cx="570" cy="244" r="82" fill="#35d1c3" opacity=".1"/>
+  <rect x="62" y="66" width="174" height="194" rx="18" fill="#0a2844" stroke="#7bcaf2" stroke-width="6"/>
+  <rect x="82" y="94" width="134" height="108" rx="10" fill="url(#screen)"/>
+  <g fill="#fff" opacity=".9"><rect x="97" y="110" width="76" height="11" rx="5"/><rect x="97" y="133" width="101" height="9" rx="4"/><rect x="97" y="154" width="83" height="9" rx="4"/><rect x="97" y="175" width="54" height="9" rx="4"/></g>
+  <circle cx="149" cy="230" r="12" fill="#f8b84e"/>
+  <path d="M252 160h66M486 160h68" stroke="#8bd8ff" stroke-width="8" stroke-linecap="round"/>
+  <path d="M304 146l18 14-18 14M540 146l18 14-18 14" fill="none" stroke="#8bd8ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="326" y="82" width="154" height="154" rx="20" fill="#102f4f" stroke="#59b9ef" stroke-width="6"/>
+  <rect x="350" y="108" width="106" height="15" rx="7" fill="#1d5f9c"/>
+  <rect x="350" y="139" width="106" height="15" rx="7" fill="#1d5f9c"/>
+  <rect x="350" y="170" width="106" height="15" rx="7" fill="#1d5f9c"/>
+  <circle cx="366" cy="115" r="5" fill="#42e6a4"/><circle cx="366" cy="146" r="5" fill="#42e6a4"/><circle cx="366" cy="177" r="5" fill="#f8b04a"/>
+  <text x="403" y="217" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="800" fill="#bdeaff">SYSPRO</text>
+  <g transform="translate(572 160)" fill="#123b60" stroke="#4bd6c2" stroke-width="5">
+    <path d="M-42-28L0-52l42 24v56L0 52l-42-24z"/><path d="M-42-28L0-4l42-24M0-4v56"/>
+  </g>
+</svg>

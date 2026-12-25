@@ -285,6 +285,213 @@ const ROADMAPS = {
     ],
     next: "Construir el esquema de seguimiento: ejecuciones, duración, destinatarios, estado, error y reintento.",
   },
+  "transformacion-digital": {
+    title: "Transformación Digital",
+    kicker: "GOBIERNO Y ACELERACIÓN DE LA RUTA DIGITAL",
+    summary:
+      "Conecta diagnóstico, priorización, rediseño de procesos, gobierno de datos, automatización e integración para ejecutar una hoja de ruta digital común entre negocio y planta.",
+    progress: 34,
+    status: "Diagnóstico y priorización inicial · levantamiento transversal en curso",
+    metrics: [
+      ["Diagnóstico", "En curso", "Dolores, procesos críticos, datos y sistemas"],
+      ["Enfoque", "Proceso + dato", "Mejora operativa antes que herramientas aisladas"],
+      ["Gobierno", "Portafolio", "Prioridades, responsables, valor y dependencias"],
+      ["Siguiente", "Mapa de ruta", "Casos priorizados, hitos y KPI de adopción"],
+    ],
+    flow: [
+      ["Diagnóstico", "Levantamiento de procesos, datos, sistemas, fricciones y oportunidades."],
+      ["Procesos y datos", "Rediseño del flujo objetivo, dueño, entradas, reglas y calidad del dato."],
+      ["Arquitectura e integración", "Fuentes, interfaces, permisos, trazabilidad y seguridad."],
+      ["Automatización e IA", "Reglas, asistentes, alertas y eliminación de trabajo manual repetitivo."],
+      ["Adopción y medición", "Capacitación, soporte, KPI de uso, valor y mejora continua."],
+    ],
+    phases: [
+      ["Diagnóstico y línea base", 58, "Mapa de dolor, sistemas, datos y madurez digital."],
+      ["Portafolio priorizado", 42, "Impacto, esfuerzo, dependencia, sponsor y secuencia."],
+      ["Procesos objetivo", 36, "Diseño futuro, responsables, reglas y control."],
+      ["Arquitectura e integración", 30, "APIs, datos maestros, identidad y trazabilidad."],
+      ["Automatización y pilotos", 24, "Casos rápidos, tableros y agentes asistidos."],
+      ["Adopción y gobierno", 18, "Indicadores, comité, capacitación y mejora continua."],
+    ],
+    deliverables: [
+      ["Diagnóstico digital", "Madurez, procesos críticos, sistemas y oportunidades."],
+      ["Mapa de procesos", "AS-IS, TO-BE, reglas, responsables y puntos de control."],
+      ["Portafolio priorizado", "Casos ordenados por valor, riesgo y factibilidad."],
+      ["Hoja de ruta", "Olas de implementación, dependencias y hitos."],
+      ["Modelo de gobierno", "Sponsors, comité, decisiones, beneficio y adopción."],
+      ["Tablero de valor", "Avance, uso, ahorro, riesgo y beneficios realizados."],
+    ],
+    next: "Cerrar el diagnóstico transversal y priorizar los primeros procesos con impacto medible.",
+  },
+  "pnc-calidad": {
+    title: "PNC y Calidad en Planta",
+    kicker: "INSPECCIÓN, PRODUCTO NO CONFORME Y ACCIÓN CORRECTIVA",
+    summary:
+      "Digitaliza la inspección en piso, registra y contiene producto no conforme, define disposición, responsables y acciones correctivas, y cierra cada caso con evidencia y aprendizaje.",
+    progress: 46,
+    status: "Modelo de inspección y PNC definido · captura en planta por construir",
+    metrics: [
+      ["Alcance", "Inspección + PNC", "Recepción, proceso, liberación y hallazgos"],
+      ["Ciclo PNC", "Abierto → cierre", "Contención, disposición, acción y verificación"],
+      ["Evidencia", "Lote + foto + causa", "Trazabilidad desde la orden y el defecto"],
+      ["Indicadores", "FPY · PPM", "Recurrencia, retrabajo, rechazo y tiempo de cierre"],
+    ],
+    flow: [
+      ["Orden y lote", "Origen SYSPRO, producto, especificación, turno, máquina y responsable."],
+      ["Inspección en planta", "Checklist, muestra, variable, atributo, fotografía y resultado."],
+      ["PNC y disposición", "Contención, segregación, reclasificación, retrabajo, uso condicional o rechazo."],
+      ["Acción y responsables", "Causa probable, acción inmediata, acción correctiva y fecha compromiso."],
+      ["Cierre y aprendizaje", "Verificación de eficacia, tendencia, recurrencia, PPM y lecciones."],
+    ],
+    phases: [
+      ["Proceso y formatos", 72, "Inspecciones, criterios, defectos y disposiciones."],
+      ["Relación con SYSPRO", 60, "Orden, operación, lote, producto, máquina y turno."],
+      ["Captura móvil en piso", 50, "Checklist, evidencia, etiqueta y operación simple."],
+      ["Flujo PNC y disposición", 44, "Estados, aprobadores, plazos y segregación."],
+      ["Acción correctiva y cierre", 35, "Causa, responsable, eficacia y recurrencia."],
+      ["Tablero y alertas", 28, "FPY, PPM, PNC abiertos, vencidos y tendencia."],
+    ],
+    deliverables: [
+      ["Plantillas de inspección", "Criterios por producto, proceso y punto de control."],
+      ["Registro PNC", "Cantidad, lote, defecto, evidencia, contención y disposición."],
+      ["Flujo de aprobación", "Calidad, Producción, Bodega y responsables por disposición."],
+      ["Acciones correctivas", "Causa, plan, responsable, vencimiento y verificación."],
+      ["Trazabilidad y etiquetas", "Identificación de material contenido, retrabajo o rechazo."],
+      ["Tablero de calidad", "FPY, PPM, retrabajo, recurrencia y tiempo de cierre."],
+    ],
+    next: "Validar catálogo de defectos y disposiciones con Calidad antes de llevar la captura a planta.",
+  },
+  "control-produccion": {
+    title: "Control de Producción",
+    kicker: "INFORME DEL OPERADOR, SYSPRO Y MOVIMIENTOS DE BODEGA",
+    summary:
+      "Recibe el reporte del operador en piso, valida cantidades, tiempos, paros, consumo y rechazo, registra el avance en SYSPRO y ejecuta transferencias controladas entre bodegas con trazabilidad completa.",
+    progress: 41,
+    status: "Flujo operativo definido · integración transaccional y transferencias por construir",
+    metrics: [
+      ["Captura", "Operador", "Estación o terminal simple por orden y operación"],
+      ["Destino", "SYSPRO", "Avance, consumo, terminados, scrap y trazabilidad"],
+      ["Movimiento", "Entre bodegas", "Materia prima, WIP, producto terminado, PNC y reversos"],
+      ["Control", "Idempotente", "Reintentos seguros, auditoría y reconciliación"],
+    ],
+    flow: [
+      ["Orden y operación", "El operador selecciona OP, operación, máquina, turno y lote."],
+      ["Informe de piso", "Cantidad buena, rechazo, tiempo, paro, consumo y evidencia."],
+      ["Validación", "Secuencia, saldos, unidad, duplicados, permisos y reglas del producto."],
+      ["Registro SYSPRO", "Confirma avance, consumo, producto terminado y scrap mediante integración."],
+      ["Transferencias", "Mueve material entre bodegas y registra origen, destino, lote, cantidad y bitácora."],
+    ],
+    phases: [
+      ["Modelo de operación", 68, "Eventos, cantidades, tiempos, paros, scrap y reglas."],
+      ["Experiencia del operador", 55, "Búsqueda de OP, teclado táctil, validaciones y confirmación."],
+      ["Contrato con SYSPRO", 42, "Comandos, servicios, usuarios, compañía y respuestas."],
+      ["Transferencias entre bodegas", 36, "Origen, destino, disponibilidad, lotes y autorización."],
+      ["Resiliencia y conciliación", 30, "Cola, idempotencia, reintentos, reversos y alertas."],
+      ["Portal de control", 22, "Avance, excepciones, auditoría y desempeño."],
+    ],
+    controlLoop: [
+      {
+        step: "01",
+        title: "Captura del operador",
+        state: "Diseñado",
+        value: 74,
+        detail: "Orden, operación, máquina, turno, cantidad buena, rechazo, tiempo y paro.",
+      },
+      {
+        step: "02",
+        title: "Validación de negocio",
+        state: "En modelo",
+        value: 58,
+        detail: "Secuencia, saldos, unidades, duplicados, permisos y tolerancias.",
+      },
+      {
+        step: "03",
+        title: "Registro en SYSPRO",
+        state: "Por integrar",
+        value: 44,
+        detail: "Confirma avance, consumo, terminados y scrap y conserva la respuesta del ERP.",
+      },
+      {
+        step: "04",
+        title: "Transferencia y bitácora",
+        state: "Por construir",
+        value: 34,
+        detail: "Mueve material entre bodegas solo después de validar y registrar la evidencia.",
+      },
+    ],
+    transfers: [
+      ["Materia prima", "WIP / OP", "Consumo informado por operación", "Definido", 58],
+      ["WIP", "Producto terminado", "Ingreso de cantidad buena confirmada", "Diseñado", 46],
+      ["WIP", "PNC / Scrap", "Segregación de rechazo o material contenido", "Diseñado", 40],
+      ["Producto terminado", "Bodega destino", "Disponibilidad para despacho", "Modelado", 34],
+      ["Bodega destino", "Bodega origen", "Devolución o reverso con autorización", "Regla pendiente", 28],
+    ],
+    deliverables: [
+      ["Terminal del operador", "Captura guiada por OP, operación, turno y estación."],
+      ["Servicio de informes", "Contrato validado, idempotente y con evidencia de cada envío."],
+      ["Integración SYSPRO", "Avance, consumo, terminados, scrap y respuesta del ERP."],
+      ["Motor de transferencias", "Movimientos entre bodegas, lotes, cantidades y responsables."],
+      ["Conciliación y reversos", "Reintentos, diferencias, autorización y recuperación."],
+      ["Portal de control", "Estado por OP, excepciones, auditoría y desempeño operativo."],
+    ],
+    next: "Definir con SYSPRO los comandos o servicios exactos y validar el primer circuito operador → ERP → bodega.",
+  },
+  "planificacion-produccion": {
+    title: "Planificación y Control de Producción",
+    kicker: "PLAN SEMANAL, APROBACIÓN, EJECUCIÓN Y CUMPLIMIENTO",
+    summary:
+      "Convierte pedidos, capacidad, materiales y restricciones en un plan semanal aprobado y versionado; sigue el avance real contra el plan, alerta atrasos y desfases, controla reemplazos y evalúa el cumplimiento semanal.",
+    progress: 38,
+    status: "Flujo semanal modelado · reglas de capacidad, alertas y cierre por definir",
+    metrics: [
+      ["Horizonte", "Semanal", "Pedidos, fechas comprometidas y prioridades"],
+      ["Entrada", "Demanda + capacidad", "Materiales, máquinas, turnos, horas y restricciones"],
+      ["Control", "Plan aprobado vs. real", "Avance, atrasos, desfases y reemplazos"],
+      ["Cierre", "Cumplimiento + causas", "Desempeño por línea, turno, orden y responsable"],
+    ],
+    flow: [
+      ["Pedidos y demanda", "Órdenes, fechas, prioridad, BOM, stock, semifuturo y compromisos."],
+      ["Capacidad y restricciones", "Máquinas, turnos, herramientas, materiales, horas y cuellos de botella."],
+      ["Propuesta semanal", "Secuencia, fechas, responsables, carga y alertas tempranas."],
+      ["Aprobación", "Revisión, ajuste, congelamiento, versión y comunicación del plan."],
+      ["Seguimiento y reemplazos", "Real contra plan, atrasos, desfases, impacto, alertas y cambios aprobados."],
+      ["Cierre y desempeño", "Cumplimiento, causas, adherencia, OTIF, reprogramaciones y aprendizaje."],
+    ],
+    phases: [
+      ["Fuentes de pedidos", 60, "Órdenes, fechas, prioridades, BOM, stock y compromisos."],
+      ["Capacidad y restricciones", 48, "Líneas, máquinas, turnos, herramientas y materiales."],
+      ["Plan y aprobación", 42, "Propuesta, revisión, congelamiento, versión y responsables."],
+      ["Seguimiento diario", 34, "Avance por OP, operación, línea y fecha comprometida."],
+      ["Alertas y reemplazos", 30, "Atrasos, desfases, impacto, propuesta y autorización."],
+      ["Cierre y desempeño", 24, "Cumplimiento, adherencia, OTIF, causas y comparativo."],
+    ],
+    weekLifecycle: [
+      ["Planificar", "Pedidos + capacidad", "Propuesta", 60, "Consolida demanda, materiales, horas y restricciones."],
+      ["Aprobar", "Revisión y ajuste", "Control", 48, "Congela alcance, secuencia, fechas y responsable."],
+      ["Publicar", "Versión oficial", "Control", 44, "Distribuye el plan aprobado y registra cambios."],
+      ["Seguir", "Plan vs. real", "Ejecución", 38, "Mide avance por orden, operación, línea y turno."],
+      ["Alertar", "Atraso o desfase", "Control", 34, "Detecta riesgo de fecha, secuencia o capacidad."],
+      ["Reemplazar", "Cambio aprobado", "Excepción", 30, "Registra reemplazo, motivo, impacto y autorización."],
+      ["Cerrar", "Cumplimiento", "Evaluación", 24, "Calcula resultado semanal y causas de desvío."],
+    ],
+    weeklyMetrics: [
+      ["Cumplimiento semanal", "Órdenes terminadas a tiempo / plan aprobado", "Por construir", 34],
+      ["Adherencia al plan", "Secuencia y fechas ejecutadas versus versión aprobada", "Por construir", 30],
+      ["OTIF de producción", "Cantidad completa y a tiempo por pedido u orden", "Por construir", 28],
+      ["Atrasos y desfases", "Días, órdenes, operaciones, líneas y causa raíz", "Regla pendiente", 32],
+      ["Reemplazos y reprogramaciones", "Cantidad, motivo, impacto, aprobador y recuperación", "Regla pendiente", 30],
+      ["Desempeño por línea y turno", "Cumplimiento, productividad, paros, calidad y variación", "Por construir", 26],
+    ],
+    deliverables: [
+      ["Bandeja de demanda", "Pedidos, prioridad, fecha comprometida y restricciones."],
+      ["Modelo de capacidad", "Líneas, máquinas, turnos, herramientas y horas disponibles."],
+      ["Plan semanal versionado", "Secuencia, fechas, carga, escenarios y congelamiento."],
+      ["Flujo de aprobación", "Comité, observaciones, responsables, firma y comunicación."],
+      ["Torre de seguimiento", "Avance real, atrasos, desfases, alertas y reemplazos."],
+      ["Cierre y desempeño", "Cumplimiento, adherencia, OTIF, causas y comparativos."],
+    ],
+    next: "Acordar prioridades, capacidad, tolerancias de alerta y reglas de reemplazo para un piloto semanal.",
+  },
 };
 
 const escapeHtml = (value) =>
@@ -472,12 +679,159 @@ const renderEventCharts = () => `
     </div>
   </section>`;
 
+const renderProductionControl = () => `
+  <section class="roadmap-section" ${helpAttrs(
+    "Ciclo del informe del operador",
+    "El portal captura el reporte en piso, valida las reglas de negocio, registra el avance en SYSPRO y confirma el movimiento de inventario.",
+    "Operador|Validación|SYSPRO|Transferencia|Bitácora",
+    "Cada informe deja una cadena auditable desde la estación hasta la bodega.",
+    "Automatización operativa",
+  )}>
+    <header>
+      <div>
+        <h3>Del informe del operador a SYSPRO</h3>
+        <p>Lo que ocurre desde que el operador reporta hasta que el movimiento queda confirmado y auditable.</p>
+      </div>
+    </header>
+    <div class="production-loop focus-group">
+      ${project.controlLoop.map((item) => `
+        <article class="loop-card focusable-block"
+          ${helpAttrs(
+            item.title,
+            item.detail,
+            "Dato del operador|Regla de validación|Respuesta SYSPRO|Transferencia de bodega|Evidencia y auditoría",
+            `${item.title}: ${item.detail}`,
+            `${item.state} · ${item.value}% de definición`,
+          )}>
+          <div class="loop-head">
+            <span class="loop-step">${escapeHtml(item.step)}</span>
+            <b>${escapeHtml(item.state)}</b>
+          </div>
+          <h4>${escapeHtml(item.title)}</h4>
+          <p>${escapeHtml(item.detail)}</p>
+          <div class="loop-track"><i style="width:${item.value}%"></i></div>
+          <small>${item.value}% de definición operativa</small>
+        </article>`).join("")}
+    </div>
+  </section>
+  <section class="roadmap-section" ${helpAttrs(
+    "Transferencias entre bodegas",
+    "El portal solo moverá material cuando exista orden, lote, cantidad, disponibilidad, autorización y respuesta confirmada del ERP.",
+    "Bodega origen|Validar saldo y lote|Generar movimiento|Confirmar SYSPRO|Bitácora y conciliación",
+    "Mantener inventario y costo confiables, con reversos y responsables identificables.",
+    "Alcance funcional de transferencias",
+  )}>
+    <header>
+      <div>
+        <h3>Transferencias entre bodegas que controlará el portal</h3>
+        <p>Cada movimiento tendrá origen, destino, orden, lote, cantidad, responsable, estado y evidencia de conciliación.</p>
+      </div>
+    </header>
+    <div class="transfer-grid focus-group">
+      ${project.transfers.map(([from, to, trigger, status, value]) => `
+        <article class="transfer-card focusable-block"
+          ${helpAttrs(
+            `${from} hacia ${to}`,
+            trigger,
+            "Inventario disponible|Orden y operación|Validar lote y cantidad|Mover en SYSPRO|Confirmar y registrar",
+            `Transferencia ${from} → ${to}: ${trigger}.`,
+            `${status} · ${value}% de definición`,
+          )}>
+          <div class="transfer-route">
+            <span>${escapeHtml(from)}</span>
+            <b>→</b>
+            <span>${escapeHtml(to)}</span>
+          </div>
+          <p>${escapeHtml(trigger)}</p>
+          <div class="transfer-foot">
+            <small>${escapeHtml(status)}</small>
+            <strong>${value}% definición</strong>
+          </div>
+          <div class="transfer-track"><i style="width:${value}%"></i></div>
+        </article>`).join("")}
+    </div>
+  </section>`;
+
+const renderProductionPlanning = () => `
+  <section class="roadmap-section" ${helpAttrs(
+    "Ciclo semanal del plan de producción",
+    "El plan nace de pedidos y capacidad, se aprueba y publica, se controla durante la semana, registra reemplazos y termina con una evaluación de cumplimiento.",
+    "Pedidos|Capacidad|Aprobación|Seguimiento|Alerta|Reemplazo|Cierre",
+    "Mantener una versión oficial del plan y explicar cada desviación durante la semana.",
+    "Control semanal",
+  )}>
+    <header>
+      <div>
+        <h3>Ciclo semanal: planificar, controlar y cerrar</h3>
+        <p>La barra inferior representa el nivel de definición funcional actual de cada etapa, no el cumplimiento de producción.</p>
+      </div>
+    </header>
+    <div class="week-cycle focus-group">
+      ${project.weekLifecycle.map(([title, label, area, value, detail], index) => `
+        <article class="cycle-card focusable-block"
+          ${helpAttrs(
+            title,
+            detail,
+            "Pedidos y capacidad|Propuesta semanal|Aprobación y versión|Seguimiento diario|Alerta y reemplazo|Cierre semanal",
+            `${title}: ${detail}`,
+            `${area} · ${value}% de definición`,
+          )}>
+          <div class="cycle-head">
+            <span>${String(index + 1).padStart(2, "0")}</span>
+            <b>${escapeHtml(area)}</b>
+          </div>
+          <strong>${escapeHtml(title)}</strong>
+          <small>${escapeHtml(label)}</small>
+          <p>${escapeHtml(detail)}</p>
+          <div class="cycle-track"><i style="width:${value}%"></i></div>
+          <em>${value}% definición</em>
+        </article>`).join("")}
+    </div>
+  </section>
+  <section class="roadmap-section" ${helpAttrs(
+    "Evaluación del desempeño semanal",
+    "Al cerrar la semana se compara el plan aprobado con lo ejecutado y se explican atrasos, reemplazos, incumplimientos y causas.",
+    "Plan aprobado|Ejecución real|Desviaciones|Causas|Cumplimiento|Desempeño",
+    "Evaluar líneas, turnos, responsables y causas para mejorar el plan siguiente.",
+    "Indicadores de cierre por definir",
+  )}>
+    <header>
+      <div>
+        <h3>Evaluación de desempeño al cierre de la semana</h3>
+        <p>Indicadores previstos para comparar el plan aprobado contra el resultado real y explicar sus causas.</p>
+      </div>
+    </header>
+    <div class="weekly-measures focus-group">
+      ${project.weeklyMetrics.map(([title, formula, status, value]) => `
+        <article class="measure-card focusable-block"
+          ${helpAttrs(
+            title,
+            formula,
+            "Plan aprobado|Dato real|Calcular diferencia|Clasificar causa|Responsable y acción",
+            `${title}: ${formula}.`,
+            `${status} · ${value}% de definición`,
+          )}>
+          <div class="measure-head">
+            <strong>${escapeHtml(title)}</strong>
+            <span>${escapeHtml(status)}</span>
+          </div>
+          <p>${escapeHtml(formula)}</p>
+          <div class="measure-track"><i style="width:${value}%"></i></div>
+          <small>${value}% de definición funcional</small>
+        </article>`).join("")}
+    </div>
+  </section>`;
+
 const extraSection =
   activeKey === "gestion-credito"
     ? renderCreditEmails()
     : activeKey === "eventos-syspro"
       ? renderEventCharts()
-      : "";
+      : activeKey === "control-produccion"
+        ? renderProductionControl()
+        : activeKey === "planificacion-produccion"
+          ? renderProductionPlanning()
+          : "";
 
 const nav = document.getElementById("roadmapNav");
 nav.innerHTML = Object.entries(ROADMAPS).map(([key, item]) => `
