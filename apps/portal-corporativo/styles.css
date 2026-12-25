@@ -24,14 +24,31 @@ a {
 }
 
 .portal-header {
-  min-height: 86px;
+  min-height: 88px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
   padding: 10px 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  background: #032957;
+  border-bottom: 0;
+  background:
+    linear-gradient(
+      115deg,
+      rgba(34, 118, 169, 0.92),
+      rgba(8, 39, 73, 0.98) 48%,
+      rgba(6, 25, 48, 1)
+    ),
+    #0a2647;
+  box-shadow: 0 3px 14px rgba(3, 20, 40, 0.26);
+}
+
+@media (min-width: 981px) {
+  .portal-header {
+    height: 98px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
 }
 
 .portal-header-left {
