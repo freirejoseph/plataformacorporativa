@@ -61,10 +61,7 @@
   }
 
   function closeModule() {
-    window.close();
-    window.setTimeout(() => {
-      window.location.assign(safeReturn);
-    }, 200);
+    window.location.assign(safeReturn);
   }
 
   window.PlatformModuleBridge = {

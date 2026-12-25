@@ -111,7 +111,6 @@ async function fetchJson(url, options = {}) {
 }
 
 async function openPortal(portal) {
-  const moduleWindow = window.open("about:blank", "_blank");
   try {
     const decision = await fetchJson("/api/portal/autorizar", {
       method: "POST",
@@ -122,7 +121,6 @@ async function openPortal(portal) {
       }),
     });
     if (!decision.allow || !decision.destination) {
-      moduleWindow?.close();
       setText("portalWelcome", `Acceso denegado: ${decision.reason || "sin autorizacion"}`);
       return;
     }
@@ -130,14 +128,10 @@ async function openPortal(portal) {
       decision.launch_url || decision.destination,
       window.location.href,
     ).toString();
-    if (moduleWindow && !moduleWindow.closed) {
-      moduleWindow.opener = null;
-      moduleWindow.location.assign(target);
-    } else {
-      window.location.assign(target);
-    }
+    // El subportal toma el control en la misma pestaña. Al salir, el
+    // mecanismo estándar del módulo devuelve al Portal Corporativo.
+    window.location.assign(target);
   } catch (error) {
-    moduleWindow?.close();
     setText("portalWelcome", `No se pudo abrir el modulo: ${error.message}`);
   }
 }
